@@ -12,6 +12,8 @@ export type ModelScope =
         | "knowledge_manage"
         | "data_manage"
         | "mcp_manage"
+        | "plugin_use"
+        | "plugin_review"
         | "runtime_usage"
         | "contextops_read"
         | "contextops_admin"
@@ -22,7 +24,7 @@ export type ModelScope =
 export type TrustedModelContext = {
   actor_user_id: string;
   scope: { kind: "platform" } | { kind: "tenant"; tenant_id: string; workspace_id: string };
-  purpose: ModelScope["purpose"];
+  purpose: ModelScope["purpose"] | "plugin_review_platform";
 };
 type ModelAccessContext = { identity: IdentityStore; access: AccessStore };
 
@@ -55,6 +57,11 @@ export function createModelAuthorizer(ctx: ModelAccessContext) {
       requirePermission(access, "models.invoke", scope);
     } else if (request.purpose === "mcp_manage") {
       requirePermission(access, "module.analysis", scope);
+    } else if (request.purpose === "plugin_use") {
+      requirePermission(access, "module.plugins", scope);
+    } else if (request.purpose === "plugin_review") {
+      requirePermission(access, "module.plugins", scope);
+      if (access.role !== "admin" && !actor.isPlatformAdmin) reject("forbidden");
     } else if (request.purpose === "knowledge_manage") {
       if (!access.memberId) reject("forbidden");
       requirePermission(access, "module.admin.data", scope);
@@ -65,7 +72,10 @@ export function createModelAuthorizer(ctx: ModelAccessContext) {
     return {
       actor_user_id: actor.userId,
       scope: { kind: "tenant", tenant_id: request.tenantId, workspace_id: request.workspaceId },
-      purpose: request.purpose,
+      purpose:
+        request.purpose === "plugin_review" && actor.isPlatformAdmin
+          ? "plugin_review_platform"
+          : request.purpose,
     };
   };
 }

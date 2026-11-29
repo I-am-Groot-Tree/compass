@@ -197,7 +197,7 @@ def test_dataset_has_all_28_cases_in_eight_dimensions_and_original_baseline():
     assert sorted(data["dimension_counts"].values()) == [3, 3, 3, 3, 3, 4, 4, 5]
     old, _ = declarations("A", case("near-02"))
     new, _ = declarations("B", case("near-02"))
-    assert len(old) == len(new) == 19
+    assert len(old) == len(new) == 20
     assert any("$defs" in d.function.parameters for d in old)
     assert not any("$defs" in d.function.parameters for d in new)
 
@@ -205,7 +205,7 @@ def test_dataset_has_all_28_cases_in_eight_dimensions_and_original_baseline():
 def test_actual_three_channel_assembly_and_49_tool_capacity():
     ordinary = offline_case("C", case("pool-01"))
     assert ordinary["status"] == "assembled"
-    assert ordinary["trace"]["authorized_count"] == 49
+    assert ordinary["trace"]["authorized_count"] == 50
     assert len(ordinary["trace"]["group_visible"]) == 11
     for group in ("A", "B"):
         assert offline_case(group, case("pool-01"))["status"] == "tool_catalog_limit"

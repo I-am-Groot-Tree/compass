@@ -33,6 +33,7 @@ TITLES = {
     "database_query": "查询数据库",
     "todo_write": "更新任务计划",
     "python_analysis": "执行 Python 分析",
+    "tool_search": "检索按需工具",
 }
 
 

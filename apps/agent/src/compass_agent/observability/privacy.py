@@ -84,6 +84,11 @@ FIELDS = FIELDS | {
     "redacted_count",
     "compaction_ratio",
     "funnel_stage",
+    "tool_search_active",
+    "deferred_count",
+    "activated_deferred_count",
+    "saved_declaration_tokens",
+    "token_saving_ratio",
 }
 # Only the Context Runtime emits structured span events. Give each event its own
 # schema so SDK exception messages and arbitrary payloads never reach OTLP.
@@ -110,9 +115,12 @@ TOOL_LABELS = {
     "schedule_write",
     "sub_agent",
     "create_workflow",
+    "tool_search",
     "external",
 }
 DATABASE_OPERATIONS = {"list_connections", "list_tables", "describe_table", "query"}
+TOOL_SEARCH_OPERATIONS = {"bm25", "exact_select"}
+TOOL_OPERATIONS = DATABASE_OPERATIONS | TOOL_SEARCH_OPERATIONS
 SKILL_LABELS = {"metric-check", "report-outline", "agentic-search"}
 EXCLUSION_REASONS = {"permission", "stage", "scope", "dependency"}
 CONTEXT_LISTS = {"prompts_used", "skills_selected", "tools_selected", "capabilities_excluded"}
@@ -127,6 +135,10 @@ def tool_operation(name, args):
         op = args.get("op")
         if isinstance(op, str) and op in DATABASE_OPERATIONS:
             return op
+    if name == "tool_search" and isinstance(args, dict):
+        query = args.get("query")
+        if isinstance(query, str):
+            return "exact_select" if query.strip().lower().startswith("select:") else "bm25"
     return None
 
 
@@ -180,7 +192,7 @@ def safe_attribute(span_name, key, value):
     if name == "tool":
         return type(value) is str and value in TOOL_LABELS
     if name == "tool_operation":
-        return type(value) is str and value in DATABASE_OPERATIONS
+        return type(value) is str and value in TOOL_OPERATIONS
     if name == "tool_evidence":
         return value == "execution_receipt"
     if name == "tool_status":

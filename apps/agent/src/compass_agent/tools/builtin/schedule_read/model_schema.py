@@ -6,11 +6,11 @@ SCHEMA = {
     "properties": {
         "query": {
             "type": "string",
-            "description": ("按任务名称或分析问题关键词筛选；省略则列出全部未删除任务。"),
+            "description": "按任务名称或分析问题关键词筛选定时计划列表；省略时列出全部有效计划。",
         },
         "scheduleId": {
             "type": "string",
-            "description": "按任务 ID 精确查看单个任务及执行历史。",
+            "description": "指定定时计划 ID，读取该计划的完整配置、分析问题与近期执行记录。",
         },
     },
 }

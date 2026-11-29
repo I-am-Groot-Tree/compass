@@ -6,11 +6,11 @@ SCHEMA = {
     "properties": {
         "mention": {
             "type": "string",
-            "description": "用户问题中的原始指标名称（如 '净销售额'）。",
+            "description": "用户提及的原始指标名称或业务表述。",
         },
         "metric_id": {
             "type": "string",
-            "description": ("已确认的正式指标资产 ID；存在同名多口径歧义时省略以触发用户选择卡。"),
+            "description": "已确认的目标指标资产 ID；存在同名多口径歧义待用户确认时省略。",
         },
         "start": {
             "type": "string",
@@ -22,11 +22,11 @@ SCHEMA = {
         },
         "group_by": {
             "type": "string",
-            "description": ("分组拆解维度编码（如 region、channel）；总体汇总省略。"),
+            "description": "分组拆解维度编码；汇总查询时省略。",
         },
         "filters": {
             "type": "object",
-            "description": ('维度等值筛选键值对（如 {"channel": "online"}）。'),
+            "description": '维度过滤条件键值对（如 {"channel": "online"}）。',
         },
     },
     "required": ["mention"],

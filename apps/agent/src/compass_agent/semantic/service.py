@@ -295,6 +295,12 @@ class RegistryTools:
                 return await self.query(args, execution)
             case "discover":
                 if args["trigger"] == "suggest":
+                    if not args.get("result_ref"):
+                        candidates = await asyncio.to_thread(
+                            session_results, self.journal, self.trusted
+                        )
+                        if candidates:
+                            args = {**args, "result_ref": candidates[0]["result_ref"]}
                     from compass_agent.semantic.results import nominate
 
                     return await asyncio.to_thread(nominate, self, args)

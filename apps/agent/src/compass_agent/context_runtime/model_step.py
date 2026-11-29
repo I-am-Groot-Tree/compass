@@ -396,12 +396,14 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                     update={"thinking": False, "reasoning_effort": None}
                 )
         assembly = None
+        deferred_hint = None
         if binding.get("answerProtocol") == 3:
             from compass_agent.context_runtime.tool_assembly import assemble
 
             model_draft, assembly = assemble(
                 journal, tx, ctx, model_draft, permitted, requires_plan=route.requires_plan
             )
+            deferred_hint = (getattr(journal, "deferred_catalog_hints", None) or {}).get(path)
         value = prepare_input(
             tx,
             ctx,
@@ -438,6 +440,7 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
             support_paths=support,
             fit_budget=optimizer is None,
             goal_anchor=goal_anchor,
+            deferred_catalog_hint=deferred_hint,
             security_mode=journal.store.source_settings.compass_context_security_mode,
             reviewing=getattr(journal, "answer_turn", {}).get(path, {}).get("purpose") == "verify",
         )

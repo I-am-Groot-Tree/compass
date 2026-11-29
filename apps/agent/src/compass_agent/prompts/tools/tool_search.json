@@ -1,0 +1,27 @@
+{
+  "type": "function",
+  "function": {
+    "name": "tool_search",
+    "description": "- 按关键词或名称检索并激活按需加载的外部扩展工具。当现有已展开工具无法覆盖外部业务诉求、需要查找并启用扩展服务能力时使用。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "搜索业务关键词，或使用 select:工具名 精确指定待激活的扩展工具。"
+        },
+        "maxResults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "单次最多检索并激活的扩展工具数量。"
+        }
+      },
+      "required": ["query"]
+    }
+  },
+  "examples": []
+}

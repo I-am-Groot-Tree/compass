@@ -3075,6 +3075,42 @@
           ],
           "title": "Token Upper Bound"
         },
+        "tool_search_call_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tool Search Call Count",
+          "type": "integer"
+        },
+        "tool_search_hit_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Search Hit Rate"
+        },
+        "tool_search_run_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tool Search Run Count",
+          "type": "integer"
+        },
+        "tool_search_saving_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Search Saving Rate"
+        },
         "trend": {
           "items": {
             "$ref": "#/$defs/ContextTrendPoint"
@@ -7383,6 +7419,1218 @@
       ],
       "title": "PlatformScope",
       "type": "object"
+    },
+    "PluginAuthType": {
+      "enum": [
+        "none",
+        "bearer"
+      ],
+      "type": "string"
+    },
+    "PluginCatalogCreate": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "bearer"
+        },
+        "endpoint": {
+          "maxLength": 2048,
+          "minLength": 8,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "fromConnectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fromconnectionid"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "slug": {
+          "pattern": "^[a-z][a-z0-9_]{2,39}$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 4,
+          "title": "Summary",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility",
+          "default": "tenant_private"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "summary",
+        "endpoint"
+      ],
+      "title": "PluginCatalogCreate",
+      "type": "object"
+    },
+    "PluginCatalogItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "assetType": {
+          "const": "mcp_remote",
+          "default": "mcp_remote",
+          "title": "Assettype",
+          "type": "string"
+        },
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "createdByUserId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Createdbyuserid"
+        },
+        "discoveredTools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Discoveredtools",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "lastCheck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginCheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ownerTenantId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownertenantid"
+        },
+        "reviewComment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewcomment"
+        },
+        "reviewedByUserId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewedbyuserid"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "builtin_preset",
+            "submitted"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/PluginCatalogStatus"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "title": "Updatedat",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "source",
+        "visibility",
+        "name",
+        "summary",
+        "endpoint",
+        "authType",
+        "status",
+        "revision",
+        "createdAt",
+        "updatedAt"
+      ],
+      "title": "PluginCatalogItemView",
+      "type": "object"
+    },
+    "PluginCatalogListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginCatalogItemView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "PluginCatalogListResponse",
+      "type": "object"
+    },
+    "PluginCatalogReviewInput": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comment"
+        },
+        "decision": {
+          "enum": [
+            "approve",
+            "reject",
+            "restore"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "decision"
+      ],
+      "title": "PluginCatalogReviewInput",
+      "type": "object"
+    },
+    "PluginCatalogStatus": {
+      "enum": [
+        "draft",
+        "pending_review",
+        "published",
+        "disabled"
+      ],
+      "type": "string"
+    },
+    "PluginCatalogSubmitInput": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginCatalogSubmitInput",
+      "type": "object"
+    },
+    "PluginCatalogUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "bearer"
+        },
+        "endpoint": {
+          "maxLength": 2048,
+          "minLength": 8,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 2,
+          "title": "Name",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "summary": {
+          "maxLength": 300,
+          "minLength": 4,
+          "title": "Summary",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility",
+          "default": "tenant_private"
+        }
+      },
+      "required": [
+        "revision",
+        "name",
+        "summary",
+        "endpoint"
+      ],
+      "title": "PluginCatalogUpdate",
+      "type": "object"
+    },
+    "PluginCheckFindingView": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "PluginCheckFindingView",
+      "type": "object"
+    },
+    "PluginCheckInput": {
+      "additionalProperties": false,
+      "properties": {
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "PluginCheckInput",
+      "type": "object"
+    },
+    "PluginCheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "elapsedMs": {
+          "minimum": 0,
+          "title": "Elapsedms",
+          "type": "integer"
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PluginCheckFindingView"
+          },
+          "title": "Findings",
+          "type": "array"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "probeStatus": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped_auth",
+            "skipped"
+          ],
+          "title": "Probestatus",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocolversion"
+        }
+      },
+      "required": [
+        "passed",
+        "probeStatus",
+        "elapsedMs"
+      ],
+      "title": "PluginCheckResult",
+      "type": "object"
+    },
+    "PluginCheckStatus": {
+      "enum": [
+        "unverified",
+        "passed",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "PluginConnectionDeleteInput": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginConnectionDeleteInput",
+      "type": "object"
+    },
+    "PluginConnectionListResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginConnectionView"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "toolSearchStats": {
+          "$ref": "#/$defs/PluginToolSearchStatsView"
+        }
+      },
+      "required": [
+        "items",
+        "toolSearchStats"
+      ],
+      "title": "PluginConnectionListResponse",
+      "type": "object"
+    },
+    "PluginConnectionPatchInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginAuthType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabled"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "minLength": 8,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "loadingMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginLoadingMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selectedtools"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        },
+        "toolPolicies": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/McpToolSelection"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolpolicies"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "PluginConnectionPatchInput",
+      "type": "object"
+    },
+    "PluginConnectionProbeInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "none"
+        },
+        "connectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connectionid"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "PluginConnectionProbeInput",
+      "type": "object"
+    },
+    "PluginConnectionProbeResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "$ref": "#/$defs/PluginCheckResult"
+        },
+        "lastSyncWarning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastsyncwarning"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "check",
+        "tools"
+      ],
+      "title": "PluginConnectionProbeResponse",
+      "type": "object"
+    },
+    "PluginConnectionSaveInput": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType",
+          "default": "none"
+        },
+        "catalogItemId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalogitemid"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "default": "",
+          "maxLength": 2048,
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "loadingMode": {
+          "$ref": "#/$defs/PluginLoadingMode",
+          "default": "deferred"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "default": "all",
+          "title": "Selectedtools"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "format": "password",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        },
+        "toolPolicies": {
+          "items": {
+            "$ref": "#/$defs/McpToolSelection"
+          },
+          "title": "Toolpolicies",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginConnectionSaveInput",
+      "type": "object"
+    },
+    "PluginConnectionToolView": {
+      "additionalProperties": false,
+      "properties": {
+        "approval": {
+          "default": "none",
+          "enum": [
+            "none",
+            "required"
+          ],
+          "title": "Approval",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "effect": {
+          "default": "read_only",
+          "enum": [
+            "read_only",
+            "external_write",
+            "unknown"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "inputSchema": {
+          "additionalProperties": true,
+          "title": "Inputschema",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginConnectionToolView",
+      "type": "object"
+    },
+    "PluginConnectionView": {
+      "additionalProperties": false,
+      "properties": {
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "catalogDisabled": {
+          "default": false,
+          "title": "Catalogdisabled",
+          "type": "boolean"
+        },
+        "catalogItemId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalogitemid"
+        },
+        "checkStatus": {
+          "$ref": "#/$defs/PluginCheckStatus"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "hasToken": {
+          "title": "Hastoken",
+          "type": "boolean"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "lastCheck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginCheckResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lastSyncWarning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastsyncwarning"
+        },
+        "loadingMode": {
+          "$ref": "#/$defs/PluginLoadingMode"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "selectedTools": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Selectedtools"
+        },
+        "source": {
+          "enum": [
+            "catalog",
+            "custom"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/PluginConnectionToolView"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "source",
+        "name",
+        "endpoint",
+        "authType",
+        "hasToken",
+        "enabled",
+        "loadingMode",
+        "checkStatus",
+        "selectedTools"
+      ],
+      "title": "PluginConnectionView",
+      "type": "object"
+    },
+    "PluginDisableInput": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 2,
+          "title": "Reason",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "reason"
+      ],
+      "title": "PluginDisableInput",
+      "type": "object"
+    },
+    "PluginDiscoveredToolSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "inputSchema": {
+          "additionalProperties": true,
+          "title": "Inputschema",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PluginDiscoveredToolSummary",
+      "type": "object"
+    },
+    "PluginLoadingMode": {
+      "enum": [
+        "deferred",
+        "always_load",
+        "auto"
+      ],
+      "type": "string"
+    },
+    "PluginMarketplaceItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "assetType": {
+          "const": "mcp_remote",
+          "default": "mcp_remote",
+          "title": "Assettype",
+          "type": "string"
+        },
+        "authType": {
+          "$ref": "#/$defs/PluginAuthType"
+        },
+        "connectedConnectionId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Connectedconnectionid"
+        },
+        "connectedEnabled": {
+          "default": false,
+          "title": "Connectedenabled",
+          "type": "boolean"
+        },
+        "connectedLoadingMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PluginLoadingMode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "discoveredTools": {
+          "items": {
+            "$ref": "#/$defs/PluginDiscoveredToolSummary"
+          },
+          "title": "Discoveredtools",
+          "type": "array"
+        },
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "ownerTenantId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownertenantid"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "builtin_preset",
+            "submitted"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "title": "Updatedat",
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/PluginVisibility"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "source",
+        "visibility",
+        "name",
+        "summary",
+        "endpoint",
+        "authType",
+        "revision",
+        "updatedAt"
+      ],
+      "title": "PluginMarketplaceItemView",
+      "type": "object"
+    },
+    "PluginMarketplaceResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PluginMarketplaceItemView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "PluginMarketplaceResponse",
+      "type": "object"
+    },
+    "PluginToolSearchStatsView": {
+      "additionalProperties": false,
+      "properties": {
+        "deferredTools": {
+          "minimum": 0,
+          "title": "Deferredtools",
+          "type": "integer"
+        },
+        "eagerTools": {
+          "minimum": 0,
+          "title": "Eagertools",
+          "type": "integer"
+        },
+        "enabledConnectionCount": {
+          "minimum": 0,
+          "title": "Enabledconnectioncount",
+          "type": "integer"
+        },
+        "estimatedFullTokens": {
+          "minimum": 0,
+          "title": "Estimatedfulltokens",
+          "type": "integer"
+        },
+        "estimatedInitialTokens": {
+          "minimum": 0,
+          "title": "Estimatedinitialtokens",
+          "type": "integer"
+        },
+        "estimatedSavedPercent": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Estimatedsavedpercent",
+          "type": "integer"
+        },
+        "toolSearchActive": {
+          "title": "Toolsearchactive",
+          "type": "boolean"
+        },
+        "totalExternalTools": {
+          "minimum": 0,
+          "title": "Totalexternaltools",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enabledConnectionCount",
+        "totalExternalTools",
+        "eagerTools",
+        "deferredTools",
+        "toolSearchActive",
+        "estimatedFullTokens",
+        "estimatedInitialTokens",
+        "estimatedSavedPercent"
+      ],
+      "title": "PluginToolSearchStatsView",
+      "type": "object"
+    },
+    "PluginVisibility": {
+      "enum": [
+        "tenant_private",
+        "platform_public"
+      ],
+      "type": "string"
     },
     "ProductRunParams": {
       "additionalProperties": false,
@@ -13833,7 +15081,8 @@
           "enum": [
             "always_on",
             "scene_routed",
-            "user_selected"
+            "user_selected",
+            "tool_search_activated"
           ],
           "title": "Channel",
           "type": "string"
@@ -13863,6 +15112,12 @@
     "ToolAssemblyTraceView": {
       "additionalProperties": false,
       "properties": {
+        "activated_deferred_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Activated Deferred Count",
+          "type": "integer"
+        },
         "authorized_count": {
           "minimum": 0,
           "title": "Authorized Count",
@@ -13891,6 +15146,12 @@
           "title": "Deferred Count",
           "type": "integer"
         },
+        "deferred_universe_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Deferred Universe Count",
+          "type": "integer"
+        },
         "excluded": {
           "items": {
             "$ref": "#/$defs/ToolExcludedItemView"
@@ -13915,10 +15176,49 @@
           "title": "Exposed Count",
           "type": "integer"
         },
+        "full_declaration_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Full Declaration Tokens",
+          "type": "integer"
+        },
         "permission_filtered_count": {
           "minimum": 0,
           "title": "Permission Filtered Count",
           "type": "integer"
+        },
+        "prefix_digest": {
+          "default": "",
+          "title": "Prefix Digest",
+          "type": "string"
+        },
+        "saved_declaration_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Saved Declaration Tokens",
+          "type": "integer"
+        },
+        "token_saving_ratio": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Token Saving Ratio",
+          "type": "number"
+        },
+        "tool_search_active": {
+          "default": false,
+          "title": "Tool Search Active",
+          "type": "boolean"
+        },
+        "tool_search_mode": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "always",
+            "off"
+          ],
+          "title": "Tool Search Mode",
+          "type": "string"
         }
       },
       "required": [
@@ -14149,7 +15449,8 @@
             "scene",
             "stage",
             "role",
-            "budget"
+            "budget",
+            "no_deferred_tools"
           ],
           "title": "Reason",
           "type": "string"
@@ -14837,7 +16138,10 @@
             "schedule_manage",
             "schedule_owner",
             "schedule_run",
-            "promptops_manage"
+            "promptops_manage",
+            "plugin_use",
+            "plugin_review",
+            "plugin_review_platform"
           ],
           "title": "Purpose",
           "type": "string"

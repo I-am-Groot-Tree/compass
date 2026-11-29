@@ -6,14 +6,14 @@ SCHEMA = {
     "properties": {
         "source_query_id": {
             "type": "string",
-            "description": "上游查询回执结果 ID（数据 <=128KiB）。",
+            "description": "上游查询回执返回的结果标识（sourceQueryId 或 resultId）。",
         },
         "code": {
             "type": "string",
             "description": (
-                'Python：读 data={"columns":[],"rows":[[]]}，结果赋给 result；'
-                "图存 chart_path 或相对路径 chart.png。output_dir 为本次目录，"
-                "shared_dir 为同用户同租户工作区共享目录。并行任务勿覆盖共享同名文件。"
+                "执行的 Python 代码：从预注入变量 data（含 columns 与 rows）读取输入，"
+                "将计算结果赋给 result；生成图表保存至 chart_path，"
+                "跨步共享文件读写 shared_dir。"
             ),
         },
     },

@@ -13,6 +13,7 @@ from compass_agent.api.goals import router as goal_router
 from compass_agent.api.mcp import router as mcp_router
 from compass_agent.api.models import ModelBoundaryMiddleware, create_model_service, error_response
 from compass_agent.api.models import router as model_router
+from compass_agent.api.plugins import router as plugins_router
 from compass_agent.api.prompt_starters import router as starter_router
 from compass_agent.api.promptops import router as promptops_router
 from compass_agent.api.retail import router as retail_connection_router
@@ -33,6 +34,7 @@ from compass_agent.models.entities import ModelCall, ModelChange, Provider
 from compass_agent.models.errors import ModelError
 from compass_agent.models.lifecycle import ExecutionTasks
 from compass_agent.observability.observer import Observer
+from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.runtime.control import RunRegistry
 from compass_agent.runtime.deployment import REVISION
 from compass_agent.runtime.durable_service import DurableRuntime
@@ -91,7 +93,10 @@ async def lifespan(app):
     app.state.tool_loader = ToolLoader(
         repository=lambda: McpRepository(get_engine(), settings.compass_model_encryption_key),
         endpoints=EndpointPolicy(
-            settings.compass_mcp_allowed_origins, settings.compass_mcp_local_fixture_origins
+            settings.compass_mcp_allowed_origins,
+            settings.compass_mcp_local_fixture_origins,
+            enforce_allowlist=settings.compass_mcp_enforce_allowlist,
+            allow_private_network=settings.compass_mcp_allow_private_network,
         ),
         sandbox=sandbox,
         policy=ToolBatchPolicy(
@@ -188,6 +193,7 @@ def readiness(request: Request) -> Health:
                 DataConnection,
                 WorkflowAsset,
                 McpConnection,
+                PluginCatalogItem,
                 SandboxAllocation,
             ):
                 connection.execute(select(model).limit(0))
@@ -239,6 +245,7 @@ app.include_router(contextops_router)
 app.include_router(contextops_mcp_router)
 app.include_router(starter_router)
 app.include_router(mcp_router)
+app.include_router(plugins_router)
 app.include_router(run_router)
 app.include_router(session_router)
 app.include_router(goal_router)
@@ -267,6 +274,7 @@ async def request_validation_handler(request, error):
             "/v1/analysis",
             "/v1/data/",
             "/v1/mcp/",
+            "/v1/plugins/",
             "/v1/internal/analysis/",
             "/internal/runtime/",
         )

@@ -273,3 +273,38 @@ def test_missing_semantic_binding_offers_authorized_calculation_without_permissi
                 assert "suggestedTool" not in receipt.payload
 
     asyncio.run(scenario())
+
+
+def test_discover_semantic_candidates_slim_modes_preserve_nominate_and_revise_contracts():
+    from compass_agent.tools.business.discover_semantic_candidates import normalize_input
+
+    suggested = normalize_input(
+        {
+            "mode": "suggest",
+            "spec": {
+                "name": "净退货率",
+                "summary": "按签收归期统计",
+                "formula": "退货额/销售额",
+                "unit": "%",
+            },
+        },
+        None,
+    )
+    assert suggested["trigger"] == "suggest"
+    assert suggested["fields"]["domain"] == "通用经营"
+    assert suggested["reuse_reason"] == "按签收归期统计"
+
+    revised = normalize_input(
+        {
+            "mode": "revise",
+            "targetMetric": "gmv",
+            "resultRef": "accidental-ref",
+            "spec": {"summary": "新口径说明"},
+        },
+        None,
+    )
+    assert revised == {
+        "trigger": "requested",
+        "revise_metric": "gmv",
+        "fields": {"summary": "新口径说明"},
+    }

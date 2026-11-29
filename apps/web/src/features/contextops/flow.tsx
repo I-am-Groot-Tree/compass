@@ -666,14 +666,38 @@ function Detail({
                 <details open>
                   <summary>工具装配</summary>
                   <p>
+                    <span
+                      className="co-badge"
+                      data-tone={node.toolAssembly.tool_search_active ? "ok" : "neutral"}
+                    >
+                      {node.toolAssembly.tool_search_active
+                        ? "Tool Search 按需加载"
+                        : "Eager 全量声明"}
+                    </span>{" "}
+                    策略 <span className="co-mono">{node.toolAssembly.tool_search_mode}</span>
+                    {node.toolAssembly.prefix_digest ? (
+                      <>
+                        {" "}
+                        · 前缀指纹{" "}
+                        <span className="co-mono">#{node.toolAssembly.prefix_digest}</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p>
                     已授权 {node.toolAssembly.authorized_count} · 本步{" "}
                     {node.toolAssembly.exposed_count} · 待用 {node.toolAssembly.deferred_count} ·
                     排除 {node.toolAssembly.excluded_count} · 权限过滤{" "}
                     {node.toolAssembly.permission_filtered_count}
+                    {node.toolAssembly.deferred_universe_count > 0
+                      ? ` · 延迟池已激活 ${node.toolAssembly.activated_deferred_count}/${node.toolAssembly.deferred_universe_count}`
+                      : ""}
                   </p>
                   <p>
                     {num(node.toolAssembly.declaration_bytes, 0)} B · 约{" "}
                     {num(node.toolAssembly.declaration_tokens, 0)} tok
+                    {node.toolAssembly.saved_declaration_tokens > 0
+                      ? `（较全量 ${num(node.toolAssembly.full_declaration_tokens, 0)} tok 节省 ${num(node.toolAssembly.saved_declaration_tokens, 0)} tok · ${percent(node.toolAssembly.token_saving_ratio)}）`
+                      : ""}
                   </p>
                   <ul>
                     {node.toolAssembly.exposed.map((tool) => (
@@ -684,6 +708,7 @@ function Detail({
                             always_on: "默认常驻",
                             scene_routed: "按场景",
                             user_selected: "用户选择",
+                            tool_search_activated: "Tool Search 激活",
                           }[tool.channel]
                         }{" "}
                         · {tool.pack}
@@ -704,6 +729,7 @@ function Detail({
                               stage: "当前阶段",
                               role: "调用身份",
                               budget: "声明预算",
+                              no_deferred_tools: "无延迟工具",
                             }[tool.reason]
                           }
                         </li>

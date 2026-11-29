@@ -2,14 +2,14 @@
   "type": "function",
   "function": {
     "name": "review_semantic_change",
-    "description": "- 送审前校验语义草稿公式与冲突（通过后取回执 digest 送审）。",
+    "description": "- 校验经营指标草稿的公式完整性、依赖关系与口径冲突。在指标草稿创建或修订完成后、正式提交评审前核验草稿质量时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "version_id": {
           "type": "string",
-          "description": "草稿版本 ID。"
+          "description": "待校验的指标草稿版本 ID。"
         }
       },
       "required": ["version_id"]

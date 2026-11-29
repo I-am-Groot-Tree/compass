@@ -6,7 +6,7 @@ SCHEMA = {
     "properties": {
         "asset_id": {
             "type": "string",
-            "description": "已发布指标资产 ID。",
+            "description": "目标已发布指标的资产 ID。",
         },
     },
     "required": ["asset_id"],

@@ -6,7 +6,7 @@ SCHEMA = {
     "properties": {
         "version_id": {
             "type": "string",
-            "description": "草稿版本 ID。",
+            "description": "待校验的指标草稿版本 ID。",
         },
     },
     "required": ["version_id"],

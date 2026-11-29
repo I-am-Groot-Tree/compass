@@ -64,11 +64,16 @@ def normalize_input(raw, _context):
         if "targetMetric" in args:
             args["revise_metric"] = args.pop("targetMetric")
         if mode == "suggest":
-            args["reuse_reason"] = args.get("fields", {}).get("summary", "复用本次查询口径")
-        if mode == "revise" and not args.get("revise_metric"):
-            from compass_agent.tools.contracts import ToolRejected
+            fields = dict(args.get("fields") or {})
+            fields.setdefault("domain", "通用经营")
+            args["fields"] = fields
+            args["reuse_reason"] = fields.get("summary") or "复用本次查询口径"
+        if mode == "revise":
+            args.pop("result_ref", None)
+            if not args.get("revise_metric"):
+                from compass_agent.tools.contracts import ToolRejected
 
-            raise ToolRejected("invalid_parameters")
+                raise ToolRejected("invalid_parameters")
     return args
 
 

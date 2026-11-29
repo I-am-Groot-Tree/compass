@@ -26,13 +26,15 @@ def is_asset_tool(name: str) -> bool:
 
 def registration(asset, handler, *, declaration=None):
     name = tool_name(asset.asset_id)
+    label = prompt_text("shared/tools/workflow-label.md").strip()
+    summary = asset.description.strip().rstrip("。")
     definition = declaration or ToolDefinition(
         function=ToolFunction(
             name=name,
             description=(
-                prompt_text("shared/tools/workflow-label.md")
-                + f"「{asset.name}」 v{asset.definition_version}。{asset.description}"
-            ),
+                f"{label}「{asset.name}」v{asset.definition_version}，{summary}。"
+                "当任务目标与入参条件匹配该工作流定义时使用。"
+            )[:1200],
             parameters=asset.parameters,
         )
     )

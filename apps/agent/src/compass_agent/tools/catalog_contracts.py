@@ -32,6 +32,7 @@ class CatalogContext:
     semantics: RegistryTools | None = None
     documents: DocumentTools | None = None
     result_reader: Callable | None = None
+    tool_searcher: Callable | None = None
     goals: object | None = None
 
 

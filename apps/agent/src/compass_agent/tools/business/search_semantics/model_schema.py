@@ -6,16 +6,16 @@ SCHEMA = {
     "properties": {
         "query": {
             "type": "string",
-            "description": "名称、别名或业务域关键词。",
+            "description": "检索名称、别名或业务领域关键词。",
         },
         "kind": {
             "type": "string",
             "enum": ["metric", "dimension", "entity", "term"],
-            "description": "资产类别；省略查全部。",
+            "description": "限定检索的语义资产类别；省略时检索全部类别。",
         },
         "cursor": {
             "type": "string",
-            "description": "翻页传上一页 next_cursor；首页省略。",
+            "description": "翻页游标，传入上一页返回的 cursor 获取后续结果；首次检索省略。",
         },
     },
     "required": ["query"],

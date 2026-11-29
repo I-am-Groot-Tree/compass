@@ -2,14 +2,14 @@
   "type": "function",
   "function": {
     "name": "sub_agent",
-    "description": "- 将互不依赖的只读调查子问题委派给独立子 Agent 并行探查（同一工具批次仅调用一次，子任务无对话历史且无权执行写操作）。",
+    "description": "- 委派独立的子智能体并行调查互不依赖的分析子问题。面对多个无数据依赖、可独立探查并收敛结论的只读分支任务时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "tasks": {
           "type": "array",
-          "description": "并行执行的独立只读子任务列表（1..4 项，name 互不重复）。",
+          "description": "待并行执行的独立子任务列表（name 互不重复）。",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -17,24 +17,24 @@
             "properties": {
               "name": {
                 "type": "string",
-                "description": "子任务短标题（用于界面卡片展示，<=16 字）。"
+                "description": "子任务简短名称。"
               },
               "objective": {
                 "type": "string",
-                "description": "独立可执行的调查问题、统计期间、口径约束与期望交回的指标结论。"
+                "description": "自包含的调查目标，写明具体问题、统计范围、口径约束与期望输出的结论（子任务不共享主对话历史）。"
               },
               "inputRefs": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "按引用传入父任务已取得的 evidenceId、resultId 或账本条目 ID。"
+                "description": "传递给子任务的已知上下文引用 ID 列表（如证据 ID、查询结果 ID、产物 ID 或目标账本键）。"
               },
               "maxSteps": {
                 "type": "integer",
                 "minimum": 3,
                 "maximum": 8,
-                "description": "子任务模型步数，默认 3、最多 8，受父任务剩余总预算约束。按探查、取数、分析与最后一次 report_to_parent 汇报所需步骤分配。"
+                "description": "子任务最大推理步数，按任务探查复杂度合理分配。"
               }
             }
           }

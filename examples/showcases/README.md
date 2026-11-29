@@ -17,3 +17,5 @@
 [第 24 课动态上下文选择与压缩](lesson-24-context-selection/README.md)提供新建分析里的两道交接题、分批长记录和追问对照。
 
 [第 25 课长任务上下文策略对比](lesson25_context_strategies/README.md)使用真实账本与上下文优化器，对比固定窗口、阶段摘要、目标锚点的保留与补查行为。
+
+[第 28 课远程 MCP 插件市场与 Tool Search 动态发现](lesson-28-mcp-plugins/README.md)提供内置预置同步入口与模拟企业内网零售 Streamable HTTP MCP 服务（含 `--scale-demo` 26 工具扩展模式），用于双场景零改码接入、自用/上架统一机审与按需工具发现验收。

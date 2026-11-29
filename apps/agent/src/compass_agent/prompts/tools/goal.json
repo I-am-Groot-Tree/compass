@@ -2,7 +2,7 @@
   "type": "function",
   "function": {
     "name": "goal",
-    "description": "- 管理跨多轮持续推进的复杂长任务目标与结论账本（单轮内多步分析用 todo_write，常规短问答勿调）。",
+    "description": "- 立项并维护跨多轮持续推进的长任务目标与结论账本。处理需要分多阶段执行、跨轮次沉淀阶段成果或挂起等待外部决策的长周期任务时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
@@ -10,36 +10,36 @@
         "action": {
           "type": "string",
           "enum": ["propose", "record", "complete", "block"],
-          "description": "动作：propose 立项待用户确认；record 记阶段结论或受阻尝试；complete 全部达标后申请核验；block 缺外部决策或权限时挂起。"
+          "description": "目标管理动作：propose 立项或修订目标；record 登记阶段结论或受阻记录；complete 申请完成核验；block 挂起等待外部决策。"
         },
         "objective": {
           "type": "string",
-          "description": "action=propose 时的长任务总目标；action=block 时填阻塞原因。"
+          "description": "propose 时填写长任务总目标；block 时简要说明阻塞原因与所需决策。"
         },
         "acceptance": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "action=propose 时的可核验完成标准列表（1..5 项）。"
+          "description": "propose 时填写可核验的完成标准列表。"
         },
         "finding": {
           "type": "string",
-          "description": "action=record 时写入跨轮账本的阶段结论或失败原因摘要。"
+          "description": "record 时填写本阶段得出的结论摘要或受阻原因。"
         },
         "evidenceIds": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "action=record 支撑该结论的本轮工具 evidenceId 列表。"
+          "description": "record 记录阶段结论时关联的证据 ID 列表。"
         },
         "acceptanceIndexes": {
           "type": "array",
           "items": {
             "type": "integer"
           },
-          "description": "action=record 时本结论已满足的验收项序号（1 起始，对应立项列表顺序）；未满足任何验收项时省略。"
+          "description": "record 时本条结论已达成的验收标准序号列表（从 1 开始计数）。"
         }
       },
       "required": ["action"]

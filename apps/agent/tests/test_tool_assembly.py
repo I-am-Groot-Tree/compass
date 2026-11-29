@@ -143,17 +143,23 @@ def test_large_pool_and_extension_budget():
     for i in range(30):
         pool[f"mcp_{i:02}"] = extension(f"mcp_{i:02}", mcp_id=UUID(int=1))
     registry = ToolRegistry(pool.values())
-    assert len(registry.entries) == 49
-    result = assemble_step(pool, context(selected_mcp_server_ids=frozenset({UUID(int=1)})))
+    assert len(registry.entries) == 50
+    result = assemble_step(
+        pool,
+        context(selected_mcp_server_ids=frozenset({UUID(int=1)}), tool_search_mode="off"),
+    )
     assert len(names(result) - CORE) == 12
     assert len(result.deferred_pool) == 26
     validate_catalog(result.definitions)
     assert result.trace.declaration_bytes == len(
         json_bytes([d.model_dump() for d in result.definitions])
     )
+    auto_result = assemble_step(pool, context(selected_mcp_server_ids=frozenset({UUID(int=1)})))
+    assert names(auto_result) == CORE | {"tool_search"}
+    assert auto_result.trace.tool_search_active is True
     with pytest.raises(ToolRejected, match="tool_catalog_limit"):
         validate_catalog(registry.definitions())
-    for i in range(49, 129):
+    for i in range(50, 257):
         pool[f"extra_{i}"] = extension(f"extra_{i}")
     with pytest.raises(ToolRejected, match="tool_registry_pool_limit"):
         ToolRegistry(pool.values())

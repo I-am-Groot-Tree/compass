@@ -17,9 +17,9 @@ const protocolError = () => new ApplicationError("provider_protocol_error", "模
 type ModelEvent = components["schemas"]["ModelEvent"] | components["schemas"]["ShowcaseEvent"];
 type Options = {
   path: string;
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   input?: unknown;
-  schema: string;
+  schema?: string;
   context: TrustedModelContext;
   revision: string;
   signal: AbortSignal;
@@ -83,6 +83,17 @@ export async function requestModelAgent(options: Options): Promise<Response> {
         throw protocolError();
       }
       return validatedStream(upstream.body, options, abort, cleanup, correlation);
+    }
+    if (!options.schema) {
+      if (upstream.status !== 204) {
+        await upstream.body?.cancel();
+        throw protocolError();
+      }
+      cleanup();
+      return new Response(null, {
+        status: 204,
+        headers: { ...privateHeaders, ...correlation, "X-Compass-View-Revision": options.revision },
+      });
     }
     if (!upstream.headers.get("content-type")?.includes("application/json")) {
       await upstream.body?.cancel();

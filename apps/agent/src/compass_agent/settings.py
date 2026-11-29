@@ -143,6 +143,11 @@ class Settings(BaseSettings):
     compass_sandbox_slots: int = Field(default=16, ge=1, le=256)
     compass_mcp_allowed_origins: str = ""
     compass_mcp_local_fixture_origins: str = ""
+    compass_mcp_enforce_allowlist: bool = False
+    compass_mcp_allow_private_network: bool = True
+    compass_tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    compass_tool_search_eager_limit: int = Field(default=6, ge=0, le=16)
+    compass_tool_search_eager_bytes: int = Field(default=16384, ge=2048, le=49152)
     compass_tool_batch_mode: Literal["serial", "parallel"] = "serial"
     compass_tool_failure_mode: Literal["stop", "continue"] = "stop"
     compass_retail_run_scope: str = ""

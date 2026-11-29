@@ -6,19 +6,19 @@ SCHEMA = {
     "properties": {
         "ref": {
             "type": "string",
-            "description": "上游回执返回的 resultId 或 ref。",
+            "description": "上游工具回执提供的结果原件引用（ref 字段值）。",
         },
         "cursor": {
             "type": "string",
-            "description": "续页传上一页 nextCursor；首次省略。",
+            "description": "翻页游标，续读时传入上一页返回的 nextCursor；首次读取省略。",
         },
         "offset": {
             "type": "integer",
-            "description": ("首次读取 0 起始行号或字符偏移；传 cursor 时忽略。"),
+            "description": "首次读取的起始位置（0 起始）；传入 cursor 时忽略。",
         },
         "limit": {
             "type": "integer",
-            "description": "单次条数上限（1..200，默认 50）。",
+            "description": "单次读取的数量上限；省略时由系统按默认页大小返回。",
         },
     },
     "required": ["ref"],

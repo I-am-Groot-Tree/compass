@@ -18,6 +18,9 @@
 | 971 | [第 26 课｜ContextOps](971-lesson-26-context-ops/BRIEF.md) | standard | P1 | 从经营分析错误定位上下文决策，回放策略并经评测、灰度和回滚完成发布。 |
 | 969 | [第 28 课｜轻量插件市场、云端 MCP 接入与 Tool Search](969-lesson-28-custom-plugins-marketplace/BRIEF.md) | standard | P1 | 点亮 Web「插件 → 全部插件」，交付云端/内网 Streamable HTTP MCP 轻量插件市场、个人接入默认装载、极简准入上架骨架与参考 Claude Code 的 Tool Search 延迟发现机制。 |
 | 968 | [意图分类体系极简重构与全局动态装配](968-intent-taxonomy-global-assembly/BRIEF.md) | standard | P1 | 废弃 40 场景扁平字典与双轨意图模型，建立极简正交的任务意图、业务域与复杂度三维度分类体系，打通 PromptOps、语义检索、工具与 Skill 装配、Context Runtime、契约与 ContextOps 可观测全链路（不兼容历史数据，零历史债）。 |
+| 967 | [第 29 课｜DataAgent 场景 Skill（上）：渐进式加载体系与无脚本核心 Skill 落地调优](967-lesson-29-skill-loader-attribution-skill/BRIEF.md) | standard | P1 | 深化内置 Skill 三级渐进式加载与 PromptOps/NAS/Sandbox 不可变代次同步发布机制，支持场景路由、租户归属、输入框 `/` 指定与 AI 自发挂载，打通多类型归因产物持久化展示、ContextOps 专属观测与 12 Case 三轮量化调优闭环（不含插件-Skill 管理页）。 |
+| 966 | [第 30 课｜DataAgent 场景 Skill（下）：脚本协同、文件自进化与高管看板报告构建](966-lesson-30-self-evolving-dashboard-skill/BRIEF.md) | standard | P1 | 点亮 Web「看板」与「报告空间」，搭建声明式 DashboardSpec 看板报告资产引擎，升级 Skill 运行时支持沙箱只读挂载 scripts/ 硬校验与工作区 learned/ 受控文件自进化，交付「高管经营看板与深度复盘报告构建 Skill」。 |
+| 965 | [第 31 课｜企业级 MCP 全栈与工具网关：前沿协议、双向 Host/Server 与统一治理](965-lesson-31-enterprise-mcp-gateway/BRIEF.md) | standard | P1 | 构建单一高内聚对外 Compass DataAgent MCP Server，升级企业级 MCP Host 与统一工具治理网关（RBAC/参数级 ABAC、凭据代理、高风险 HITL 审批、Schema 指纹锁与双向审计账本），点亮 Web 管理与安全审计控制面。 |
 
 ## 进行中
 

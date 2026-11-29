@@ -418,17 +418,43 @@ class RunService(RuntimeTurn):
         if binding and binding.get("answerProtocol", 1) >= 3:
             from uuid import UUID
 
+            from compass_agent.tools.mcp.repository import owner_key
+
             snapshot = await asyncio.to_thread(journal.catalog_declarations)
-            selected = {UUID(v) for v in journal.tool_selection.get("mcpServerIds", [])}
+            explicit = frozenset(UUID(v) for v in journal.tool_selection.get("mcpServerIds", []))
+            repo_source = getattr(self.tool_loader, "repository", None)
+            repo = repo_source() if callable(repo_source) else repo_source
+            load_modes_fn = getattr(repo, "load_enabled_modes", None)
+            raw_modes = (
+                await asyncio.to_thread(load_modes_fn, owner_key(context))
+                if callable(load_modes_fn)
+                else {}
+            )
+            enabled_modes: dict[UUID, str] = (
+                {k: str(v) for k, v in raw_modes.items()} if isinstance(raw_modes, dict) else {}
+            )
             if snapshot is not None:
-                selected = {
+                selected = frozenset(
                     UUID(meta["connection_id"])
                     for _, meta in snapshot.values()
                     if meta.get("environment") == "mcp" and meta.get("connection_id")
-                }
+                )
+                journal.default_mcp_server_ids = selected - explicit
+            elif explicit:
+                selected = explicit
+                journal.default_mcp_server_ids = frozenset()
+            else:
+                selected = frozenset(enabled_modes.keys())
+                journal.default_mcp_server_ids = selected
+            journal.mcp_loading_modes = {
+                cid: enabled_modes.get(
+                    cid, "deferred" if cid in journal.default_mcp_server_ids else "auto"
+                )
+                for cid in selected
+            }
             if not selected:
                 return None
-            options = {"defer_catalog_limit": True, "selected_connection_ids": frozenset(selected)}
+            options = {"defer_catalog_limit": True, "selected_connection_ids": selected}
         return await control.perform(lambda: self.tool_loader.discover(context, control, **options))
 
     async def tool_catalog(self, context, journal, entries, discovered, snapshot):
@@ -467,6 +493,17 @@ class RunService(RuntimeTurn):
         result_reader = getattr(journal, "context_results", None)
         if result_reader is not None:
             capabilities = capabilities | {"context_results"}
+        tool_searcher = None
+        if modern:
+            from compass_agent.context_runtime.tool_assembly import execute_tool_search
+
+            search_memory: dict[str, list[str]] = {}
+
+            async def _search(parsed, exec_ctx):
+                return await execute_tool_search(journal, search_memory, parsed, exec_ctx)
+
+            tool_searcher = _search
+            capabilities = capabilities | {"tool_search"}
         goals = None
         if (
             answer_protocol
@@ -481,6 +518,7 @@ class RunService(RuntimeTurn):
             frozenset(capabilities),
             goals=goals,
             result_reader=result_reader.read if result_reader else None,
+            tool_searcher=tool_searcher,
             documents=documents,
             semantics=semantic,
             sandbox=self.tool_loader.sandbox is not None,

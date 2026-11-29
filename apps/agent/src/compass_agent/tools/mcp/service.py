@@ -69,7 +69,7 @@ class McpRun:
         configs = await asyncio.to_thread(self.repository.load, self.owner)
         if self.selected_connection_ids is not None:
             configs = [c for c in configs if c.id in self.selected_connection_ids]
-        if len(configs) > (8 if self.selected_connection_ids is not None else 4):
+        if len(configs) > 8:
             raise ToolRejected("mcp_connection_limit")
         slots = asyncio.Semaphore(2)
         self.sessions = {c.id: McpSession(c, self.policy) for c in configs}
@@ -104,7 +104,7 @@ class McpRun:
 
         jobs = {asyncio.create_task(load(s)): s for s in self.sessions.values()}
         try:
-            done, pending = await asyncio.wait(jobs, timeout=10) if jobs else (set(), set())
+            done, pending = await asyncio.wait(jobs, timeout=8) if jobs else (set(), set())
             for task in pending:
                 task.cancel()
             await asyncio.gather(*pending, return_exceptions=True)
@@ -176,11 +176,14 @@ class McpRun:
                 schemaHash=digest,
             )
 
-        description = (
-            (f"{config.name} / {remote.name}: " + (remote.description or ""))
-            .encode()[:2000]
-            .decode(errors="ignore")
+        remote_desc = (remote.description or "").strip().rstrip("。")
+        suffix = (
+            ""
+            if policy.effect == "read_only" and policy.approval == "none"
+            else "。仅当用户明确要求执行该外部操作时使用。"
         )
+        body = f"{remote_desc}{suffix}".lstrip("。")
+        description = f"{config.name} / {remote.name}: {body}".strip()[:1200]
         from compass_agent.context_runtime.receipt_evidence import receipt
         from compass_agent.tools.contracts import ToolGovernance
 

@@ -2,14 +2,14 @@
   "type": "function",
   "function": {
     "name": "database_query",
-    "description": "- 执行只读 PostgreSQL 查询（仅在无 query_metric 正式指标绑定、排查底层异常明细流水或自定义临时口径时使用）。最佳实践：先查 information_schema.tables / information_schema.columns 核实可见表名与字段，再查业务表（所有业务表须带 schema.table 前缀）。 每次调用仅查询业务表或仅查询 information_schema 元数据表；禁止在同一 SQL 中通过 JOIN、CTE、子查询或 UNION / UNION ALL 混用两类表。需要同时获取结构与业务数据时，拆成独立工具调用。",
+    "description": "- 在已授权关系型数据源上执行只读 SQL 查询。需要探查库表结构、核查底层业务明细，或在无现成正式指标可用且统计口径明确时执行自定义查询使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "sql": {
           "type": "string",
-          "description": "单条只读 PostgreSQL SELECT 语句，支持表结构查询及业务明细、聚合查询。业务表查询与 information_schema 元数据查询必须分开调用；禁止在同一 SQL 中通过 JOIN、CTE、子查询或 UNION / UNION ALL 混用两类表。"
+          "description": "单条只读 SELECT 查询语句。业务表使用库名或 schema 限定表名；探查表结构查询标准 information_schema，并与业务表查询分开调用。"
         }
       },
       "required": ["sql"]

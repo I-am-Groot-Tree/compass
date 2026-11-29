@@ -10,6 +10,7 @@ from compass_agent.tools.builtin.schedule_read import SPEC as SCHEDULE_READ
 from compass_agent.tools.builtin.schedule_write import SPEC as SCHEDULE_WRITE
 from compass_agent.tools.builtin.sub_agent import SPEC as SUB_AGENT
 from compass_agent.tools.builtin.todo_write import SPEC as TODO_WRITE
+from compass_agent.tools.builtin.tool_search import SPEC as TOOL_SEARCH
 from compass_agent.tools.business.discover_semantic_candidates import (
     SPEC as DISCOVER_SEMANTIC_CANDIDATES,
 )
@@ -29,6 +30,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     TODO_WRITE,
     DATABASE_QUERY,
     READ_TOOL_RESULT,
+    TOOL_SEARCH,
     PYTHON_ANALYSIS,
     SUB_AGENT,
     CREATE_WORKFLOW,

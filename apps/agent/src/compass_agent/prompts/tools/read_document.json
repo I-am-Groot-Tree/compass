@@ -2,19 +2,19 @@
   "type": "function",
   "function": {
     "name": "read_document",
-    "description": "- 读取本轮 search_documents 命中的文档段落全文或展开相邻上下文段落，用于正式引用前核实完整条款、表头与单位。",
+    "description": "- 读取已定位资料段落的完整原文或展开相邻上下文段落。正式引用资料前需要核实完整条款、数值阈值、表头单位或前后文语境时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "ref": {
           "type": "string",
-          "description": "本轮 search_documents 返回的段落引用 ID。"
+          "description": "资料检索或读取回执返回的段落引用 ID。"
         },
         "offset": {
           "type": "integer",
           "enum": [-1, 0, 1],
-          "description": "段落偏移：0 当前段（默认），-1 上一段，1 下一段。"
+          "description": "段落相对偏移：0 读取当前段落，-1 读取上一段，1 读取下一段。"
         }
       },
       "required": ["ref"]

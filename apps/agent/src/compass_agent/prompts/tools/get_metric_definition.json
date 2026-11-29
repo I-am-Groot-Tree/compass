@@ -2,14 +2,14 @@
   "type": "function",
   "function": {
     "name": "get_metric_definition",
-    "description": "- 读取指标计算公式与排除规则（仅口径解释或核对例外时用；常规查数直接调 resolve_semantics）。",
+    "description": "- 读取单个已发布指标的详细业务定义、计算公式与剔除规则。需要向用户解释指标统计口径或核对特殊业务规则时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "asset_id": {
           "type": "string",
-          "description": "已发布指标资产 ID。"
+          "description": "目标已发布指标的资产 ID。"
         }
       },
       "required": ["asset_id"]

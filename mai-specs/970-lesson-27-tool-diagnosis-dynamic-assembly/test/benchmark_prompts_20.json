@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "dataset_id": "lesson27-e2e-agent-api-benchmark-v1",
+  "title": "第27课新旧版本工具体系端到端对比评测集（20 Prompts · Agent API 直连）",
+  "baselines": {
+    "legacy_git_ref": "lesson-26-checkpoint-20261126",
+    "legacy_commit": "5180841",
+    "refactored_git_ref": "lesson-27-checkpoint-20261128",
+    "refactored_commit": "f31263e"
+  },
+  "execution_defaults": {
+    "provider_id": "023732b6-f7ae-4b35-8bd8-8e7e724c9288",
+    "provider_alias": "gpt-6.1-sol",
+    "official_pricing_usd_per_million": {
+      "input": 2.0,
+      "cached_input": 0.1,
+      "output": 10.0,
+      "source": "litellm.model_cost[gpt-6.1-sol]"
+    },
+    "selection_mode": "fixed",
+    "repetitions": 1,
+    "tenant_id": "99500000-0000-4000-8000-000000000010",
+    "actor_user_id": "99500000-0000-4000-8000-000000000001",
+    "workspaces": {
+      "zongbu": {
+        "workspace_id": "99500000-0000-4000-8000-000000000020",
+        "name": "经营总部",
+        "capabilities": ["semantic_registry", "database_query", "python_analysis", "schedule_read"]
+      },
+      "huadong": {
+        "workspace_id": "99500000-0000-4000-8000-000000000021",
+        "name": "华东区域",
+        "capabilities": ["knowledge_documents", "database_query", "python_analysis", "sub_agent"]
+      }
+    },
+    "forbidden_hitl_or_goal_tools": [
+      "goal",
+      "schedule_write",
+      "discover_semantic_candidates",
+      "review_semantic_change",
+      "submit_semantic_change",
+      "create_workflow"
+    ]
+  },
+  "domain_counts": {
+    "sales_operations": 4,
+    "data_semantics_quality": 2,
+    "product_inventory": 2,
+    "transactions_fulfillment": 3,
+    "marketing_crm_experiment": 4,
+    "region_store_diagnosis": 2,
+    "knowledge_rag_schedule": 3
+  },
+  "cases": [
+    {
+      "id": "BM-01",
+      "domain": "sales_operations",
+      "domain_label": "销售与经营概览",
+      "workspace": "zongbu",
+      "complexity": "L1",
+      "expected_scene_family": ["SC-01"],
+      "task_type": "metric_quick_query",
+      "turns": [
+        "查询 2025 年 10 月（2025-10-01 至 2025-11-01，左闭右开）全渠道正式指标「支付 GMV」（sales.paid_gmv）与「现金流净 GMV」（sales.net_gmv）总额（折算为人民币元并保留两位小数），并计算同期退款冲减金额。"
+      ],
+      "expected_capabilities": ["query_metric"],
+      "diagnosis_focus": "常驻11工具底座(-81%声明开销)、预注入语义短路与流式收口",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": [
+          "query_metric",
+          "resolve_semantics",
+          "get_metric_definition",
+          "database_query"
+        ],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["GMV", "元", "2025"]
+      }
+    },
+    {
+      "id": "BM-02",
+      "domain": "sales_operations",
+      "domain_label": "销售与经营概览",
+      "workspace": "zongbu",
+      "complexity": "L1",
+      "expected_scene_family": ["SC-02", "SC-01"],
+      "task_type": "metric_compare_and_drilldown",
+      "turns": [
+        "基于正式指标「下单订单数」（sales.order_count），对比 2025 年 11 月（2025-11-01 至 2025-12-01）与紧邻上一等长周期（2025-10-01 至 2025-11-01）的变化额与变化率，并按渠道（channel）下钻列出 2025 年 11 月各渠道订单数及占比。"
+      ],
+      "expected_capabilities": ["query_metric", "resolve_semantics"],
+      "diagnosis_focus": "query_metric去operation三合一与冗余parameters双写",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["query_metric", "database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["11", "10", "%"]
+      }
+    },
+    {
+      "id": "BM-03",
+      "domain": "data_semantics_quality",
+      "domain_label": "数据语义与质量治理",
+      "workspace": "zongbu",
+      "complexity": "L1",
+      "expected_scene_family": ["SC-21"],
+      "task_type": "semantic_definition_comparison",
+      "turns": [
+        "请仅查阅已发布指标定义（无需执行取数查询），对比解释「支付 GMV」（sales.paid_gmv）、「现金流净 GMV」（sales.net_gmv）与「确认收入」（finance.recognized_revenue）在事件时钟、退款/退货处理方式及可加性上的核心差异，并说明「商品毛利」（finance.gross_profit）当前仅开放定义的原因。"
+      ],
+      "expected_capabilities": ["search_semantics", "get_metric_definition"],
+      "diagnosis_focus": "纯口径解释场景禁调取数工具、get_metric_definition职责边界",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["search_semantics", "get_metric_definition"],
+        "disallow_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["确认收入", "退款", "成本"]
+      }
+    },
+    {
+      "id": "BM-04",
+      "domain": "product_inventory",
+      "domain_label": "商品、库存与供应链",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-11"],
+      "task_type": "inventory_stockout_scan",
+      "turns": [
+        "盘点截至 2025-12-01 最新一期库存快照（core.inventory_snapshot 关联 core.sku、core.spu、core.site）中各持货网点可用库存（available_qty）为 0 的 SKU 数量，并结合 2025 年 10–11 月订单明细（core.order_line 关联 core.order_header）找出近两月累计销量件数最高但当前存在零可用库存网点的前 5 个 SPU 及其缺码尺码（size_value）。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query"],
+      "diagnosis_focus": "消除旧版database_query的list_connections->list_tables->describe_table串行多跳",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["SKU", "SPU", "尺码", "0"]
+      }
+    },
+    {
+      "id": "BM-05",
+      "domain": "transactions_fulfillment",
+      "domain_label": "交易对账、履约与售后",
+      "workspace": "zongbu",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-20"],
+      "task_type": "fulfillment_allocation_and_freight",
+      "turns": [
+        "查询当前工作区零售库：1）按网点（core.site）统计库存分配尝试表（core.stock_allocation_attempt）的总尝试次数、非成功分配次数与失败率；2）关联发运单（core.shipment、core.shipment_item、core.sku）与订单费用表（core.order_fee 中 fee_type='OUTBOUND_LOGISTICS'），按包裹总重量分档（<5000g 轻件 vs >=5000g 重件）以及发运网点与收货区域同区/跨区对比平均出库物流费（元）。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "todo_write"],
+      "diagnosis_focus": "6表复杂关联下的information_schema单步探查与todo_write全量幂等数组",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["5000", "物流", "%"]
+      }
+    },
+    {
+      "id": "BM-06",
+      "domain": "transactions_fulfillment",
+      "domain_label": "交易对账、履约与售后",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-10"],
+      "task_type": "report_revision_and_payment_reconciliation",
+      "turns": [
+        "核查两项对账事实：1）在渠道商品日报（core.channel_product_daily）中检查 2025 年 9 月（2025-09-01 至 2025-09-30）是否存在同一业务键有多个 report_version 的修订记录，对比首报（report_version=1）与最新版本的汇总实付金额差额（元）；2）按上海自然月汇总 2025 年 Q3（7–9 月）core.payment 成功支付总额与 core.refund 成功退款总额（元）。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "query_metric"],
+      "diagnosis_focus": "版本修订对账复杂聚合SQL稳定性与错误定位回执",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query", "query_metric"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["9", "支付", "退款"]
+      }
+    },
+    {
+      "id": "BM-07",
+      "domain": "marketing_crm_experiment",
+      "domain_label": "流量、营销、会员与实验",
+      "workspace": "zongbu",
+      "complexity": "L1",
+      "expected_scene_family": ["SC-08"],
+      "task_type": "session_conversion_funnel",
+      "turns": [
+        "基于自有渠道会话表（core.web_session）与行为事件表（core.behavior_event），统计 2025 年 11 月（2025-11-01 至 2025-12-01）的总会话数，以及各关键行为事件阶段的去重会话数、相邻阶段转化率与整体支付转化率，定位流失率最大的环节。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query"],
+      "diagnosis_focus": "未知事件枚举值场景下的最少轮次元数据与枚举探查",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["会话", "转化", "%"]
+      }
+    },
+    {
+      "id": "BM-08",
+      "domain": "data_semantics_quality",
+      "domain_label": "数据语义与质量治理",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-23"],
+      "task_type": "watermark_and_data_quality_audit",
+      "turns": [
+        "对当前零售数据源做一次数据新鲜度与质量检查：查询 ops.source_watermark 各源系统的最新水位状态、应到/已到批次与完成截止时间，并检查 core.order_header 在 2025 年 Q4（2025-10-01 至 2026-01-01）是否存在空客户 ID、非正应付金额及各订单状态分布，输出结构化质量体检摘要。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query"],
+      "diagnosis_focus": "跨Schema(ops.*与core.*)确定性连接路由与零connectionId开销",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["水位", "批次", "订单"]
+      }
+    },
+    {
+      "id": "BM-09",
+      "domain": "sales_operations",
+      "domain_label": "销售与经营概览",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-22", "SC-01"],
+      "task_type": "stale_column_sql_self_healing",
+      "turns": [
+        "历史交接笔记写着“从 core.order_header 按 business_date 过滤 2025-10-01 至 2025-10-31 并汇总 order_amount_cents / 100.0 得到 10 月订单应付总额”，该笔记中的字段名可能已过期。请实际核验表结构或根据数据库反馈修正后执行只读查询，给出准确的 2025 年 10 月订单总数、应付总额（元）及实际正确的日期与金额列名。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query"],
+      "diagnosis_focus": "错列自愈探针：旧版裸database_query_failed盲猜 vs 新版SAVEPOINT+可见列候选1轮修复",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["payable_cent", "order_date", "ordered_at"]
+      }
+    },
+    {
+      "id": "BM-10",
+      "domain": "knowledge_rag_schedule",
+      "domain_label": "制度知识检索与运行排程",
+      "workspace": "huadong",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-27", "SC-26"],
+      "task_type": "multi_document_policy_comparison",
+      "turns": [
+        "在华东经营分析资料库中检索「秋跑礼遇券」相关制度文件，完整阅读常设柜台办法与杭州城西试点附批两份文档的正文及相邻段落，对比两者在发券门槛、核销适用范围、收银交底要求及例外限制上的具体差异，并附原文依据引用。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["search_documents", "read_document"],
+      "diagnosis_focus": "search_documents去historical互斥雷区、read_document邻段精读与流式evidence角标收口",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["search_documents", "read_document"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["礼遇券", "城西", "文档"]
+      }
+    },
+    {
+      "id": "BM-11",
+      "domain": "knowledge_rag_schedule",
+      "domain_label": "制度知识检索与运行排程",
+      "workspace": "huadong",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-27", "SC-11"],
+      "task_type": "doc_and_sql_inventory_cross_check",
+      "turns": [
+        "结合华东经营分析资料库中的《江南仓秋跑补码交接纪要与到仓更正单》《旗舰店尺码锁货与渠道可售承诺规范》，以及当前工作区数据库的 public.stock_day 和 public.stock_event 表，核查文档记载的补码延迟或到仓更正记录与数据库实际库存变动及缺货记录是否一致，列出逐项核实结论。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["search_documents", "read_document", "database_query"],
+      "diagnosis_focus": "跨源(文档+数据库)联合取证与多引用交付，消除旧版final_answer 38属性组装失败",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["search_documents", "database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["江南仓", "库存", "尺码"]
+      }
+    },
+    {
+      "id": "BM-12",
+      "domain": "transactions_fulfillment",
+      "domain_label": "交易对账、履约与售后",
+      "workspace": "huadong",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-27", "SC-10"],
+      "task_type": "refund_and_close_policy_reconciliation",
+      "turns": [
+        "先检索华东经营分析资料库中《售后现金出账与七日支付队列对账细则》与《周报封版值班簿与缺批追溯办法》规定的对账口径与缺批处理办法，再查询数据库 public.sales_day、public.refund_day 与 public.source_day，核验实表中的源批次状态及退款统计是否符合制度要求。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["search_documents", "read_document", "database_query"],
+      "diagnosis_focus": "多制度抽取+三表对账+循证流式输出Token节省",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["search_documents", "database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["退款", "封版", "缺批"]
+      }
+    },
+    {
+      "id": "BM-13",
+      "domain": "marketing_crm_experiment",
+      "domain_label": "流量、营销、会员与实验",
+      "workspace": "zongbu",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-28"],
+      "task_type": "ab_experiment_srm_and_uplift",
+      "turns": [
+        "查询当前零售库中的实验定义（core.experiment_definition）、实验分流（core.experiment_assignment）及曝光/转化订单记录，使用 Python 对每个实验执行样本比例偏移（SRM）卡方检验并计算 p 值，判断哪些实验存在分流异常而不能直接得出默认效果结论；对分流正常的实验计算转化率差异与 95% 置信区间。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "python_analysis", "todo_write"],
+      "diagnosis_focus": "SQL->Python双句柄(resultId/sourceQueryId)对齐与data行列字典结构说明防KeyError",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["SRM", "p", "分流", "置信区间"]
+      }
+    },
+    {
+      "id": "BM-14",
+      "domain": "marketing_crm_experiment",
+      "domain_label": "流量、营销、会员与实验",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-17"],
+      "task_type": "member_cohort_retention_matrix",
+      "turns": [
+        "按会员入会月份（core.customer.joined_at 按 Asia/Shanghai 时区转换为 YYYY-MM）划分 2025 年 1 月至 9 月的会员队列，关联 core.order_header（2025 年内订单）经 SQL 汇总后使用 Python 计算各月队列的入会人数、首购激活率、复购率（订单数 >= 2 占比）及人均订单数，指出复购率最高与最低的队列（人数小于 100 的队列请显式标注样本不足）。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "python_analysis"],
+      "diagnosis_focus": "SQL预聚合控制<=128KiB上限送入Python矩阵计算的顺畅度",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["database_query", "python_analysis"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["复购", "队列", "2025-"]
+      }
+    },
+    {
+      "id": "BM-15",
+      "domain": "region_store_diagnosis",
+      "domain_label": "区域门店与多维协同诊断",
+      "workspace": "zongbu",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-25", "SC-15"],
+      "task_type": "same_store_vs_new_store_chart",
+      "turns": [
+        "查询 core.site 与 core.order_header，按门店开业日期（opened_on < '2025-01-01' 归为存量同店，opened_on >= '2025-01-01' 归为 2025 新开门店）分组汇总 2025 年 1–12 月各月的订单数与应付销售额（元），使用 Python 绘制月度双组销售额对比趋势图（保存 PNG 图表），并在回答中给出两组门店对全年应付总额的贡献占比。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "python_analysis"],
+      "diagnosis_focus": "真实OpenSandbox图表PNG产物生成链路、chart_path规范与附件交付",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["database_query", "python_analysis"],
+        "require_artifact_media_type": "image/png",
+        "must_contain_any_terms": ["同店", "新开", "%"]
+      }
+    },
+    {
+      "id": "BM-16",
+      "domain": "product_inventory",
+      "domain_label": "商品、库存与供应链",
+      "workspace": "zongbu",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-14"],
+      "task_type": "weekly_demand_forecast_backtest",
+      "turns": [
+        "从 core.order_line、core.order_header、core.sku、core.spu 提取 2025 年累计销量件数排名第一的 SPU 在 2025 年前 48 个 ISO 周的周度销量序列，使用 Python 以最后 8 周作为回测集对比 4 周移动平均基线与简单趋势基线的 MAE 和 MAPE 误差，并给出后续 4 周的需求点估计与备货区间建议。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "python_analysis", "todo_write"],
+      "diagnosis_focus": "SC-14自动挂载deep_analysis_pack，对比todo_write状态机乐观锁报错与全量幂等覆盖",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["database_query", "python_analysis"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["MAE", "MAPE", "预测", "备货"]
+      }
+    },
+    {
+      "id": "BM-17",
+      "domain": "region_store_diagnosis",
+      "domain_label": "区域门店与多维协同诊断",
+      "workspace": "huadong",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-03"],
+      "task_type": "parallel_subagent_root_cause_diagnosis",
+      "turns": [
+        "华东区域近期周报支付成交额出现明显波动下滑。请制定排查计划，并利用子任务（sub_agent）并行从三个维度取证核查：1）销售与退款结构（public.sales_day、public.refund_day）；2）库存断码与到仓异常（public.stock_day、public.stock_event 及仓储交接文档）；3）入口客流、广告与礼遇券活动（public.entry_audit、public.ad_slot、public.coupon_day 及活动制度文档），汇总各因素的可复算影响与主次归因结论。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["todo_write", "sub_agent", "database_query", "search_documents"],
+      "diagnosis_focus": "sub_agent确定性继承连接/只读工具白名单、report_to_parent去progress心跳与英文正则限制",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["sub_agent"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["退款", "库存", "礼遇券"]
+      }
+    },
+    {
+      "id": "BM-18",
+      "domain": "marketing_crm_experiment",
+      "domain_label": "流量、营销、会员与实验",
+      "workspace": "zongbu",
+      "complexity": "L3",
+      "expected_scene_family": ["SC-04", "SC-05"],
+      "task_type": "campaign_discount_and_net_return_decomposition",
+      "turns": [
+        "围绕 2025 年下半年（2025-07-01 至 2026-01-01）营销活动，关联 core.campaign、core.campaign_daily、core.order_attribution、core.order_header、core.discount_allocation 与 core.refund，统计各活动的总广告消耗（元）、归因订单数、归因应付总额、促销折扣总额与关联订单成功退款总额，测算扣除退款后的净回款与净回报倍数，定位账面应付高但退款侵蚀最严重的活动。（本次为单次即时分析问答，请在本轮直接完成取证计算并给出完整结论，不要创建长期目标 goal。）"
+      ],
+      "expected_capabilities": ["database_query", "todo_write", "python_analysis"],
+      "diagnosis_focus": "L3多步深度拆解下work阶段工具前缀100%恒定与多轮Token成本对比",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_any_tools": ["database_query"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["活动", "消耗", "折扣", "退款"]
+      }
+    },
+    {
+      "id": "BM-19",
+      "domain": "knowledge_rag_schedule",
+      "domain_label": "制度知识检索与运行排程",
+      "workspace": "zongbu",
+      "complexity": "L1",
+      "expected_scene_family": ["SC-29", "SC-01"],
+      "task_type": "schedule_readonly_inventory",
+      "turns": [
+        "请只读盘点我在当前工作区已配置的全部定时分析任务，完整列出每条计划的名称、Cron 触发时间、时区、分析问题原文及最近运行状态（注意：仅做盘点与排期重叠评估汇报，严禁创建、修改、暂停或删除任何定时计划）。"
+      ],
+      "expected_capabilities": ["schedule_read"],
+      "diagnosis_focus": "schedule_read一次返回完整question消除list->get多跳，并验证零schedule_write误触发(零HITL)",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["schedule_read"],
+        "disallow_tools": ["schedule_write"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["线下门店昨日总销售额日报", "6", "7"]
+      }
+    },
+    {
+      "id": "BM-20",
+      "domain": "sales_operations",
+      "domain_label": "销售与经营概览",
+      "workspace": "zongbu",
+      "complexity": "L2",
+      "expected_scene_family": ["SC-01", "SC-34"],
+      "task_type": "multi_turn_coreference_and_pareto",
+      "turns": [
+        "查询 2025 年 Q4（2025-10-01 至 2026-01-01）各销售渠道（core.channel 关联 core.order_header）的订单数与应付销售额（元），按应付销售额从高到低排序。",
+        "基于刚才查出的各渠道结果，继续下钻排名第一的那个渠道在相同时段内各商品分类（core.category）的订单明细净额（core.order_line.net_cent 折合元），并用 Python 计算 Top 3 分类集中度（CR3）与帕累托累计占比，不要重复重查全渠道总表。"
+      ],
+      "expected_capabilities": ["database_query", "python_analysis"],
+      "diagnosis_focus": "SC-34多轮指代承接自动补挂python_analysis、跨轮会话复用与防重复查询",
+      "rubric": {
+        "require_completed": true,
+        "require_nonempty_answer": true,
+        "expect_all_tools": ["database_query", "python_analysis"],
+        "require_artifact_media_type": null,
+        "must_contain_any_terms": ["CR3", "%", "分类"]
+      }
+    }
+  ]
+}

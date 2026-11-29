@@ -8,27 +8,26 @@ SCHEMA = {
             "type": "string",
             "enum": ["suggest", "save_draft", "revise"],
             "description": (
-                "动作模式：suggest 为回答后免弹窗推荐候选；s"
-                "ave_draft 弹窗保存新草稿（默认）；revi"
-                "se 弹窗修订存量指标。"
+                "操作模式：suggest 推荐可复用候选口径；"
+                "save_draft 创建新指标草稿；revise 修订存量指标定义。"
             ),
         },
         "spec": {
             "type": "object",
-            "description": ("拟保存或修订的业务口径定义（修订存量指标时仅填变更字段）。"),
+            "description": "指标业务口径定义（修订存量指标时仅填写变更字段）。",
             "additionalProperties": False,
             "properties": {
                 "name": {
                     "type": "string",
-                    "description": "指标中文业务名称。",
+                    "description": "指标业务名称。",
                 },
                 "summary": {
                     "type": "string",
-                    "description": "统计口径说明（含筛选、时间边界与剔除规则）。",
+                    "description": "统计口径说明（含统计范围、时间归期、筛选与剔除规则）。",
                 },
                 "formula": {
                     "type": "string",
-                    "description": ("可读业务计算公式（如 '净退货额 / 签收净销售额'）。"),
+                    "description": "可读业务计算公式。",
                 },
                 "unit": {
                     "type": "string",
@@ -42,11 +41,11 @@ SCHEMA = {
         },
         "resultRef": {
             "type": "string",
-            "description": ("提报新指标草稿时关联的本轮查询结果 ID；指代刚才的查询可省略。"),
+            "description": "新建草稿或推荐候选时关联的本轮查询结果 ID；修订存量指标时省略。",
         },
         "targetMetric": {
             "type": "string",
-            "description": ("mode=revise 时填写目标指标名称、编码或 ID；新建草稿或推荐时省略。"),
+            "description": "修订存量指标时指定的目标指标名称、编码或资产 ID；新建或推荐时省略。",
         },
     },
     "required": ["spec"],

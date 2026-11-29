@@ -6,15 +6,15 @@ SCHEMA = {
     "properties": {
         "version_id": {
             "type": "string",
-            "description": "已通过校验的语义草稿版本 ID。",
+            "description": "已通过校验的指标草稿版本 ID。",
         },
         "expected_digest": {
             "type": "string",
-            "description": ("review_semantic_change 校验通过回执返回的 digest 摘要串。"),
+            "description": "草稿校验通过回执返回的版本摘要（digest）。",
         },
         "note": {
             "type": "string",
-            "description": ("提交专家评审的变更原因与业务影响简述（<=160 字）。"),
+            "description": "本次变更原因与业务影响说明。",
         },
     },
     "required": ["version_id", "expected_digest", "note"],

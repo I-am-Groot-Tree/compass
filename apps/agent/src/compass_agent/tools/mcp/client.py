@@ -16,19 +16,32 @@ from mcp.types import PaginatedRequestParams, Tool, ToolListChangedNotification
 from compass_agent.tools.contracts import ToolRejected, json_bytes
 from compass_agent.tools.mcp.repository import ConnectionConfig
 
+SUPPORTED_MCP_PROTOCOL_VERSIONS = frozenset({"2025-03-26", "2025-06-18", "2025-11-25"})
+
 
 class EndpointPolicy:
-    def __init__(self, allowed_origins: str, local_fixture_origins: str = ""):
+    def __init__(
+        self,
+        allowed_origins: str,
+        local_fixture_origins: str = "",
+        *,
+        enforce_allowlist: bool = True,
+        allow_private_network: bool = False,
+    ):
         self.allowed = frozenset(
             filter(None, (s.strip().rstrip("/") for s in allowed_origins.split(",")))
         )
         self.local = frozenset(
             filter(None, (s.strip().rstrip("/") for s in local_fixture_origins.split(",")))
         )
+        self.enforce_allowlist = enforce_allowlist
+        self.allow_private_network = allow_private_network
 
     def validate(self, endpoint: str):
         try:
             url = urlsplit(endpoint)
+            if url.scheme not in {"http", "https"} or not url.hostname:
+                raise ValueError()
             origin = f"{url.scheme}://{url.hostname}"
             if url.port and url.port != (443 if url.scheme == "https" else 80):
                 origin += f":{url.port}"
@@ -37,20 +50,18 @@ class EndpointPolicy:
                 or url.password
                 or url.query
                 or url.fragment
-                or not url.hostname
                 or "%" in url.netloc
                 or any(ord(c) < 33 for c in endpoint)
                 or not url.path.startswith("/")
                 or ".." in url.path
             ):
                 raise ValueError()
-            if origin not in self.allowed | self.local or (
-                url.scheme != "https" and origin not in self.local
-            ):
+            is_local_fixture = origin in self.local
+            if self.enforce_allowlist and origin not in (self.allowed | self.local):
                 raise ValueError()
-            if url.scheme not in {"http", "https"}:
+            if url.scheme != "https" and not is_local_fixture and not self.allow_private_network:
                 raise ValueError()
-            return url, origin in self.local
+            return url, is_local_fixture
         except ValueError:
             raise ToolRejected("mcp_endpoint_denied") from None
 
@@ -66,13 +77,12 @@ class EndpointPolicy:
             raise ToolRejected("mcp_endpoint_denied")
         for address in values:
             ip = ipaddress.ip_address(address)
-            # Local fixture origins allow private addresses; metadata and link-local stay denied.
-            if (
-                ip.is_link_local
-                or ip.is_multicast
-                or ip.is_unspecified
-                or (not local and not ip.is_global)
-            ):
+            # Metadata (169.254.0.0/16), link-local, multicast & unspecified stay denied always.
+            if ip.is_link_local or ip.is_multicast or ip.is_unspecified:
+                raise ToolRejected("mcp_endpoint_denied")
+            if not local and not self.allow_private_network and not ip.is_global:
+                raise ToolRejected("mcp_endpoint_denied")
+            if url.scheme != "https" and not local and ip.is_global:
                 raise ToolRejected("mcp_endpoint_denied")
         return sorted(values)[0]
 
@@ -178,7 +188,7 @@ class McpSession:
                         )
                     )
                     initialized = await self.client.initialize()
-                    if initialized.protocol_version != "2025-11-25":
+                    if initialized.protocol_version not in SUPPORTED_MCP_PROTOCOL_VERSIONS:
                         raise ToolRejected("mcp_protocol_unsupported")
                     self.tools = await self._discover()
                 self._ready.set_result(None)

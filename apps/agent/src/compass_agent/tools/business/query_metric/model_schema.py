@@ -6,20 +6,22 @@ SCHEMA = {
     "properties": {
         "query_ref": {
             "type": "string",
-            "description": ("预注入上下文或 resolve_semantics 签发的查询引用 ID。"),
+            "description": "已解析绑定的受控指标查询引用 ID。",
             "format": "uuid",
         },
         "compare_to": {
             "type": "string",
             "description": (
-                "期间对比配置：传 'previous' 自动对比紧邻"
-                "等长上期，或传 'YYYY-MM-DD..YYYY-"
-                "MM-DD' 指定对照区间；普通查询省略。"
+                "期间对比设置：传 'previous' 对比紧邻等长上期，"
+                "或传 'YYYY-MM-DD..YYYY-MM-DD' 指定闭区间对照期；常规查询省略。"
             ),
         },
         "drilldown_from": {
             "type": "object",
-            "description": ("维度下钻的父级筛选键值（从总体汇总下钻传空对象 {}）；不下钻时省略。"),
+            "description": (
+                "维度下钻起点筛选条件：从总体汇总下钻传空对象 {}，"
+                "从特定父分组下钻传父级维度键值；常规查询省略。"
+            ),
         },
     },
     "required": ["query_ref"],

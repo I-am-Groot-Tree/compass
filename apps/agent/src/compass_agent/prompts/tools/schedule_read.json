@@ -2,18 +2,18 @@
   "type": "function",
   "function": {
     "name": "schedule_read",
-    "description": "- 查询当前用户的定时分析任务（一次返回完整配置、分析问题与近期触发记录）。调用 schedule_write 修改或删除前须先调用本工具确认目标 scheduleId。",
+    "description": "- 查询当前用户的定时分析计划列表或单个计划详情与执行记录。需要了解现有定时任务配置、核查近期触发历史或在变更前确认计划标识时使用。",
     "parameters": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "query": {
           "type": "string",
-          "description": "按任务名称或分析问题关键词筛选；省略则列出全部未删除任务。"
+          "description": "按任务名称或分析问题关键词筛选定时计划列表；省略时列出全部有效计划。"
         },
         "scheduleId": {
           "type": "string",
-          "description": "按任务 ID 精确查看单个任务及执行历史。"
+          "description": "指定定时计划 ID，读取该计划的完整配置、分析问题与近期执行记录。"
         }
       }
     }

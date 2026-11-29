@@ -6,30 +6,27 @@ SCHEMA = {
     "properties": {
         "scheduleId": {
             "type": "string",
-            "description": (
-                "修改、启停或删除已有任务时必填目标 ID（先经 schedule_read 确认）；新建任务时省略。"
-            ),
+            "description": "待修改、启停或删除的目标定时计划 ID；新建计划时省略。",
         },
         "name": {
             "type": "string",
-            "description": "定时任务名称（新建时必填，修改时可选）。",
+            "description": "定时计划名称（新建时必填）。",
         },
         "question": {
             "type": "string",
-            "description": ("每次定时触发执行的分析问题（新建时必填，修改时可选）。"),
+            "description": "每次定时触发执行的分析问题（新建时必填）。",
         },
         "schedule": {
             "type": "string",
             "description": (
-                "触发周期：支持简写 'daily 09:00'、'w"
-                "eekly MON 09:00'（MON..SUN）"
-                "或五段 Cron（新建时必填）。"
+                "触发周期表达式（按用户会话时区解析），如 'daily 09:00'、"
+                "'weekly MON 09:00' 或标准五段 Cron（新建时必填）。"
             ),
         },
         "status": {
             "type": "string",
             "enum": ["enabled", "paused", "deleted"],
-            "description": ("任务状态：默认 enabled；暂停传 paused；软删除传 deleted。"),
+            "description": "计划目标状态：启用 enabled、暂停 paused、删除 deleted。",
         },
     },
 }

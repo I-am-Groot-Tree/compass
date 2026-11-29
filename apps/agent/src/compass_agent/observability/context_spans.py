@@ -29,6 +29,7 @@ def emit_context_spans(parent, receipt, snapshot_ref):
                 trust_level=event.get("trust_level") or "observation",
             )
     budget = receipt["budget"]
+    tool_asm = receipt.get("toolAssembly") or {}
     with parent.child(
         "compass.context.compile",
         snapshot_ref=snapshot_ref,
@@ -39,6 +40,11 @@ def emit_context_spans(parent, receipt, snapshot_ref):
         tokens_after=budget["after"],
         token_limit=budget["limit"],
         compaction_ratio=budget["after"] / max(1, budget["before"]),
+        tool_search_active=bool(tool_asm.get("tool_search_active")),
+        deferred_count=int(tool_asm.get("deferred_count", 0)),
+        activated_deferred_count=int(tool_asm.get("activated_deferred_count", 0)),
+        saved_declaration_tokens=int(tool_asm.get("saved_declaration_tokens", 0)),
+        token_saving_ratio=float(tool_asm.get("token_saving_ratio", 0.0)),
     ) as span:
         span.native("type", "chain")
         for stage, count in (("candidate", len(candidates)), ("window", len(selected))):

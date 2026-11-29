@@ -278,5 +278,59 @@
         }
       }
     ]
+  },
+  {
+    "number": 27,
+    "title": "内建工具体系诊断与场景化动态组装",
+    "description": "20 个工具极简单一原语契约、流式循证收口与常驻、场景、手动三通道确定性工具组装。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "内建工具体系诊断与场景化动态组装 · 技术方案",
+        "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/27/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/27/technical-design.md"
+        }
+      },
+      {
+        "id": "tool-contracts",
+        "title": "20 个工具极简 ACI 契约 · Schema 对照详单",
+        "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.html",
+        "href": "/resources/lessons/27/tool-contracts.html",
+        "markdown": {
+          "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.md",
+          "href": "/resources/lessons/27/tool-contracts.md"
+        }
+      },
+      {
+        "id": "tool-benchmark-report",
+        "title": "新旧工具体系 20 题实测 · 可视化对比报告",
+        "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.html",
+        "href": "/resources/lessons/27/tool-benchmark-report.html",
+        "markdown": {
+          "source": "mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
+          "href": "/resources/lessons/27/tool-benchmark-report.md"
+        }
+      }
+    ]
+  },
+  {
+    "number": 28,
+    "title": "轻量插件市场、云端 MCP 接入与 Tool Search",
+    "description": "Streamable HTTP MCP 接入、双轨统一机审质检、默认延迟加载的 Tool Search 按需发现与 ContextOps 全链路观测。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "轻量插件市场、云端 MCP 接入与 Tool Search · 技术方案",
+        "source": "mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/28/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/28/technical-design.md"
+        }
+      }
+    ]
   }
 ]

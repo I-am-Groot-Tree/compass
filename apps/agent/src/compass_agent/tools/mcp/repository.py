@@ -5,13 +5,14 @@ from typing import Literal, Protocol
 from uuid import UUID, uuid4
 
 from pydantic import SecretStr
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, or_, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from compass_agent.models.errors import ModelError
 from compass_agent.models.secrets import SecretStore
+from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.schemas import (
     McpConnectionSave,
     McpConnectionView,
@@ -21,6 +22,14 @@ from compass_agent.schemas import (
 from compass_agent.tools.mcp.entities import McpConnection
 
 Owner = tuple[UUID, UUID, UUID]
+MAX_CONNECTIONS_PER_OWNER = 8
+
+
+def _active_catalog_filter():
+    return or_(
+        McpConnection.catalog_item_id.is_(None),
+        PluginCatalogItem.status != "disabled",
+    )
 
 
 def owner_key(context: TrustedContext) -> Owner:
@@ -41,6 +50,7 @@ class ConnectionConfig:
     max_inflight: int
     tool_policies: tuple[McpToolSelection, ...]
     selected_tools: Literal["all"] | tuple[str, ...] = "all"
+    loading_mode: Literal["deferred", "always_load", "auto"] = "auto"
 
 
 class McpConfigStore(Protocol):
@@ -109,13 +119,18 @@ class McpRepository:
                 if row and row.revision != command.revision:
                     raise ModelError("version_conflict", 409)
                 if row is None:
-                    if len(rows) >= 4:
+                    if len(rows) >= MAX_CONNECTIONS_PER_OWNER:
                         raise ModelError("validation_failed")
                     row = McpConnection(
                         id=uuid4(),
                         tenant_id=owner[0],
                         workspace_id=owner[1],
                         actor_user_id=owner[2],
+                        catalog_item_id=None,
+                        source="custom",
+                        loading_mode="auto",
+                        check_status="passed",
+                        last_check_json=None,
                         revision=0,
                         token_ciphertext="",
                     )
@@ -156,13 +171,37 @@ class McpRepository:
                 raise ModelError("version_conflict", 409)
             session.execute(delete(McpConnection).where(McpConnection.id == row.id))
 
+    def load_enabled_modes(self, owner: Owner) -> dict[UUID, str]:
+        with Session(self.engine) as session:
+            stmt = (
+                select(McpConnection.id, McpConnection.loading_mode)
+                .outerjoin(PluginCatalogItem, McpConnection.catalog_item_id == PluginCatalogItem.id)
+                .where(
+                    McpConnection.tenant_id == owner[0],
+                    McpConnection.workspace_id == owner[1],
+                    McpConnection.actor_user_id == owner[2],
+                    McpConnection.enabled.is_(True),
+                    McpConnection.check_status != "failed",
+                    _active_catalog_filter(),
+                )
+                .order_by(McpConnection.id)
+                .limit(MAX_CONNECTIONS_PER_OWNER)
+            )
+            return {conn_id: mode for conn_id, mode in session.execute(stmt).all()}
+
     def load(self, owner: Owner, identifier: UUID | None = None) -> tuple[ConnectionConfig, ...]:
         with Session(self.engine) as session:
-            query = self.query(owner)
+            query = self.query(owner).outerjoin(
+                PluginCatalogItem, McpConnection.catalog_item_id == PluginCatalogItem.id
+            )
             query = (
                 query.where(McpConnection.id == identifier)
                 if identifier
-                else query.where(McpConnection.enabled.is_(True))
+                else query.where(
+                    McpConnection.enabled.is_(True),
+                    McpConnection.check_status != "failed",
+                    _active_catalog_filter(),
+                )
             )
             values = []
             for row in session.scalars(query.order_by(McpConnection.id)):
@@ -170,6 +209,13 @@ class McpRepository:
                     self.secrets.open(row.token_ciphertext, self.purpose(owner, row.id))
                     if row.token_ciphertext
                     else {"token": ""}
+                )
+                mode = (
+                    "deferred"
+                    if row.loading_mode == "deferred"
+                    else "always_load"
+                    if row.loading_mode == "always_load"
+                    else "auto"
                 )
                 values.append(
                     ConnectionConfig(
@@ -187,6 +233,7 @@ class McpRepository:
                         "all"
                         if row.tools["selected_tools"] == "all"
                         else tuple(row.tools["selected_tools"]),
+                        loading_mode=mode,
                     )
                 )
             if identifier and not values:
@@ -197,10 +244,19 @@ class McpRepository:
         with Session(self.engine) as session:
             return (
                 session.scalar(
-                    self.query(config.owner).where(
+                    select(McpConnection.id)
+                    .outerjoin(
+                        PluginCatalogItem, McpConnection.catalog_item_id == PluginCatalogItem.id
+                    )
+                    .where(
+                        McpConnection.tenant_id == config.owner[0],
+                        McpConnection.workspace_id == config.owner[1],
+                        McpConnection.actor_user_id == config.owner[2],
                         McpConnection.id == config.id,
                         McpConnection.revision == config.revision,
                         McpConnection.enabled.is_(True),
+                        McpConnection.check_status != "failed",
+                        _active_catalog_filter(),
                     )
                 )
                 is not None

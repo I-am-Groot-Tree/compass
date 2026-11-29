@@ -99,6 +99,14 @@ class ExecutionJournal:
             "toolSelection"
         ) or {}
         self.tool_entries = {}
+        self.default_mcp_server_ids: frozenset[UUID] = frozenset()
+        self.mcp_loading_modes: dict[UUID, str] = {}
+        self.discovered_tools_by_path: dict[str, list[str]] = {}
+        self.deferred_universes: dict[str, dict] = {}
+        self.deferred_pools: dict[str, dict] = {}
+        self.tool_assembly_stats: dict[str, dict] = {}
+        self.deferred_catalog_hints: dict[str, str] = {}
+        self.settings = getattr(store, "settings", None)
         self.entry_plan_active = False
         self.context_binding = run.config_snapshot.get("contextRuntime")
         self.search_snapshot = run.config_snapshot.get("searchSnapshot")

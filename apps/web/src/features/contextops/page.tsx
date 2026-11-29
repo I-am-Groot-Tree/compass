@@ -770,7 +770,15 @@ function Kpis({
     {
       tag: "平均搜索",
       value: value(overview?.avg_search_turns, (v) => `${num(v)} 轮`),
-      meta: <>每次运行检索轮次</>,
+      meta:
+        overview && overview.tool_search_run_count > 0 ? (
+          <>
+            Tool Search <b>{num(overview.tool_search_run_count, 0)}</b> 次 · 命中{" "}
+            <b>{percent(overview.tool_search_hit_rate)}</b>
+          </>
+        ) : (
+          <>每次运行检索轮次</>
+        ),
       values: series((p) => p.avg_search_turns),
       color: "#2b7b99",
       format: (v) => `${num(v)} 轮`,
@@ -835,6 +843,16 @@ function Kpis({
                 <dd>{num(overview.token_upper_bound, 0)} tok</dd>
                 <dt>实测 Token</dt>
                 <dd>{num(overview.measured_tokens, 0)}</dd>
+                <dt>Tool Search 运行 / 调用</dt>
+                <dd>
+                  {num(overview.tool_search_run_count, 0)} /{" "}
+                  {num(overview.tool_search_call_count, 0)}
+                </dd>
+                <dt>Tool Search 命中 / 省流</dt>
+                <dd>
+                  {percent(overview.tool_search_hit_rate)} /{" "}
+                  {percent(overview.tool_search_saving_rate)}
+                </dd>
               </dl>
             </div>
           </div>

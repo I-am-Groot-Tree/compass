@@ -349,10 +349,22 @@ class RunToolBindings:
                     identifier, input_json=json_bytes(prepared.args).decode()
                 )
             if isinstance(binding, McpBinding):
+                from compass_agent.tools.tool_search_engine import extract_tool_display_meta
+
+                _, server_name, _, _ = extract_tool_display_meta(prepared.tool)
                 fields["origin"] = ExecutionOrigin(
-                    kind="mcp", toolName=binding.remote_name, serverId=str(binding.connection_id)
+                    kind="mcp",
+                    toolName=binding.remote_name,
+                    serverId=str(binding.connection_id),
+                    serverName=server_name,
                 )
                 fields["title"] = binding.remote_name[:160]
+            elif prepared.tool.name == "tool_search" and isinstance(prepared.args, dict):
+                raw_q = str(prepared.args.get("query", "")).strip()[:48]
+                mode_label = "精确选择" if raw_q.lower().startswith("select:") else "关键词检索"
+                fields["title"] = (
+                    f"检索按需工具（{mode_label}：{raw_q}）" if raw_q else "检索按需工具"
+                )
             elif isinstance(binding, SandboxBinding):
                 fields["executor"] = ExecutionEnvironment(kind="sandbox", runtime="Python")
             if self.workflow_tools and (
@@ -379,10 +391,16 @@ class RunToolBindings:
                 binding = entry.binding if entry else None
                 fields = {}
                 if isinstance(binding, McpBinding):
+                    from compass_agent.tools.tool_search_engine import extract_tool_display_meta
+
+                    _, server_name, _, _ = (
+                        extract_tool_display_meta(entry) if entry else ("", "MCP", "", "")
+                    )
                     fields["origin"] = ExecutionOrigin(
                         kind="mcp",
                         toolName=binding.remote_name,
                         serverId=str(binding.connection_id),
+                        serverName=server_name,
                     )
                     fields["title"] = binding.remote_name[:160]
                 if value.environment == "sandbox":
@@ -391,6 +409,47 @@ class RunToolBindings:
                     )
                     fields["title"] = "执行 Python 分析"
                 output = value.output_json
+                summary_text = "执行环境清理未确认" if value.cleanup == "unconfirmed" else None
+                if value.tool_name == "tool_search" and output:
+                    import json
+
+                    try:
+                        parsed_out = json.loads(output)
+                        matches = parsed_out.get("matches", [])
+                        ms = parsed_out.get("elapsedMs", value.elapsed_ms)
+                        kind_lbl = (
+                            "精确选择" if parsed_out.get("matchKind") == "exact_select" else "BM25"
+                        )
+                        if matches:
+                            labels = [
+                                f"{m.get('serverName', 'MCP')}/{m.get('remoteName', '')}"
+                                for m in matches[:3]
+                                if isinstance(m, dict)
+                            ]
+                            more = f" 等 {len(matches)} 个" if len(matches) > 3 else ""
+                            summary_text = f"{kind_lbl} 命中 {'、'.join(labels)}{more}（{ms} ms）"
+                        else:
+                            summary_text = f"{kind_lbl} 未命中延迟工具（{ms} ms）"
+                        # Desensitize public detail output: omit internal mcp_<hex>_<hash>
+                        safe_out = {
+                            "status": parsed_out.get("status"),
+                            "query": parsed_out.get("query"),
+                            "matchKind": parsed_out.get("matchKind"),
+                            "elapsedMs": ms,
+                            "matches": [
+                                {
+                                    "serverName": m.get("serverName"),
+                                    "remoteName": m.get("remoteName"),
+                                    "summary": m.get("summary"),
+                                    "status": m.get("status"),
+                                }
+                                for m in matches
+                                if isinstance(m, dict)
+                            ],
+                        }
+                        output = json_bytes(safe_out).decode()
+                    except Exception:
+                        pass
                 if output is None and value.reason_code:
                     output = json_bytes(
                         {"status": value.status, "code": value.reason_code}
@@ -409,7 +468,7 @@ class RunToolBindings:
                 trace.finish(
                     identifier,
                     status=status,
-                    summary=("执行环境清理未确认" if value.cleanup == "unconfirmed" else None),
+                    summary=summary_text,
                     **fields,
                 )
 

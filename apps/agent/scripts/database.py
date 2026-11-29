@@ -18,6 +18,7 @@ from alembic.migration import MigrationContext
 from compass_agent.context_ops.entities import CONTEXTOPS_TABLES
 from compass_agent.data_connections.entities import DataConnection, RetailConnection
 from compass_agent.models import entities
+from compass_agent.plugins.entities import PluginCatalogItem
 from compass_agent.promptops.entities import PROMPT_TABLES
 from compass_agent.runtime.entities import RUNTIME_TABLES, SCHEDULER_TABLES
 from compass_agent.scheduler.entities import AgentSchedule, AgentScheduleTrigger, RuntimeControl
@@ -66,8 +67,9 @@ REVISIONS = {
     "0019": "0019_goal_ledger.py",
     "0020": "0020_context_ops.py",
     "0021": "0021_shared_sandbox.py",
+    "0022": "0022_plugin_marketplace_lite.py",
 }
-TARGET = "0021"
+TARGET = "0022"
 GOAL_TABLES = {"agent_goal", "agent_goal_entry"}
 SEMANTIC_TABLES = {
     semantic_entities.SemanticMetricOffer.__tablename__,
@@ -193,6 +195,8 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         expected |= CONTEXTOPS_TABLES
     if revision >= "0021":
         expected.add("sandbox_execution")
+    if revision >= "0022":
+        expected.add("plugin_catalog_item")
     views = inspect(connection).get_view_names(schema="public")
     if views != ([SUMMARY_VIEW] if revision >= "0015" else []):
         raise DatabaseError("Agent view drift at current revision")
@@ -237,6 +241,8 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
         if revision < TARGET:
             metadata = MetaData()
             for table in entities.Base.metadata.sorted_tables:
+                if revision < "0022" and table.name == PluginCatalogItem.__tablename__:
+                    continue
                 if revision < "0021" and table.name == SandboxExecution.__tablename__:
                     continue
                 if revision < "0020" and table.name in CONTEXTOPS_TABLES:
@@ -263,6 +269,29 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
                 if revision < "0016" and table.name in PROMPT_TABLES:
                     continue
                 copied = table.to_metadata(metadata)
+                if revision < "0022" and table.name == McpConnection.__tablename__:
+                    for constraint in list(copied.constraints):
+                        if constraint.name in {
+                            "fk_mcp_connection_catalog_item",
+                            "ck_mcp_source",
+                            "ck_mcp_loading_mode",
+                            "ck_mcp_check_status",
+                        }:
+                            copied.constraints.remove(constraint)
+                            for foreign_key in getattr(constraint, "elements", ()):
+                                copied.foreign_keys.discard(foreign_key)
+                                foreign_key.parent.foreign_keys.discard(foreign_key)
+                    for index in list(copied.indexes):
+                        if index.name == "ix_mcp_connection_catalog":
+                            copied.indexes.remove(index)
+                    for name in (
+                        "catalog_item_id",
+                        "source",
+                        "loading_mode",
+                        "check_status",
+                        "last_check_json",
+                    ):
+                        copied._columns.remove(copied.c[name])
                 if revision < "0021" and table.name == SandboxAllocation.__tablename__:
                     copied.indexes.remove(
                         next(i for i in copied.indexes if i.name == "uq_sandbox_shared_owner")
@@ -414,6 +443,8 @@ GRANT SELECT, INSERT ON model_change TO {RUNTIME};"""
         grants += f"\nGRANT SELECT, INSERT, UPDATE ON sandbox_allocation TO {RUNTIME};"
     if target >= "0021":
         grants += f"\nGRANT SELECT, INSERT, UPDATE ON sandbox_execution TO {RUNTIME};"
+    if target >= "0022":
+        grants += f"\nGRANT SELECT, INSERT, UPDATE ON plugin_catalog_item TO {RUNTIME};"
     if target >= "0009":
         grants += (
             "\nGRANT SELECT, INSERT, UPDATE ON "
@@ -500,6 +531,7 @@ def sql_delivery(start: str, target: str = TARGET) -> str:
         "0019": "983",
         "0020": "971",
         "0021": "970",
+        "0022": "969",
     }[target]
     change = "transactional Retail copy" if target == "0006" else "additive schema"
     if target == "0018":
@@ -541,6 +573,7 @@ def write_sql(*, check: bool = False) -> None:
         "0017",
         "0018",
         "0020",
+        "0021",
         TARGET,
     ):
         for start in REVISIONS:

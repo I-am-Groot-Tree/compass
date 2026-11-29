@@ -421,6 +421,14 @@ function flow(): S["ContextRunFlow"] {
           permission_filtered_count: 3,
           declaration_bytes: 2048,
           declaration_tokens: 512,
+          tool_search_active: false,
+          tool_search_mode: "off",
+          deferred_universe_count: 0,
+          activated_deferred_count: 0,
+          full_declaration_tokens: 512,
+          saved_declaration_tokens: 0,
+          token_saving_ratio: 0,
+          prefix_digest: "",
           exposed: [
             { name: "query_metric", label: "指标查询", channel: "always_on", pack: "data_base" },
             {
@@ -480,6 +488,10 @@ async function enterContextOps(page: Page) {
     token_upper_bound: 700,
     turn_completion_breakdown: [],
     uncompressed_completion_rate: 1,
+    tool_search_run_count: 0,
+    tool_search_call_count: 0,
+    tool_search_hit_rate: null,
+    tool_search_saving_rate: null,
     duration: { avg_ms: 240, count: 1, name: "运行耗时", p50_ms: 240, p95_ms: 240, scene_id: null },
   };
   await page.route("**/api/web/v1/contextops/**", (route) => {

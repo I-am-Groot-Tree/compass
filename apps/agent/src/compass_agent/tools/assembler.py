@@ -1,9 +1,11 @@
-"""Deterministic, permission-first per-step tool supply."""
+"""Deterministic, permission-first per-step tool supply with prefix-stable Tool Search."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from hashlib import sha256
+from typing import Literal
 from uuid import UUID
 
 from compass_agent.schemas import TOOL_CATALOG_LIMIT, ToolDefinition
@@ -38,6 +40,12 @@ class AssemblyInput:
     selected_packs: frozenset[str] = frozenset()
     selected_workflow_ids: frozenset[UUID] = frozenset()
     selected_mcp_server_ids: frozenset[UUID] = frozenset()
+    default_mcp_server_ids: frozenset[UUID] = frozenset()
+    mcp_loading_modes: Mapping[UUID, str] = field(default_factory=dict)
+    tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    tool_search_eager_limit: int = 6
+    tool_search_eager_bytes: int = 16384
+    discovered_tool_names: tuple[str, ...] = ()
     scope_ceiling: frozenset[str] | None = None
     scope_plugin_prefixes: tuple[str, ...] = ()
     skill_recommended: frozenset[str] = frozenset()  # Reserved boundary for Lesson 29-30
@@ -47,7 +55,7 @@ class AssemblyInput:
 @dataclass(frozen=True, slots=True)
 class ExposedToolTrace:
     name: str
-    channel: str  # "always_on" | "scene_routed" | "user_selected"
+    channel: str  # "always_on" | "scene_routed" | "user_selected" | "tool_search_activated"
     pack: str
 
 
@@ -62,17 +70,24 @@ class ToolAssemblyTrace:
     declaration_tokens: int
     exposed: tuple[ExposedToolTrace, ...]
     deferred: tuple[str, ...]
-    excluded: tuple[tuple[str, str], ...]  # Non-permission reasons: stage / scene / role / budget
+    excluded: tuple[tuple[str, str], ...]
+    tool_search_active: bool = False
+    tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    deferred_universe_count: int = 0
+    activated_deferred_count: int = 0
+    full_declaration_tokens: int = 0
+    saved_declaration_tokens: int = 0
+    token_saving_ratio: float = 0.0
+    prefix_digest: str = ""
 
 
 @dataclass(frozen=True, slots=True)
 class ToolAssemblyResult:
     definitions: list[ToolDefinition]
     authorized_pool: Mapping[str, RegisteredTool]
-    deferred_pool: Mapping[
-        str, RegisteredTool
-    ]  # Plug-in boundary reserved for Lesson 28 ToolSearch
+    deferred_pool: Mapping[str, RegisteredTool]
     trace: ToolAssemblyTrace
+    deferred_universe: Mapping[str, RegisteredTool] = field(default_factory=dict)
 
 
 def eligible_for_subagent(entry: RegisteredTool) -> bool:
@@ -133,15 +148,54 @@ def _matches_scene_routed(entry: RegisteredTool, ctx: AssemblyInput) -> bool:
 
 def should_direct_stream(ctx: AssemblyInput) -> bool:
     """Pure clarification / out-of-scope / restricted scenes bypass the work tool turn."""
+    explicit_mcp = ctx.selected_mcp_server_ids - ctx.default_mcp_server_ids
     return (
         ctx.caller_role == "root"
         and ctx.scene_id in DIRECT_STREAM_SCENES
         and not ctx.selected_packs
         and not ctx.selected_workflow_ids
-        and not ctx.selected_mcp_server_ids
+        and not explicit_mcp
         and not ctx.has_active_goal
         and not ctx.required_tools
     )
+
+
+def partition_mcp_tools(
+    mcp_entries: list[RegisteredTool],
+    *,
+    mode: Literal["auto", "always", "off"],
+    loading_modes: Mapping[UUID, str],
+    eager_limit: int,
+    eager_bytes: int,
+) -> tuple[list[RegisteredTool], dict[str, RegisteredTool]]:
+    """Split user MCP tools into Eager extensions vs the authorized deferred universe."""
+    always_load: list[RegisteredTool] = []
+    auto_group: list[RegisteredTool] = []
+    deferred_universe: dict[str, RegisteredTool] = {}
+
+    for entry in sorted(mcp_entries, key=lambda e: e.name):
+        mcp_id = getattr(entry, "mcp_server_id", None)
+        conn_mode = loading_modes.get(mcp_id, "auto") if mcp_id is not None else "auto"
+        if mode == "off":
+            always_load.append(entry)
+        elif conn_mode == "always_load":
+            always_load.append(entry)
+        elif conn_mode == "deferred" or mode == "always":
+            deferred_universe[entry.name] = entry
+        else:
+            auto_group.append(entry)
+
+    if auto_group:
+        combined = always_load + auto_group
+        total_bytes = sum(
+            len(json_bytes(e.definition.model_dump())) for e in combined if e.definition is not None
+        )
+        if len(combined) <= eager_limit and total_bytes <= eager_bytes:
+            always_load = combined
+        else:
+            for entry in auto_group:
+                deferred_universe[entry.name] = entry
+    return always_load, deferred_universe
 
 
 def assemble_step(
@@ -194,8 +248,9 @@ def assemble_step(
             exposed=(),
             deferred=(),
             excluded=tuple(excluded),
+            tool_search_mode=ctx.tool_search_mode,
         )
-        return ToolAssemblyResult([], authorized, {}, trace)
+        return ToolAssemblyResult([], authorized, {}, trace, {})
 
     if ctx.delivery_only:
         completion_defs: list[ToolDefinition] = []
@@ -207,6 +262,7 @@ def assemble_step(
             else:
                 excluded.append((name, "stage"))
         raw_bytes = len(json_bytes([d.model_dump() for d in completion_defs]))
+        tokens = max(1, raw_bytes // 4)
         trace = ToolAssemblyTrace(
             authorized_count=len(authorized),
             exposed_count=len(completion_defs),
@@ -214,17 +270,20 @@ def assemble_step(
             excluded_count=len(excluded),
             permission_filtered_count=permission_filtered,
             declaration_bytes=raw_bytes,
-            declaration_tokens=max(1, raw_bytes // 4),
+            declaration_tokens=tokens,
             exposed=tuple(exposed_items),
             deferred=(),
             excluded=tuple(excluded),
+            tool_search_mode=ctx.tool_search_mode,
+            full_declaration_tokens=tokens,
         )
-        return ToolAssemblyResult(completion_defs, authorized, {}, trace)
+        return ToolAssemblyResult(completion_defs, authorized, {}, trace, {})
 
-    # Step 3: Three-channel deterministic partition (AlwaysOn -> UserSelected -> SceneRouted)
+    # Step 3: Three-channel deterministic partition + Eager/Deferred MCP split
     always_on_list: list[RegisteredTool] = []
     user_static_list: list[RegisteredTool] = []
-    user_ext_list: list[RegisteredTool] = []
+    workflow_ext_list: list[RegisteredTool] = []
+    mcp_ext_list: list[RegisteredTool] = []
     scene_routed_list: list[RegisteredTool] = []
     deferred_candidates: dict[str, RegisteredTool] = {}
     auto_workflow_fallback: list[RegisteredTool] = []
@@ -235,7 +294,10 @@ def assemble_step(
             always_on_list.append(entry)
         elif _matches_user_selected(entry, ctx):
             if gov.pack == "user_extension":
-                user_ext_list.append(entry)
+                if getattr(entry, "mcp_server_id", None) is not None:
+                    mcp_ext_list.append(entry)
+                else:
+                    workflow_ext_list.append(entry)
             else:
                 user_static_list.append(entry)
         elif (name in ctx.required_tools and gov.pack != "user_extension") or (
@@ -254,17 +316,48 @@ def assemble_step(
             if gov.channel == "scene_routed":
                 excluded.append((name, "scene"))
 
-    user_ext_sorted = sorted(user_ext_list + auto_workflow_fallback, key=lambda e: e.name)
+    eager_mcp_list, deferred_universe = partition_mcp_tools(
+        mcp_ext_list,
+        mode=ctx.tool_search_mode,
+        loading_modes=ctx.mcp_loading_modes,
+        eager_limit=ctx.tool_search_eager_limit,
+        eager_bytes=ctx.tool_search_eager_bytes,
+    )
+
+    if not deferred_universe:
+        filtered_always_on: list[RegisteredTool] = []
+        for entry in always_on_list:
+            if entry.name == "tool_search":
+                excluded.append(("tool_search", "no_deferred_tools"))
+            else:
+                filtered_always_on.append(entry)
+        always_on_list = filtered_always_on
+
+    user_ext_sorted = sorted(
+        workflow_ext_list + eager_mcp_list + auto_workflow_fallback, key=lambda e: e.name
+    )
     for overflow_ext in user_ext_sorted[USER_SELECTED_EXTENSION_LIMIT:]:
         deferred_candidates[overflow_ext.name] = overflow_ext
         excluded.append((overflow_ext.name, "budget"))
     capped_ext = user_ext_sorted[:USER_SELECTED_EXTENSION_LIMIT]
 
-    ordered_plan: list[tuple[RegisteredTool, str]] = [
+    prefix_plan: list[tuple[RegisteredTool, str]] = [
         *((entry, "always_on") for entry in always_on_list),
         *((entry, "user_selected") for entry in user_static_list),
         *((entry, "user_selected") for entry in capped_ext),
         *((entry, "scene_routed") for entry in scene_routed_list),
+    ]
+    prefix_names = list(dict.fromkeys(entry.name for entry, _ in prefix_plan))
+    prefix_digest = sha256(json_bytes(prefix_names)).hexdigest()[:16]
+
+    activated_deferred: list[RegisteredTool] = [
+        deferred_universe[name]
+        for name in dict.fromkeys(ctx.discovered_tool_names)
+        if name in deferred_universe
+    ]
+    ordered_plan: list[tuple[RegisteredTool, str]] = [
+        *prefix_plan,
+        *((entry, "tool_search_activated") for entry in activated_deferred),
     ]
 
     # Step 4: Enforce <= 32 slots and <= 64 KiB declaration budget
@@ -292,17 +385,58 @@ def assemble_step(
             deferred_candidates[entry.name] = entry
             excluded.append((entry.name, "budget"))
 
+    exposed_name_set = {t.function.name for t in selected_defs}
+    for name, entry in deferred_universe.items():
+        if name not in exposed_name_set:
+            deferred_candidates[name] = entry
+
     raw_bytes = encoded_bytes
+    decl_tokens = max(1, raw_bytes // 4)
+    activated_count = sum(1 for item in exposed_trace if item.channel == "tool_search_activated")
+    if deferred_universe:
+        full_defs = [
+            *(d for d in selected_defs if d.function.name != "tool_search"),
+            *(
+                e.definition
+                for name, e in deferred_universe.items()
+                if e.definition is not None and name not in exposed_name_set
+            ),
+        ]
+        full_bytes = max(raw_bytes, len(json_bytes([d.model_dump() for d in full_defs])))
+        full_tokens = max(decl_tokens, full_bytes // 4)
+        saved_tokens = max(0, full_tokens - decl_tokens)
+        saving_ratio = round(saved_tokens / max(1, full_tokens), 4)
+    else:
+        full_tokens = decl_tokens
+        saved_tokens = 0
+        saving_ratio = 0.0
+
+    searchable_deferred = (
+        {name: entry for name, entry in deferred_universe.items() if name not in exposed_name_set}
+        if deferred_universe
+        else deferred_candidates
+    )
+
     trace = ToolAssemblyTrace(
         authorized_count=len(authorized),
         exposed_count=len(selected_defs),
-        deferred_count=len(deferred_candidates),
+        deferred_count=len(searchable_deferred),
         excluded_count=len(excluded),
         permission_filtered_count=permission_filtered,
         declaration_bytes=raw_bytes,
-        declaration_tokens=max(1, raw_bytes // 4),
+        declaration_tokens=decl_tokens,
         exposed=tuple(exposed_trace),
-        deferred=tuple(deferred_candidates.keys()),
+        deferred=tuple(searchable_deferred.keys()),
         excluded=tuple(excluded),
+        tool_search_active=bool(deferred_universe),
+        tool_search_mode=ctx.tool_search_mode,
+        deferred_universe_count=len(deferred_universe),
+        activated_deferred_count=activated_count,
+        full_declaration_tokens=full_tokens,
+        saved_declaration_tokens=saved_tokens,
+        token_saving_ratio=saving_ratio,
+        prefix_digest=prefix_digest,
     )
-    return ToolAssemblyResult(selected_defs, authorized, deferred_candidates, trace)
+    return ToolAssemblyResult(
+        selected_defs, authorized, searchable_deferred, trace, deferred_universe
+    )

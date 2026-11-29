@@ -575,6 +575,25 @@ class Analytics:
             uncompressed = [v for v in views if not v.compaction_applied]
             outcomes = Counter(terminal_outcome(run, calls[run.id]) for run, _ in rows)
             recorder = getattr(self.store, "contextops", None)
+            ts_run_ids = {
+                s.run_id
+                for s in records
+                if isinstance(s.decisions_json, dict)
+                and (s.decisions_json.get("toolAssembly") or {}).get("tool_search_active")
+            }
+            ts_saving_ratios = [
+                float((s.decisions_json.get("toolAssembly") or {}).get("token_saving_ratio", 0.0))
+                for s in records
+                if isinstance(s.decisions_json, dict)
+                and (s.decisions_json.get("toolAssembly") or {}).get("tool_search_active")
+            ]
+            ts_nodes = [
+                node
+                for row in rows
+                for node in inspected[row[0].id][0]
+                if node.track == "tool" and node.label == "tool_search"
+            ]
+            ts_hits = sum(node.status == "completed" for node in ts_nodes)
             return dto.ContextOverview(
                 administrator=self.administrator,
                 window=filters.window,
@@ -657,6 +676,12 @@ class Analytics:
                 policy_versions=counts(
                     Counter(digest for _, digest in {(s.run_id, s.policy_digest) for s in records})
                 ),
+                tool_search_run_count=len(ts_run_ids),
+                tool_search_call_count=len(ts_nodes),
+                tool_search_hit_rate=round(ts_hits / len(ts_nodes), 4) if ts_nodes else None,
+                tool_search_saving_rate=round(mean(ts_saving_ratios), 4)
+                if ts_saving_ratios
+                else None,
             )
 
     def intents(self, filters):

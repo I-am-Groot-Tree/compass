@@ -3,7 +3,7 @@
   "databaseKey": "main",
   "feature": "983",
   "from": "empty",
-  "to": "0021",
+  "to": "0022",
   "engine": "PostgreSQL 17",
   "tool": "Alembic 1.20.0",
   "sourceRevision": "working-tree; fixed by source SHA-256",
@@ -91,10 +91,14 @@
     {
       "source": "../../migrations/versions/0021_shared_sandbox.py",
       "sha256": "cd350c7cd0514715720db5018c375ddb61fe981f748408c46bed36c6019e4172"
+    },
+    {
+      "source": "../../migrations/versions/0022_plugin_marketplace_lite.py",
+      "sha256": "9363d77e0e53281e3711221fc7f28bdf2fd274444049ad81e6a5979f9a12988b"
     }
   ],
   "files": {
-    "bootstrap.sql": "9b631872f926be563b5bc84879c5ce91941c98777cdf40eecac923dc758c7734",
+    "bootstrap.sql": "896d24eae441db4f6dd68063173b66a7d23cd4025155c7b63b05470b31ee9782",
     "upgrades/0001__0002.sql": "471825e3af6e2d456e1973e62bd3545a5fc47fa4a84a6e599df86173753772ea",
     "upgrades/0001__0003.sql": "80d749841c34b3567a5d085892068d7de4e273c92c2248ebb7f99e173ae77565",
     "upgrades/0002__0003.sql": "fbc8e5d4c434c7d06c4326a697b62789ea959ee8d1df59bb26cbd2b1daaf96e1",
@@ -263,10 +267,31 @@
     "upgrades/0017__0021.sql": "e5a942f09ccc02d12511aaeaa1b3e5deb25d6a4660ecd5f8ef62ea0a0d44791d",
     "upgrades/0018__0021.sql": "8c5f14e216a2d9721305a3863f40cf3763d76d20538b2a41e77d69b762c0d725",
     "upgrades/0019__0021.sql": "4d26226d8e12d66e4f88e165fc60867971c20cf3dd7dccea35a502817742aab0",
-    "upgrades/0020__0021.sql": "15d1dc60845ef64574106866f12fe8f28c046256f5f918e74f27b121da97fe9e"
+    "upgrades/0020__0021.sql": "15d1dc60845ef64574106866f12fe8f28c046256f5f918e74f27b121da97fe9e",
+    "upgrades/0001__0022.sql": "ad7f5f01f57a7dabf4b2f8f106b6c2ecca4a5319fb225c07ab55501f30e8a540",
+    "upgrades/0002__0022.sql": "d4b878c243229f73785d0e47dd4c475e48316ff94e48351e8375f93f695a2ad5",
+    "upgrades/0003__0022.sql": "6e392c14a2bbe0ecd338c97bdd4e45e97c7dc12d2d358f9897e4084903300d40",
+    "upgrades/0004__0022.sql": "49ac4985bce60d8fa82390c1b36fd89200f6d8f1009c06f9500e980e42373afc",
+    "upgrades/0005__0022.sql": "5c15bffc3b96c049cc06caaa6eadcf2423bb92c5c240741d968c100d881eb018",
+    "upgrades/0006__0022.sql": "af4e4fcd323df09d7525d076ec026edb68257c25b25499ab510560c188830c67",
+    "upgrades/0007__0022.sql": "b1221888273595f74965f6c4884a55e52c7f0530b5cae06cda15236a51ee3fb8",
+    "upgrades/0008__0022.sql": "4eb2c5db9a8aa2d3b3be9de3d5853434e3ab6a2e6ed2e0200b4acffcccceb57f",
+    "upgrades/0009__0022.sql": "2e59d7d3a06343f3aac7764bbdeb541492607a91140382b055fc4a877d0086d7",
+    "upgrades/0010__0022.sql": "d214b9296beba8332ccad1cb8afa884bc202bc495e7f1df327e085b900e6d3f5",
+    "upgrades/0011__0022.sql": "ae40a5be4c8f0ebacbcd20eead15d6e14223fe2bfadc07c8bf371ef601d3d032",
+    "upgrades/0012__0022.sql": "6d1d31769ed3d98d932d47efaa34dcf98fdb74dc8e4ad8928cb16b4b7ea948d3",
+    "upgrades/0013__0022.sql": "568a134caab26a94ade8448b09a0541b85217c465024f7658ab7de498a3b9450",
+    "upgrades/0014__0022.sql": "6dd806c7b3b0cd36157f7fd5b18797c9bec96e803dded2620a9cc035832ab0f7",
+    "upgrades/0015__0022.sql": "e1e75e60bad052f8811b1c46e7575734c127b9fca6021d58c140357f7b57de63",
+    "upgrades/0016__0022.sql": "fe8756a1adaa93cdd197468495f6ceac0ec5ec4a63d648ae4177e0d331e0a7ca",
+    "upgrades/0017__0022.sql": "57c3fc1d06303a84c66e0d824673688264bf682095ef6deb7903e93ade20998b",
+    "upgrades/0018__0022.sql": "0e287ed6345fb23a2d4b3b0c7678ebd2f425a81805f1fec1909674c4adce54fc",
+    "upgrades/0019__0022.sql": "54c54898fbb91e59061c992ce6aec15f8eb4e3d23b2fc1b076317f06b85f316e",
+    "upgrades/0020__0022.sql": "fe340007875cd9bf254cd80835f4b0fc9b7f5fe302def08e784b981853b40e90",
+    "upgrades/0021__0022.sql": "ebf1fdf6f0fc9770d957a814cfa354587086b433af10d89dddf7ed70548d5161"
   },
   "generate": "pnpm db:sql -F agent",
-  "apply": "pnpm db:apply-sql -F agent -- --from empty --to 0021",
+  "apply": "pnpm db:apply-sql -F agent -- --from empty --to 0022",
   "transaction": "single transaction with advisory lock",
   "prerequisites": "Provisioned Agent-owned database; expected start and source checksums",
   "dataImpact": "Removes duplicated registry bindings after checking the retained Run snapshots; adds model configuration and metadata; renames decision adapter; adds execution summaries and multi-engine workspace connections; adds durable runs, checkpoints, HITL and immutable artifacts; adds asynchronous session titles, session deletion metadata and workflow tool contracts and soft deletion; adds plans, triggers and replica execution and publication leases; backfills historical model attempt metadata without raw content; preserves existing Retail configuration, credentials and revisions",

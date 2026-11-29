@@ -43,7 +43,10 @@ def repository() -> McpRepository:
 def endpoint_policy() -> EndpointPolicy:
     settings = get_settings()
     return EndpointPolicy(
-        settings.compass_mcp_allowed_origins, settings.compass_mcp_local_fixture_origins
+        settings.compass_mcp_allowed_origins,
+        settings.compass_mcp_local_fixture_origins,
+        enforce_allowlist=settings.compass_mcp_enforce_allowlist,
+        allow_private_network=settings.compass_mcp_allow_private_network,
     )
 
 

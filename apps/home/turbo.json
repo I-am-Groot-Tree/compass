@@ -39,7 +39,15 @@
         "$TURBO_ROOT$/mai-specs/983-lesson-25-long-task-context/design/PROMPT_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/983-lesson-25-long-task-context/design/PROMPT_DESIGN.md",
         "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.html",
-        "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.md"
+        "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md"
       ],
       "outputs": [
         ".next/**",
@@ -91,7 +99,15 @@
         "$TURBO_ROOT$/mai-specs/983-lesson-25-long-task-context/design/PROMPT_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/983-lesson-25-long-task-context/design/PROMPT_DESIGN.md",
         "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.html",
-        "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.md"
+        "$TURBO_ROOT$/mai-specs/971-lesson-26-context-ops/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/design/TOOL_CONTRACTS.md",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.html",
+        "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md"
       ],
       "outputs": []
     }

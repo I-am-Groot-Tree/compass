@@ -33,6 +33,7 @@ Compass 已具备统一注册、授权审批、沙箱与持久恢复；当前工
 - 分批实施与验收计划：[implementation/PLAN.md](implementation/PLAN.md)
 - 实施与验收结果：[implementation/IMPLEMENTATION.md](implementation/IMPLEMENTATION.md)
 - 业务测试计划与 Tool Eval 结果：[test/TEST_PLAN.md](test/TEST_PLAN.md)
+- 新旧版本端到端 20 题对比评测方案与实测报告（Agent API 直连）：[test/TOOL_BENCHMARK_PLAN.md](test/TOOL_BENCHMARK_PLAN.md) · [test/TOOL_BENCHMARK_REPORT.md](test/TOOL_BENCHMARK_REPORT.md) · 可视化 HTML 报告 [test/TOOL_BENCHMARK_REPORT.html](test/TOOL_BENCHMARK_REPORT.html)（题集定义：[test/benchmark_prompts_20.json](test/benchmark_prompts_20.json)；执行器：[test/run_agent_api_benchmark.py](test/run_agent_api_benchmark.py)；HTML 渲染器：[test/render_benchmark_report_html.mjs](test/render_benchmark_report_html.mjs)；脱敏原始指标：[test/results/benchmark_run_summary.json](test/results/benchmark_run_summary.json)）
 - 代码自检与修复后复评：[review/code_review.md](review/code_review.md)
 - 当课技术架构选型结论信息图：[design/ARCHITECTURE_CONCLUSION.png](design/ARCHITECTURE_CONCLUSION.png)（内置 image_gen；[生成提示词](implementation/INFOGRAPHIC_PROMPT.md)）
 

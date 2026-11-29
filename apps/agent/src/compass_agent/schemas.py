@@ -71,6 +71,9 @@ class TrustedContext(StrictModel):
         "schedule_owner",
         "schedule_run",
         "promptops_manage",
+        "plugin_use",
+        "plugin_review",
+        "plugin_review_platform",
     ]
 
 
@@ -367,7 +370,7 @@ class ChatMessage(StrictModel):
 
 RUN_CONTEXT_MESSAGES = 512
 TOOL_CATALOG_LIMIT = 32
-TOOL_REGISTRY_POOL_LIMIT = 128
+TOOL_REGISTRY_POOL_LIMIT = 256
 
 
 class GenerateInput(StrictModel):
@@ -2650,6 +2653,10 @@ class ContextOverview(StrictModel):
     langfuse_status: Literal["connected", "unavailable", "disabled"] = "disabled"
     langfuse_url: str | None = None
     policy_versions: list[ContextCount] = Field(default_factory=list)
+    tool_search_run_count: int = Field(default=0, ge=0)
+    tool_search_call_count: int = Field(default=0, ge=0)
+    tool_search_hit_rate: float | None = None
+    tool_search_saving_rate: float | None = None
 
 
 class ContextRunView(StrictModel):
@@ -2698,13 +2705,13 @@ class ContextDecision(StrictModel):
 class ToolAssemblyItemView(StrictModel):
     name: str
     label: str
-    channel: Literal["always_on", "scene_routed", "user_selected"]
+    channel: Literal["always_on", "scene_routed", "user_selected", "tool_search_activated"]
     pack: str
 
 
 class ToolExcludedItemView(StrictModel):
     name: str
-    reason: Literal["scene", "stage", "role", "budget"]
+    reason: Literal["scene", "stage", "role", "budget", "no_deferred_tools"]
 
 
 class ToolAssemblyTraceView(StrictModel):
@@ -2715,6 +2722,14 @@ class ToolAssemblyTraceView(StrictModel):
     permission_filtered_count: int = Field(ge=0)
     declaration_bytes: int = Field(ge=0)
     declaration_tokens: int = Field(ge=0)
+    tool_search_active: bool = False
+    tool_search_mode: Literal["auto", "always", "off"] = "auto"
+    deferred_universe_count: int = Field(default=0, ge=0)
+    activated_deferred_count: int = Field(default=0, ge=0)
+    full_declaration_tokens: int = Field(default=0, ge=0)
+    saved_declaration_tokens: int = Field(default=0, ge=0)
+    token_saving_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    prefix_digest: str = ""
     exposed: list[ToolAssemblyItemView]
     deferred: list[str] = Field(max_length=20)
     excluded: list[ToolExcludedItemView]
@@ -2900,3 +2915,237 @@ class ContextMcpResponse(StrictModel):
     id: str | int | None
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+
+
+# Feature 969 (Lesson 28): Lightweight Plugin Marketplace, Personal MCP & Tool Search contracts.
+type PluginLoadingMode = Literal["deferred", "always_load", "auto"]
+type PluginAuthType = Literal["none", "bearer"]
+type PluginVisibility = Literal["tenant_private", "platform_public"]
+type PluginCatalogStatus = Literal["draft", "pending_review", "published", "disabled"]
+type PluginCheckStatus = Literal["unverified", "passed", "failed"]
+
+
+class PluginCheckFindingView(StrictModel):
+    code: str = Field(min_length=1, max_length=64)
+    severity: Literal["error", "warning", "info"]
+    message: str = Field(min_length=1, max_length=500)
+
+
+class PluginCheckResult(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    passed: bool
+    probe_status: Literal["passed", "failed", "skipped_auth", "skipped"] = Field(
+        alias="probeStatus"
+    )
+    protocol_version: str | None = Field(default=None, alias="protocolVersion")
+    elapsed_ms: int = Field(ge=0, alias="elapsedMs")
+    findings: list[PluginCheckFindingView] = Field(default_factory=list)
+
+
+class PluginDiscoveredToolSummary(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    name: str = Field(min_length=1, max_length=256)
+    description: str = Field(default="", max_length=2000)
+    input_schema: dict[str, Any] = Field(default_factory=dict, alias="inputSchema")
+
+
+class PluginMarketplaceItemView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    slug: str
+    asset_type: Literal["mcp_remote"] = Field(default="mcp_remote", alias="assetType")
+    source: Literal["builtin_preset", "submitted"]
+    visibility: PluginVisibility
+    owner_tenant_id: UUID | None = Field(default=None, alias="ownerTenantId")
+    name: str
+    summary: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    discovered_tools: list[PluginDiscoveredToolSummary] = Field(
+        default_factory=list, alias="discoveredTools"
+    )
+    revision: int = Field(ge=1)
+    updated_at: datetime = Field(alias="updatedAt")
+    connected_connection_id: UUID | None = Field(default=None, alias="connectedConnectionId")
+    connected_enabled: bool = Field(default=False, alias="connectedEnabled")
+    connected_loading_mode: PluginLoadingMode | None = Field(
+        default=None, alias="connectedLoadingMode"
+    )
+
+
+class PluginMarketplaceResponse(StrictModel):
+    items: list[PluginMarketplaceItemView]
+
+
+class PluginCatalogItemView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    slug: str
+    asset_type: Literal["mcp_remote"] = Field(default="mcp_remote", alias="assetType")
+    source: Literal["builtin_preset", "submitted"]
+    visibility: PluginVisibility
+    owner_tenant_id: UUID | None = Field(default=None, alias="ownerTenantId")
+    name: str
+    summary: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    status: PluginCatalogStatus
+    discovered_tools: list[PluginDiscoveredToolSummary] = Field(
+        default_factory=list, alias="discoveredTools"
+    )
+    last_check: PluginCheckResult | None = Field(default=None, alias="lastCheck")
+    review_comment: str | None = Field(default=None, alias="reviewComment")
+    revision: int = Field(ge=1)
+    created_by_user_id: UUID | None = Field(default=None, alias="createdByUserId")
+    reviewed_by_user_id: UUID | None = Field(default=None, alias="reviewedByUserId")
+    created_at: datetime = Field(alias="createdAt")
+    updated_at: datetime = Field(alias="updatedAt")
+
+
+class PluginCatalogListResponse(StrictModel):
+    items: list[PluginCatalogItemView]
+
+
+class PluginCatalogCreate(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    slug: str = Field(pattern=r"^[a-z][a-z0-9_]{2,39}$")
+    name: str = Field(min_length=2, max_length=80)
+    summary: str = Field(min_length=4, max_length=300)
+    endpoint: str = Field(min_length=8, max_length=2048)
+    auth_type: PluginAuthType = Field(default="bearer", alias="authType")
+    visibility: PluginVisibility = "tenant_private"
+    from_connection_id: UUID | None = Field(default=None, alias="fromConnectionId")
+
+
+class PluginCatalogUpdate(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    revision: int = Field(ge=1)
+    name: str = Field(min_length=2, max_length=80)
+    summary: str = Field(min_length=4, max_length=300)
+    endpoint: str = Field(min_length=8, max_length=2048)
+    auth_type: PluginAuthType = Field(default="bearer", alias="authType")
+    visibility: PluginVisibility = "tenant_private"
+
+
+class PluginCheckInput(StrictModel):
+    token: SecretStr | None = Field(default=None, repr=False)
+
+
+class PluginCatalogSubmitInput(StrictModel):
+    revision: int = Field(ge=1)
+
+
+class PluginCatalogReviewInput(StrictModel):
+    revision: int = Field(ge=1)
+    decision: Literal["approve", "reject", "restore"]
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class PluginDisableInput(StrictModel):
+    revision: int = Field(ge=1)
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class PluginConnectionToolView(StrictModel):
+    name: str = Field(min_length=1, max_length=256)
+    description: str = Field(default="", max_length=2000)
+    effect: Literal["read_only", "external_write", "unknown"] = "read_only"
+    approval: Literal["none", "required"] = "none"
+    enabled: bool = True
+    input_schema: dict[str, Any] = Field(default_factory=dict, alias="inputSchema")
+
+
+class PluginConnectionView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    id: UUID
+    revision: int = Field(ge=1)
+    catalog_item_id: UUID | None = Field(default=None, alias="catalogItemId")
+    catalog_disabled: bool = Field(default=False, alias="catalogDisabled")
+    source: Literal["catalog", "custom"]
+    name: str
+    endpoint: str
+    auth_type: PluginAuthType = Field(alias="authType")
+    has_token: bool = Field(alias="hasToken")
+    enabled: bool
+    loading_mode: PluginLoadingMode = Field(alias="loadingMode")
+    check_status: PluginCheckStatus = Field(alias="checkStatus")
+    last_check: PluginCheckResult | None = Field(default=None, alias="lastCheck")
+    last_sync_warning: str | None = Field(default=None, alias="lastSyncWarning")
+    selected_tools: Literal["all"] | list[str] = Field(alias="selectedTools")
+    tools: list[PluginConnectionToolView] = Field(default_factory=list)
+
+
+class PluginToolSearchStatsView(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    enabled_connection_count: int = Field(ge=0, alias="enabledConnectionCount")
+    total_external_tools: int = Field(ge=0, alias="totalExternalTools")
+    eager_tools: int = Field(ge=0, alias="eagerTools")
+    deferred_tools: int = Field(ge=0, alias="deferredTools")
+    tool_search_active: bool = Field(alias="toolSearchActive")
+    estimated_full_tokens: int = Field(ge=0, alias="estimatedFullTokens")
+    estimated_initial_tokens: int = Field(ge=0, alias="estimatedInitialTokens")
+    estimated_saved_percent: int = Field(ge=0, le=100, alias="estimatedSavedPercent")
+
+
+class PluginConnectionListResponse(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    items: list[PluginConnectionView]
+    tool_search_stats: PluginToolSearchStatsView = Field(alias="toolSearchStats")
+
+
+class PluginConnectionSaveInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    catalog_item_id: UUID | None = Field(default=None, alias="catalogItemId")
+    name: str = Field(min_length=1, max_length=80)
+    endpoint: str = Field(default="", max_length=2048)
+    auth_type: PluginAuthType = Field(default="none", alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+    enabled: bool = True
+    loading_mode: PluginLoadingMode = Field(default="deferred", alias="loadingMode")
+    selected_tools: Literal["all"] | list[str] = Field(default="all", alias="selectedTools")
+    tool_policies: list[McpToolSelection] = Field(default_factory=list, alias="toolPolicies")
+
+
+class PluginConnectionPatchInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    revision: int = Field(ge=1)
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    endpoint: str | None = Field(default=None, min_length=8, max_length=2048)
+    auth_type: PluginAuthType | None = Field(default=None, alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+    enabled: bool | None = None
+    loading_mode: PluginLoadingMode | None = Field(default=None, alias="loadingMode")
+    selected_tools: Literal["all"] | list[str] | None = Field(default=None, alias="selectedTools")
+    tool_policies: list[McpToolSelection] | None = Field(default=None, alias="toolPolicies")
+
+
+class PluginConnectionDeleteInput(StrictModel):
+    revision: int = Field(ge=1)
+
+
+class PluginConnectionProbeInput(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    connection_id: UUID | None = Field(default=None, alias="connectionId")
+    endpoint: str | None = Field(default=None, max_length=2048)
+    auth_type: PluginAuthType = Field(default="none", alias="authType")
+    token: SecretStr | None = Field(default=None, repr=False)
+
+
+class PluginConnectionProbeResponse(StrictModel):
+    model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
+
+    check: PluginCheckResult
+    tools: list[PluginDiscoveredToolSummary]
+    last_sync_warning: str | None = Field(default=None, alias="lastSyncWarning")

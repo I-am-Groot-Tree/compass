@@ -117,7 +117,7 @@ Agent 决策权标签页使用 `public/resources/agent-authority-architecture.pn
 
 ## 课程资料维护
 
-“课程资料”栏目位于 `/resources`，左侧按第 11–24 课呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认第 11 课，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址。
+“课程资料”栏目位于 `/resources`，左侧按第 11–28 课呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认第 11 课，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址。
 
 当前第 11、12 课使用 `TECH_DESIGN.compact.html`；第 13–20 课使用各自 `design/TECH_DESIGN.html` 的学员阅读版。第 21–23 课分别收录 Context Runtime 与 PromptOps、企业经营语义层与零售语义资产、Agentic Search 与华东 GMV 向量检索案例。设计与 HTML 继续在对应 Feature 维护。`dev` / `build` 通过 [lesson-resources.mjs](scripts/lesson-resources.mjs) 将登记文件同步到 `public/resources/lessons/<课号>/<产物>.html`，生成文件不提交 Git。新增产物时同步登记 `turbo.json` 的 build / test 源文件输入，确保更新后刷新构建缓存。
 
@@ -139,3 +139,7 @@ node apps/home/scripts/lesson-resources.mjs --lesson 24
 第 25 课「长任务上下文治理」提供[主技术方案](/resources?lesson=25&doc=technical-design)与[提示词和工具设计](/resources?lesson=25&doc=prompt-design)，两份阅读页均附 Markdown。
 
 第 26 课「ContextOps 与上下文安全体系」提供[技术方案](/resources?lesson=26&doc=technical-design)，阅读页附 Markdown 下载；维护后可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 26` 单课刷新。
+
+第 27 课「内建工具体系诊断与场景化动态组装」提供[主技术方案](/resources?lesson=27&doc=technical-design)、[工具契约对照详单](/resources?lesson=27&doc=tool-contracts)与[新旧工具体系 20 题实测报告](/resources?lesson=27&doc=tool-benchmark-report)，三份阅读页均附 Markdown 下载；代码设计附录保留在 Feature 中，可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 27` 单课刷新。
+
+第 28 课「轻量插件市场、云端 MCP 接入与 Tool Search」提供[技术方案](/resources?lesson=28&doc=technical-design)，阅读页附 Markdown 下载；可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 28` 单课刷新。
