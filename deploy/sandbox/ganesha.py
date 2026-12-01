@@ -43,6 +43,13 @@ for slot in range(slots):
     config += f'''EXPORT {{ Export_Id = {slot + 1}; Path = "{mount}"; Pseudo = "/slots/{name}";
  Access_Type = RW; Squash = All_Squash; Anonymous_uid = 1000; Anonymous_gid = 1000;
  Protocols = 4; Transports = TCP; SecType = sys; FSAL {{ Name = VFS; }} }}\n'''
+skills_export = Path("/exports/skills")
+(skills_export / "builtin").mkdir(parents=True, exist_ok=True)
+os.chown(skills_export, 1000, 1000)
+os.chown(skills_export / "builtin", 1000, 1000)
+config += f'''EXPORT {{ Export_Id = 900; Path = "{skills_export}"; Pseudo = "/skills";
+ Access_Type = RO; Squash = All_Squash; Anonymous_uid = 1000; Anonymous_gid = 1000;
+ Protocols = 4; Transports = TCP; SecType = sys; FSAL {{ Name = VFS; }} }}\n'''
 Path("/etc/ganesha/ganesha.conf").write_text(config)
 Path("/run/dbus").mkdir(exist_ok=True)
 Path("/run/dbus/pid").unlink(missing_ok=True)

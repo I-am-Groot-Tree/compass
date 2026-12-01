@@ -709,6 +709,7 @@ function Detail({
                             scene_routed: "按场景",
                             user_selected: "用户选择",
                             tool_search_activated: "Tool Search 激活",
+                            skill_activated: "Skill 激活",
                           }[tool.channel]
                         }{" "}
                         · {tool.pack}
@@ -730,6 +731,7 @@ function Detail({
                               role: "调用身份",
                               budget: "声明预算",
                               no_deferred_tools: "无延迟工具",
+                              no_eligible_skills: "无适用技能",
                             }[tool.reason]
                           }
                         </li>
@@ -740,6 +742,83 @@ function Detail({
               </section>
             ) : isContext(node) ? (
               <p className="muted">该历史记录未保存工具装配明细。</p>
+            ) : null}
+            {node.skillAssembly ? (
+              <section aria-label="技能装配">
+                <details open>
+                  <summary>技能装配（Skill Loader）</summary>
+                  <p>
+                    <span
+                      className="co-badge"
+                      data-tone={(node.skillAssembly.activated?.length ?? 0) > 0 ? "ok" : "neutral"}
+                    >
+                      {
+                        {
+                          slash_manual: "手动 / 命令指定",
+                          scene_hinted: "场景推荐激活",
+                          model_auto: "模型自主加载",
+                          none: "仅暴露 L1 摘要",
+                        }[node.skillAssembly.trigger_mode]
+                      }
+                    </span>{" "}
+                    版本 <span className="co-mono">#{node.skillAssembly.generation}</span> · 同步源{" "}
+                    <span className="co-mono">{node.skillAssembly.sync_source}</span>
+                    {node.skillAssembly.completion_retried ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className="co-badge" data-tone="warn">
+                          触发完成度补证
+                        </span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p>
+                    L1 {num(node.skillAssembly.l1_tokens, 0)} tok · L2{" "}
+                    {num(node.skillAssembly.l2_tokens, 0)} tok · L3{" "}
+                    {num(node.skillAssembly.l3_tokens, 0)} tok · 技能合计{" "}
+                    {num(node.skillAssembly.total_skill_tokens, 0)} tok
+                  </p>
+                  <p>
+                    L1 候选：
+                    {node.skillAssembly.eligible?.length
+                      ? node.skillAssembly.eligible.join("、")
+                      : "无"}
+                    {" · "}
+                    L2 已激活：
+                    {node.skillAssembly.activated?.length
+                      ? node.skillAssembly.activated.join("、")
+                      : "未激活"}
+                  </p>
+                  {!!node.skillAssembly.read_refs?.length && (
+                    <p>L3 已读参考：{node.skillAssembly.read_refs.join("、")}</p>
+                  )}
+                  {!!node.skillAssembly.unlocked_tools?.length && (
+                    <p>按需解锁工具：{node.skillAssembly.unlocked_tools.join("、")}</p>
+                  )}
+                  {!!node.skillAssembly.excluded?.length && (
+                    <ul>
+                      {node.skillAssembly.excluded.map((ex) => (
+                        <li key={ex.skill_id}>
+                          {ex.skill_id} ·{" "}
+                          {
+                            {
+                              scope: "租户/工作空间不适用",
+                              scene: "当前场景不适用",
+                              task: "任务模式不适用",
+                              role: "子任务默认隔离",
+                              permission: "缺少必需能力授权",
+                              budget: "超出单轮上限",
+                            }[ex.reason]
+                          }
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              </section>
+            ) : isContext(node) ? (
+              <p className="muted">该历史记录未保存技能装配明细。</p>
             ) : null}
           </>
         )}

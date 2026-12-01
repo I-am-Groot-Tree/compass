@@ -24,11 +24,16 @@ if len(source.encode()) > 16 * 1024:
 raw = (root / "input.json").read_bytes()
 if len(raw) > 128 * 1024:
     raise ValueError("input limit")
+artifacts_root = root / "artifacts"
+artifacts_root.mkdir(parents=True, exist_ok=True)
+skills_mount = "/mnt/skills/builtin" if Path("/mnt/skills/builtin").is_dir() else "/mnt/skills"
 namespace = {
     "__name__": "__main__",
     "data": json.loads(raw),
     "result": None,
     "output_dir": str(root),
+    "artifacts_dir": str(artifacts_root),
+    "skills_root": skills_mount,
     "shared_dir": "/workspace/shared",
     "chart_path": str(root / "chart.png"),
 }

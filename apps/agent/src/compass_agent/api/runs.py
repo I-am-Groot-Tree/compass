@@ -6,7 +6,7 @@ import asyncio
 import hashlib
 import logging
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -439,18 +439,26 @@ async def cancel_run(
         }
     },
 )
-async def read_artifact(run_id: UUID, artifact_id: UUID, request: Request, context: RunContext):
+async def read_artifact(
+    run_id: UUID,
+    artifact_id: UUID,
+    request: Request,
+    context: RunContext,
+    disposition: Literal["attachment", "inline"] = "attachment",
+):
     service = request.app.state.durable_runtime
     if service is not None and service.store.private.key:
         await service.access.check(context)
         item = await asyncio.to_thread(service.store.artifact, run_id, artifact_id, context)
+        disp_mode = "inline" if disposition == "inline" else "attachment"
         return Response(
             item.content,
             media_type=item.media_type,
             headers={
                 "Cache-Control": "private, no-store",
                 "X-Content-Type-Options": "nosniff",
-                "Content-Disposition": f'attachment; filename="{item.name}"',
+                "X-Compass-Content-SHA256": item.sha256,
+                "Content-Disposition": f'{disp_mode}; filename="{item.name}"',
             },
         )
     try:
@@ -459,13 +467,21 @@ async def read_artifact(run_id: UUID, artifact_id: UUID, request: Request, conte
         )
     except ToolRejected:
         raise ModelError("not_found", 404) from None
+    disp_mode = (
+        "inline"
+        if disposition == "inline"
+        else "inline"
+        if item.ref.name == "chart.png"
+        else "attachment"
+    )
     return Response(
         item.content,
-        media_type="image/png",
+        media_type=item.ref.media_type,
         headers={
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
-            "Content-Disposition": 'inline; filename="chart.png"',
+            "X-Compass-Content-SHA256": item.ref.sha256,
+            "Content-Disposition": f'{disp_mode}; filename="{item.ref.name}"',
         },
     )
 

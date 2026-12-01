@@ -17,6 +17,7 @@ from compass_agent.observability.privacy import tool_label, tool_operation
 from compass_agent.schemas import ToolCall
 from compass_agent.tools.artifacts import ArtifactStore
 from compass_agent.tools.contracts import (
+    ArtifactRef,
     ExecutionReceipt,
     InProcessBinding,
     McpBinding,
@@ -38,10 +39,21 @@ from compass_agent.tools.registry import ToolRegistry, bounded_payload, check_de
 
 
 class ExecutionSlots:
-    def __init__(self, process_limit: int = 4, run_limit: int = 2):
+    def __init__(
+        self,
+        process_limit: int = 4,
+        run_limit: int = 2,
+        *,
+        light_process_limit: int | None = None,
+        light_run_limit: int | None = None,
+    ):
         self.process_limit = process_limit
         self.run_limit = run_limit
-        self._active: dict[str, object] = {}
+        self.light_process_limit = (
+            process_limit if light_process_limit is None else light_process_limit
+        )
+        self.light_run_limit = run_limit if light_run_limit is None else light_run_limit
+        self._active: dict[str, tuple[object, bool]] = {}
         self._quarantined: dict[str, tuple[str, str | None]] = {}
         self._changed = asyncio.Condition()
 
@@ -54,18 +66,25 @@ class ExecutionSlots:
         return len(self._quarantined)
 
     @asynccontextmanager
-    async def acquire(self, context: ToolExecutionContext):
+    async def acquire(self, context: ToolExecutionContext, *, light: bool = False):
         token = str(uuid4())
+        p_limit = self.light_process_limit if light else self.process_limit
+        r_limit = self.light_run_limit if light else self.run_limit
         async with self._changed:
             while (
-                len(self._active) >= self.process_limit
-                or sum(value == context.run_id for value in self._active.values()) >= self.run_limit
+                sum(1 for _, is_light in self._active.values() if is_light == light) >= p_limit
+                or sum(
+                    1
+                    for value, is_light in self._active.values()
+                    if is_light == light and value == context.run_id
+                )
+                >= r_limit
             ):
                 context.require_running()
                 async with asyncio.timeout(context.control.remaining):
                     await self._changed.wait()
             context.require_running()
-            self._active[token] = context.run_id
+            self._active[token] = (context.run_id, light)
         try:
             yield token
         finally:
@@ -265,7 +284,13 @@ class ToolDispatcher:
                 isinstance(prepared.tool.binding, InProcessBinding)
                 and prepared.tool.binding.orchestrates
             )
-            async with nullcontext(None) if orchestration else self.slots.acquire(context) as slot:
+            light = (
+                isinstance(prepared.tool.binding, InProcessBinding)
+                and prepared.tool.parallel_safe
+            )
+            async with (
+                nullcontext(None) if orchestration else self.slots.acquire(context, light=light)
+            ) as slot:
                 await self.revalidate(prepared, context)
                 result = self.admission(prepared, context)
                 if result is not None:
@@ -530,7 +555,7 @@ class ToolDispatcher:
                 span.complete("canceled" if receipt.status == "canceled" else "failed")
             return receipt
 
-    def _receive(self, prepared, receipt, context):
+    def _receive(self, prepared, receipt, context) -> ToolExecutionResult:
         try:
             payload = (
                 (
@@ -554,15 +579,28 @@ class ToolDispatcher:
                 payload=payload,
                 context_result=receipt.context_result,
             )
-        refs, artifact_status = (), "none"
+        refs_list: list[ArtifactRef] = []
+        artifact_status = "none"
         if receipt.file is not None:
             try:
-                refs = (self.artifacts.register(receipt.file, context),)
+                refs_list.append(self.artifacts.register(receipt.file, context))
                 artifact_status = "ready"
             except ToolRejected as error:
                 artifact_status = error.code
             except Exception:
                 artifact_status = "artifact_receive_failed"
+        for fname, fmedia, fbytes in receipt.named_files:
+            try:
+                refs_list.append(self.artifacts.register_named(fname, fmedia, fbytes, context))
+                if artifact_status == "none":
+                    artifact_status = "ready"
+            except ToolRejected as error:
+                if artifact_status in {"none", "ready"}:
+                    artifact_status = error.code
+            except Exception:
+                if artifact_status in {"none", "ready"}:
+                    artifact_status = "artifact_receive_failed"
+        refs = tuple(refs_list)
         return ToolExecutionResult(
             prepared.call_id,
             receipt.status,

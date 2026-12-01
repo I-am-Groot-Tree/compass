@@ -1,13 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, ChartNoAxesColumn, ChevronDown, Paperclip, Square, Target } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUp,
+  BookOpen,
+  ChartNoAxesColumn,
+  ChevronDown,
+  Paperclip,
+  Square,
+  Target,
+} from "lucide-react";
 import {
   type AnalysisFileView,
   type AnalysisRunEntry,
   type RunConstraints,
   type WorkflowAssetRef,
 } from "@/client/analysis-run";
+import {
+  cycleCommandIndex,
+  matchSlashCommands,
+  matchesAnySlashCommand,
+  withSelectedSkill,
+  type AvailableSkillItem,
+  type SlashCommandOption,
+} from "@/client/analysis-skill-commands";
 import { notifySessionsChanged } from "@/client/analysis-sessions";
 import { requestDurableControl, useDurableConversation } from "@/client/durable-analysis";
 import type { components } from "@/generated/api";
@@ -36,6 +52,9 @@ import {
   saveModelPreference,
 } from "@/client/analysis-model-preference";
 import { isModelContract } from "@/contracts/model-contract";
+
+const EMPTY_SKILLS: readonly AvailableSkillItem[] = [];
+const EMPTY_SKILL_IDS: readonly string[] = [];
 
 function AnalysisErrorToast({ message }: { message: string }) {
   const [visible, setVisible] = useState(true);
@@ -106,6 +125,11 @@ export function AnalysisComposer({
   );
   const constraints = entry.constraints;
   const [toolLabels, setToolLabels] = useState<Record<string, string>>({});
+  const [skillsState, setSkillsState] = useState<{
+    scopeKey: string;
+    items: readonly AvailableSkillItem[];
+  }>({ scopeKey: "", items: EMPTY_SKILLS });
+  const [activeCommandIndex, setActiveCommandIndex] = useState(0);
   const [models, setModels] = useState<AvailableModels | null>(null);
   const sessionId = new URL(payload.viewKey, "https://compass.local").searchParams.get("session");
   const preferenceKey = modelPreferenceKey(payload.session);
@@ -153,16 +177,60 @@ export function AnalysisComposer({
   const automatic = providerId === "auto";
   const selected = models?.items.find((model) => model.id === providerId);
   const canSelectModel = allowed && !busy && Boolean(models?.items.length);
+  const scopeIdentity = allowed && tenantId && workspaceId ? `${tenantId}:${workspaceId}` : "";
+  const availableSkills = skillsState.scopeKey === scopeIdentity ? skillsState.items : EMPTY_SKILLS;
+  const selectedSkillIds = constraints?.toolSelection?.skillIds ?? EMPTY_SKILL_IDS;
+  const skillLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        availableSkills.flatMap((skill) => [
+          [skill.id, skill.title],
+          [skill.slug, skill.title],
+        ]),
+      ),
+    [availableSkills],
+  );
+  const slashOptions = useMemo(
+    () => matchSlashCommands(question, availableSkills, selectedSkillIds),
+    [availableSkills, question, selectedSkillIds],
+  );
+  const safeCommandIndex =
+    slashOptions.length > 0 && activeCommandIndex < slashOptions.length ? activeCommandIndex : 0;
   const commandOpen =
     allowed &&
     (!busy || canInterrupt) &&
     !composing &&
     !commandDismissed &&
-    matchesGoalCommand(question) &&
+    slashOptions.length > 0 &&
     !entry.workflowAssetRef;
   function chooseGoalMode() {
     setGoalMode(true);
     setCommandDismissed(true);
+    setQuestion("");
+    setFormError("");
+    api.setDirty(true);
+    input.current?.focus();
+  }
+  function chooseSlashOption(option: SlashCommandOption) {
+    if (option.kind === "goal") {
+      chooseGoalMode();
+      return;
+    }
+    const { next, exceeded } = withSelectedSkill(constraints?.toolSelection, option.skill.id);
+    if (exceeded) {
+      setFormError("单轮最多同时指定 2 个分析技能。");
+      setCommandDismissed(true);
+      return;
+    }
+    setEntry((current) => ({
+      ...current,
+      constraints: {
+        ...current.constraints,
+        toolSelection: next,
+      },
+    }));
+    setCommandDismissed(true);
+    setActiveCommandIndex(0);
     setQuestion("");
     setFormError("");
     api.setDirty(true);
@@ -177,6 +245,7 @@ export function AnalysisComposer({
     (automatic || Boolean(selected)) &&
     Boolean(question.trim()) &&
     !matchesGoalCommand(question) &&
+    !matchesAnySlashCommand(question, availableSkills, selectedSkillIds) &&
     !entry.workflowAssetRef;
   const latestTurn = turns.at(-1);
   const activeTurn = busy ? latestTurn : undefined;
@@ -246,10 +315,35 @@ export function AnalysisComposer({
   }, [api, allowed, payload.session.scope, retry]);
 
   useEffect(() => {
+    let live = true;
+    if (scopeIdentity && tenantId && workspaceId) {
+      void api
+        .request<components["schemas"]["AvailableSkillList"]>(
+          `analysis/skills?${new URLSearchParams({ tenantId, workspaceId })}`,
+          "GET",
+          undefined,
+          { retainOnNotFound: true, retainOnForbidden: true },
+        )
+        .then((result) => {
+          if (live)
+            setSkillsState({ scopeKey: scopeIdentity, items: result.items ?? EMPTY_SKILLS });
+        })
+        .catch(() => {
+          if (live) setSkillsState({ scopeKey: scopeIdentity, items: EMPTY_SKILLS });
+        });
+    }
+    return () => {
+      live = false;
+    };
+  }, [api, scopeIdentity, tenantId, workspaceId]);
+
+  useEffect(() => {
     const remove = api.onClear(() => {
       setQuestion("");
       setGoalMode(false);
       setEntry({});
+      setSkillsState({ scopeKey: "", items: EMPTY_SKILLS });
+      setActiveCommandIndex(0);
       setModels(null);
       setAttachments([]);
       setAttachmentError("");
@@ -500,6 +594,7 @@ export function AnalysisComposer({
         <AnalysisToolSelectionBadges
           value={constraints?.toolSelection}
           labels={toolLabels}
+          skillLabels={skillLabels}
           disabled={busy}
           onChange={(toolSelection) => changeConstraints({ toolSelection })}
         />
@@ -509,24 +604,35 @@ export function AnalysisComposer({
               id={commandId}
               className="analysis-command-menu"
               role="listbox"
-              aria-label="输入命令"
+              aria-label="可用命令与分析技能"
             >
-              <button
-                id={`${commandId}-goal`}
-                type="button"
-                role="option"
-                aria-selected="true"
-                tabIndex={-1}
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={chooseGoalMode}
-              >
-                <Target size={20} aria-hidden="true" />
-                <span>
-                  <strong>Goal · 目标模式</strong>
-                  <small>设定目标，确认后持续推进</small>
-                </span>
-                <kbd>/goal</kbd>
-              </button>
+              {slashOptions.map((option, index) => {
+                const active = index === safeCommandIndex;
+                return (
+                  <button
+                    key={option.id}
+                    id={`${commandId}-opt-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    tabIndex={-1}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveCommandIndex(index)}
+                    onClick={() => chooseSlashOption(option)}
+                  >
+                    {option.kind === "skill" ? (
+                      <BookOpen size={20} aria-hidden="true" />
+                    ) : (
+                      <Target size={20} aria-hidden="true" />
+                    )}
+                    <span>
+                      <strong>{option.title}</strong>
+                      <small>{option.summary}</small>
+                    </span>
+                    <kbd>{option.command}</kbd>
+                  </button>
+                );
+              })}
             </div>
           )}
           <textarea
@@ -535,7 +641,7 @@ export function AnalysisComposer({
             aria-expanded={commandOpen ? true : undefined}
             aria-autocomplete={commandOpen ? "list" : undefined}
             aria-controls={commandOpen ? commandId : undefined}
-            aria-activedescendant={commandOpen ? `${commandId}-goal` : undefined}
+            aria-activedescendant={commandOpen ? `${commandId}-opt-${safeCommandIndex}` : undefined}
             onCompositionStart={() => setComposing(true)}
             onCompositionEnd={() => setComposing(false)}
             onBlur={() => setCommandDismissed(true)}
@@ -549,19 +655,26 @@ export function AnalysisComposer({
                   ? "Compass 正在分析…"
                   : goalMode
                     ? "描述目标与完成要求，发送后确认目标"
-                    : "给 Compass 发送消息，输入 / 选择模式"
+                    : "给 Compass 发送消息，输入 / 选择技能或模式"
             }
             value={question}
             onChange={(event) => {
               setQuestion(event.target.value);
               setCommandDismissed(false);
+              setActiveCommandIndex(0);
               setFormError("");
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
               if (commandOpen) {
-                if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+                if (event.key === "ArrowDown") {
                   event.preventDefault();
+                  setActiveCommandIndex((cur) => cycleCommandIndex(cur, slashOptions.length, 1));
+                  return;
+                }
+                if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setActiveCommandIndex((cur) => cycleCommandIndex(cur, slashOptions.length, -1));
                   return;
                 }
                 if (
@@ -569,7 +682,8 @@ export function AnalysisComposer({
                   (event.key === "Tab" && !event.shiftKey)
                 ) {
                   event.preventDefault();
-                  chooseGoalMode();
+                  const chosen = slashOptions[safeCommandIndex];
+                  if (chosen) chooseSlashOption(chosen);
                   return;
                 }
                 if (event.key === "Escape") {

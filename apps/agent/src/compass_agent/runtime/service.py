@@ -494,16 +494,22 @@ class RunService(RuntimeTurn):
         if result_reader is not None:
             capabilities = capabilities | {"context_results"}
         tool_searcher = None
+        skill_loader = None
         if modern:
             from compass_agent.context_runtime.tool_assembly import execute_tool_search
+            from compass_agent.skills.runtime import execute_load_skill
 
             search_memory: dict[str, list[str]] = {}
 
             async def _search(parsed, exec_ctx):
                 return await execute_tool_search(journal, search_memory, parsed, exec_ctx)
 
+            async def _load_skill(parsed, exec_ctx):
+                return await execute_load_skill(journal, parsed, exec_ctx)
+
             tool_searcher = _search
-            capabilities = capabilities | {"tool_search"}
+            skill_loader = _load_skill
+            capabilities = capabilities | {"tool_search", "skill_loader"}
         goals = None
         if (
             answer_protocol
@@ -519,6 +525,7 @@ class RunService(RuntimeTurn):
             goals=goals,
             result_reader=result_reader.read if result_reader else None,
             tool_searcher=tool_searcher,
+            skill_loader=skill_loader,
             documents=documents,
             semantics=semantic,
             sandbox=self.tool_loader.sandbox is not None,

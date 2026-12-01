@@ -19,6 +19,7 @@ export function goalSubmission(question: string, constraints?: RunConstraints) {
         packs: [...new Set([...(selection?.packs ?? []), "long_task" as const])],
         workflowIds: selection?.workflowIds ?? [],
         mcpServerIds: selection?.mcpServerIds ?? [],
+        ...(selection?.skillIds ? { skillIds: selection.skillIds } : {}),
       },
     },
   };

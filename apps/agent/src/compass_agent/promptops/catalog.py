@@ -168,6 +168,10 @@ def member_usages(version=None):
     for path, label in starter_usages().items():
         refs.setdefault(path, set()).add(label)
         allowed.setdefault(path, set())
+    for path in bundled():
+        if path.startswith("skills/"):
+            refs.setdefault(path, set()).add("内置场景技能")
+            allowed.setdefault(path, set())
     for path in ("shared/fragments/tool-limit.md", "shared/fragments/workflow.md"):
         allowed[path] = {"tool_limit"}
     refs["support/subagent/report-to-parent.json"] = {"子任务汇报"}

@@ -1034,3 +1034,59 @@ def test_large_result_reauthorization_hashes_all_rows_not_preview(tmp_path):
     rows[-1] = (254, "已变化")
     changed = asyncio.run(result_fingerprint(cursor, "SELECT id, name FROM products", control))
     assert open_digest(original) != open_digest(changed)
+
+
+def test_inline_full_result_above_max_rows_matches_streaming_fingerprint(tmp_path):
+    import asyncio
+    import json
+
+    from compass_agent.tools.builtin.database_query.result_output import (
+        full_result,
+        result_fingerprint,
+    )
+    from compass_agent.tools.result_store import ToolResultStore
+
+    # > MAX_ROWS (50) rows that still fit within INLINE_TOKENS.
+    rows = [(i, f"p{i}") for i in range(112)]
+    files = ToolResultStore(tmp_path)
+
+    class Stream:
+        async def __aenter__(self):
+            self.pending = list(rows)
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def execute(self, query):
+            pass
+
+        async def fetchmany(self, size):
+            batch, self.pending = self.pending[:size], self.pending[size:]
+            return [(json.dumps(dict(zip(("id", "name"), row, strict=True))),) for row in batch]
+
+    cursor = SimpleNamespace(connection=SimpleNamespace(cursor=lambda **kwargs: Stream()))
+    control = SimpleNamespace(require_running=lambda: None)
+    journal = SimpleNamespace(
+        run_id=uuid4(),
+        epoch=1,
+        parent=SimpleNamespace(get=lambda: None),
+        context_results=SimpleNamespace(session_id=uuid4(), files=files),
+    )
+
+    original = asyncio.run(
+        full_result(cursor, "SELECT id, name FROM products", None, control, journal, None, "call_1")
+    )
+    assert original.context_result is None
+    assert original.truncated is False
+    assert len(original.rows) == 112
+    assert original.fingerprint is not None
+    assert original.fingerprint["returnedCount"] == 112
+    assert original.fingerprint["complete"] is True
+
+    verified = asyncio.run(result_fingerprint(cursor, "SELECT id, name FROM products", control))
+    assert open_digest(original) == open_digest(verified)
+
+    rows[-1] = (111, "changed")
+    changed = asyncio.run(result_fingerprint(cursor, "SELECT id, name FROM products", control))
+    assert open_digest(original) != open_digest(changed)

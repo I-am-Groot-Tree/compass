@@ -47,7 +47,19 @@ async def full_result(cursor, query, binding, control, journal, projection, call
             keys = [row[0] for row in await cursor.fetchall()]
             ref = reference(binding, projection, keys)
         if inline:
-            return DatabaseResult(result_id, columns, tuple(inline_rows), False, source_ref=ref)
+            writer.header()
+            return DatabaseResult(
+                result_id,
+                columns,
+                tuple(inline_rows),
+                False,
+                source_ref=ref,
+                fingerprint={
+                    "sha256": writer.digest.hexdigest(),
+                    "returnedCount": writer.count,
+                    "complete": True,
+                },
+            )
         source = ref
         if source["kind"] == "transient":
             source = {

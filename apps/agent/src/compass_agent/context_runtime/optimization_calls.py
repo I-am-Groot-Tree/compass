@@ -117,7 +117,7 @@ async def auxiliary_call(
                     request,
                     trusted,
                     deadline=min(
-                        control.deadline_at, deadline or (asyncio.get_running_loop().time() + 25)
+                        control.deadline_at, deadline or (asyncio.get_running_loop().time() + 180)
                     ),
                     grant=RoutingGrant(
                         trusted.actor_user_id, trusted.scope, call_id, provider_id, request.kind

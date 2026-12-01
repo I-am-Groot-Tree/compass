@@ -114,8 +114,8 @@ class ToolBatchPolicy:
     def __post_init__(self):
         if self.mode not in {"serial", "parallel"} or self.failure_mode not in {"stop", "continue"}:
             raise ValueError("invalid batch policy")
-        if type(self.max_concurrency) is not int or not 1 <= self.max_concurrency <= 2:
-            raise ValueError("batch concurrency must be 1 or 2")
+        if type(self.max_concurrency) is not int or not 1 <= self.max_concurrency <= 10:
+            raise ValueError("batch concurrency must be between 1 and 10")
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +128,11 @@ class ArtifactRef:
     tool_call_id: str
     byte_size: int
     sha256: str
+    title: str | None = None
+    artifact_role: str | None = None
+    skill_id: str | None = None
+    skill_title: str | None = None
+    skill_generation: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +143,7 @@ class ExecutionReceipt:
     payload: object = field(default=None, repr=False)
     reason_code: str | None = None
     file: bytes | None = field(default=None, repr=False)
+    named_files: tuple[tuple[str, str, bytes], ...] = field(default=(), repr=False)
     environment_id: str | None = None
     context_result: dict | None = field(default=None, repr=False)
     governed: bool = field(default=False, repr=False)

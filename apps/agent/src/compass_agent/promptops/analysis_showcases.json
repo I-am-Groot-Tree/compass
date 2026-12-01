@@ -67,5 +67,18 @@
         "path": "analysis/operating-action-plan.md"
       }
     ]
+  },
+  {
+    "title": "第 29 课 · 场景 Skill 与渐进式归因诊断",
+    "suggestions": [
+      {
+        "label": "2025-08 净毛利率下滑 2.55pp 归因诊断",
+        "path": "analysis/lesson29-margin-mix-shift.md"
+      },
+      {
+        "label": "2025-11 量增利降 4.83pp 多维归因",
+        "path": "analysis/lesson29-nov-volume-margin-divergence.md"
+      }
+    ]
   }
 ]

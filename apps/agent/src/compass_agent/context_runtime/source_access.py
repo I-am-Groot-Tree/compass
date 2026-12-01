@@ -360,6 +360,20 @@ def save_private(store, tx, run, purpose, value, refs):
     )
 
 
+def upsert_private(store, tx, run, purpose, value, refs):
+    key = uuid5(run.id, "context:" + purpose)
+    previous = tx.get(AgentMessage, key)
+    if previous:
+        if store.private.open(run.id, purpose, previous.private_content) == value:
+            return
+        previous.private_content = store.private.seal(run.id, purpose, value)
+        previous.source_refs = refs
+        previous.revision = (previous.revision or 1) + 1
+        previous.updated_at = datetime.now(UTC)
+        return
+    save_private(store, tx, run, purpose, value, refs)
+
+
 def read_private(store, tx, run_id, purpose):
     message = tx.get(AgentMessage, uuid5(run_id, "context:" + purpose))
     if message and message.private_content:

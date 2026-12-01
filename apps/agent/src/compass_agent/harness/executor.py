@@ -63,7 +63,7 @@ class AgentLoop:
         *,
         budget: AutonomyBudget | None = None,
         publish_text: bool | Callable[[], bool] = True,
-        model_timeout: float | None = 25,
+        model_timeout: float | None = 180,
         handle_incomplete: IncompleteHandler | None = None,
         public_response: Callable[[CallResponse], bool] | None = None,
     ) -> RunResult:
@@ -147,7 +147,7 @@ class AgentLoop:
         *,
         budget: AutonomyBudget | None = None,
         publish_text: bool | Callable[[], bool] = True,
-        model_timeout: float | None = 25,
+        model_timeout: float | None = 180,
         handle_incomplete: IncompleteHandler | None = None,
         public_response: Callable[[CallResponse], bool] | None = None,
     ) -> RunResult:

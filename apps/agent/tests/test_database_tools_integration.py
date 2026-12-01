@@ -1239,3 +1239,76 @@ def test_0020_sandbox_upgrade_preserves_legacy_leases_and_limits_runtime_grants(
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
                 conn.execute(sql.SQL(cast(LiteralString, action)))
+
+
+@pytest.mark.parametrize("mode", ["native", "sql"])
+def test_0023_skill_observability_upgrade_backfills_legacy_rows_and_preserves_grants(targets, mode):
+    runtime, migration = targets("skill_0023_" + mode)
+    assert db.migrate(target="0022") == "applied"
+    row_id, tenant_id, workspace_id, run_id, step_id = (
+        uuid4(),
+        uuid4(),
+        uuid4(),
+        uuid4(),
+        uuid4(),
+    )
+    with psycopg.connect(db.dsn(runtime)) as conn:
+        conn.execute(
+            "UPDATE agent_runtime_control SET policy_sha256=%s WHERE key='execution'",
+            ("c" * 64,),
+        )
+        conn.execute(
+            """INSERT INTO context_decision_summary
+            (id,tenant_id,workspace_id,run_id,step_id,call_id,trace_id,snapshot_ref,
+             scene_id,task,phase,policy_digest,prompt_generation,semantic_version,duration_ms,
+             tokens_candidate,tokens_selected,tokens_after_compaction,token_limit,cache_hit_tokens,
+             candidate_count,selected_count,omitted_count,security_blocked_count,redacted_count,
+             compaction_applied,status,error_code,source_breakdown_json,funnel_json,decisions_json,
+             created_at)
+            VALUES (%s,%s,%s,%s,%s,NULL,'trace-legacy',NULL,
+                    'ad_hoc.default','ad_hoc','step','d',1,NULL,12,
+                    120,100,100,4000,20,
+                    3,3,0,0,0,
+                    false,'ok',NULL,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb,
+                    now())""",
+            (row_id, tenant_id, workspace_id, run_id, step_id),
+        )
+    backup_0022 = pg_tool("pg_dump", migration)
+    assert db.migrate(mode=mode, start="0022") == "applied"
+    assert db.migrate(mode=mode) == "already_applied"
+    with psycopg.connect(db.dsn(runtime)) as conn:
+        assert conn.execute(
+            "SELECT skill_trigger_mode,active_skill_ids,skill_tokens "
+            "FROM context_decision_summary WHERE id=%s",
+            (row_id,),
+        ).fetchone() == ("none", [], 0)
+        assert conn.execute(
+            "SELECT policy_sha256 FROM agent_runtime_control WHERE key='execution'"
+        ).fetchone() == (None,)
+        with pytest.raises(psycopg.errors.CheckViolation), conn.transaction():
+            conn.execute(
+                """INSERT INTO context_decision_summary
+                (id,tenant_id,workspace_id,run_id,step_id,scene_id,task,phase,policy_digest,
+                 prompt_generation,duration_ms,tokens_candidate,tokens_selected,
+                 tokens_after_compaction,token_limit,candidate_count,selected_count,omitted_count,
+                 security_blocked_count,redacted_count,compaction_applied,status,
+                 source_breakdown_json,funnel_json,decisions_json,skill_trigger_mode,
+                 active_skill_ids,skill_tokens,created_at)
+                VALUES (%s,%s,%s,%s,%s,'ad_hoc.default','ad_hoc','step','d',1,10,10,10,10,4000,
+                        1,1,0,0,0,false,'ok','[]'::jsonb,'[]'::jsonb,'[]'::jsonb,'invalid_mode',
+                        '[]'::jsonb,0,now())""",
+                (uuid4(), tenant_id, workspace_id, run_id, uuid4()),
+            )
+        for action in (
+            "DELETE FROM context_decision_summary",
+            "UPDATE context_decision_summary SET skill_tokens=99",
+        ):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+                conn.execute(sql.SQL(cast(LiteralString, action)))
+    restored_runtime, restored_migration = targets("skill_0022_restored_" + mode)
+    pg_tool("pg_restore", restored_migration, backup_0022)
+    with psycopg.connect(db.dsn(restored_runtime)) as conn:
+        assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == ("0022",)
+        assert conn.execute(
+            "SELECT trace_id FROM context_decision_summary WHERE id=%s", (row_id,)
+        ).fetchone() == ("trace-legacy",)

@@ -550,11 +550,14 @@ def release_plan(tx, pointer, data):
         optional = optional_showcase_paths()
         required_starters = {asset_path(p) for p in starter_usages() if p not in optional}
         required.difference_update({asset_path(p) for p in optional} - required_starters)
+        unimported_skills = {p for p in required if p.startswith("skills/") and p not in before}
+        required.difference_update(unimported_skills - set(updates))
     else:
         required.update(catalog.bundled())
     for path in sorted(required - manifest.keys()):
         errors.append(f"缺少必要文件 {path}。")
     # Publication and restore validate the exact candidate versions, including shared paths.
+    skill_candidates: dict[str, str] = {}
     for p, num in manifest.items():
         try:
             if p in updates:
@@ -568,8 +571,14 @@ def release_plan(tx, pointer, data):
                 p, body, catalog.member_usages()[1] if not p.endswith(".json") else allowed
             )
             validate_starter(p, body)
+            if p.startswith("skills/"):
+                skill_candidates[p] = body
         except (PromptError, ValueError) as exc:
             errors.append(f"{p} · {exc.message if isinstance(exc, PromptError) else str(exc)}")
+    if skill_candidates:
+        from compass_agent.skills.package import validate_skill_package_tree
+
+        errors.extend(validate_skill_package_tree(skill_candidates))
     baseline = latest.manifest if latest else {}
     if data.action == "file":
         target = catalog.normalize_path(data.path)
@@ -671,6 +680,17 @@ def commit_release(tx, pointer, actor, data):
         pointer.generation = generation.id
         if snapshot_no is not None:
             pointer.last_snapshot_no = snapshot_no
+        if any(p.startswith("skills/") for p in plan.manifest):
+            try:
+                from compass_agent.settings import get_settings
+                from compass_agent.skills.bundle_sync import SkillBundleSyncer
+
+                SkillBundleSyncer(get_settings().compass_skills_bundle_root).ensure_materialized(
+                    tx, generation.id
+                )
+            except Exception:
+                # Non-fatal on publish: worker replicas lazily materialize on first consumption.
+                pass
     path = catalog.normalize_path(data.path) if data.path else None
     return dict(
         action=data.action,

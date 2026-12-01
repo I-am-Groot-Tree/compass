@@ -716,8 +716,21 @@
     "RunArtifact": {
       "additionalProperties": false,
       "properties": {
+        "artifactRole": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifactrole"
+        },
         "byteSize": {
-          "maximum": 524288,
+          "maximum": 2097152,
           "minimum": 1,
           "title": "Bytesize",
           "type": "integer"
@@ -728,19 +741,76 @@
           "type": "string"
         },
         "mediaType": {
-          "const": "image/png",
+          "enum": [
+            "image/png",
+            "text/csv",
+            "application/json",
+            "text/markdown"
+          ],
           "title": "Mediatype",
           "type": "string"
         },
         "name": {
-          "const": "chart.png",
+          "maxLength": 128,
+          "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "skillId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skillid"
+        },
+        "skillTitle": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skilltitle"
         },
         "stepId": {
           "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
           "title": "Stepid",
           "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
         },
         "toolCallId": {
           "maxLength": 200,

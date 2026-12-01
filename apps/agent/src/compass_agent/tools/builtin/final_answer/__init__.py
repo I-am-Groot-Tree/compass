@@ -47,10 +47,12 @@ def authorize(args, context):
 
 async def complete(args, context):
     from compass_agent.execution_context import current_execution, execution_path
+    from compass_agent.skills.completion import guard_final_answer_skill_completion
     from compass_agent.tools.contracts import ExecutionReceipt
     from compass_agent.tools.errors import ActionableToolError, ActionableToolRejected
 
     journal = current_execution.get()
+    await guard_final_answer_skill_completion(journal, context)
     if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") != 3:
         return await submit(args, context)
     if args.get("artifactFormat") in {"csv", "dashboard"}:

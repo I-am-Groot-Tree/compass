@@ -26,3 +26,5 @@
 
 - [素材索引](context/_INDEX.md)
 - [产品需求规格（PRD）](spec/PRD.md)（有效需求与 AC 维护源）
+- [设计评审报告](review/design_review.md)（生产级预审结论与已确认收敛口径）
+- [技术方案](design/TECH_DESIGN.md)（待评审）

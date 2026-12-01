@@ -1,6 +1,7 @@
-import { memo, type ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { extractMathExpressions, matchMathSentinel, MathFormula } from "./analysis-math";
 
 const markdownComponents: Components = {
   table: ({ children }) => (
@@ -22,31 +23,49 @@ export const AnalysisMarkdown = memo(function AnalysisMarkdown({
   embedded?: boolean;
   citationLinks?: ReadonlyMap<string, ReactNode>;
 }) {
+  const { markdown, entries } = useMemo(() => extractMathExpressions(source), [source]);
+  const components = useMemo<Components>(() => {
+    const base: Components =
+      entries.length > 0
+        ? {
+            ...markdownComponents,
+            code: ({ children, className }) => {
+              if (!className && typeof children === "string") {
+                const index = matchMathSentinel(children);
+                if (index !== null && entries[index]) {
+                  const entry = entries[index];
+                  return <MathFormula tex={entry.tex} display={entry.display} />;
+                }
+              }
+              return <code className={className}>{children}</code>;
+            },
+          }
+        : markdownComponents;
+    if (!citationLinks) return base;
+    return {
+      ...base,
+      a: ({ href, children, ...props }) =>
+        citationLinks.has(href ?? "") ? (
+          citationLinks.get(href ?? "")
+        ) : (
+          <a href={href} {...props}>
+            {children}
+          </a>
+        ),
+    };
+  }, [citationLinks, entries]);
+
   return (
     <div className="analysis-markdown" data-revealing={revealing}>
       <Markdown
         remarkPlugins={[remarkGfm]}
-        components={
-          citationLinks
-            ? {
-                ...markdownComponents,
-                a: ({ href, children, ...props }) =>
-                  citationLinks.has(href ?? "") ? (
-                    citationLinks.get(href ?? "")
-                  ) : (
-                    <a href={href} {...props}>
-                      {children}
-                    </a>
-                  ),
-              }
-            : markdownComponents
-        }
+        components={components}
         disallowedElements={embedded ? ["img", "a"] : undefined}
         unwrapDisallowed
         skipHtml
         urlTransform={(url) => defaultUrlTransform(url) || undefined}
       >
-        {source}
+        {markdown}
       </Markdown>
     </div>
   );

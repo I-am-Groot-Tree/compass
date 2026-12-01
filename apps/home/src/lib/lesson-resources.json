@@ -332,5 +332,42 @@
         }
       }
     ]
+  },
+  {
+    "number": 29,
+    "title": "内置场景 Skill 渐进式加载与归因诊断",
+    "description": "基于 PromptOps 不可变代次构建 L1–L3 渐进加载、Ganesha NFSv4 只读挂载、四维触发、多模态产物闭环与 gpt-6.1-sol 12 题实测基准。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "内置场景 Skill 渐进式加载与归因诊断 · 技术方案",
+        "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/29/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/29/technical-design.md"
+        }
+      },
+      {
+        "id": "skill-sop-and-tuning",
+        "title": "商业归因 Skill · SOP 设计、评测方法与调优手册",
+        "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.html",
+        "href": "/resources/lessons/29/skill-sop-and-tuning.html",
+        "markdown": {
+          "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.md",
+          "href": "/resources/lessons/29/skill-sop-and-tuning.md"
+        }
+      },
+      {
+        "id": "skill-benchmark-report",
+        "title": "Skill 归因评测集 · gpt-6.1-sol 12 题实测可视化报告",
+        "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.html",
+        "href": "/resources/lessons/29/skill-benchmark-report.html",
+        "markdown": {
+          "source": "mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
+          "href": "/resources/lessons/29/skill-benchmark-report.md"
+        }
+      }
+    ]
   }
 ]

@@ -19,6 +19,7 @@ import { parseModelContract } from "@/contracts/model-contract";
 import type { components } from "@/generated/api";
 import { AnalysisMarkdown } from "./analysis-markdown";
 import { DeliveryAttachment } from "./delivery-attachment";
+import { SkillArtifactCard } from "./skill-artifact-group";
 import { UiButton } from "./ui/button";
 import { UiExecutionTimeline } from "./ui/execution-timeline";
 
@@ -468,7 +469,31 @@ export function DurableRunActions({
         .filter((o) => o.kind === "artifact")
         .map(({ value: artifact }) => {
           const href = `/api/web/v1/analysis/runs/${run.runId}/artifacts/${artifact.id}?${new URLSearchParams(scope)}`;
-          if (artifact.mediaType === "application/json" || artifact.mediaType === "text/markdown") {
+          if (artifact.mediaType === "image/png")
+            return (
+              <figure className="analysis-chart" key={artifact.id}>
+                <Image
+                  src={href}
+                  unoptimized
+                  width={768}
+                  height={512}
+                  alt={artifact.title || "Python 分析图表"}
+                />
+                <figcaption>
+                  <span>
+                    {artifact.title || "分析图表"} · PNG · {Math.ceil(artifact.byteSize / 1024)} KiB
+                  </span>
+                  <a href={href} download={artifact.name}>
+                    下载图表
+                  </a>
+                </figcaption>
+              </figure>
+            );
+          if (
+            !artifact.skillId &&
+            (artifact.name === "dashboard.json" || artifact.name === "report.md") &&
+            (artifact.mediaType === "application/json" || artifact.mediaType === "text/markdown")
+          ) {
             return (
               <DeliveryAttachment
                 key={artifact.id}
@@ -479,24 +504,13 @@ export function DurableRunActions({
               />
             );
           }
-          if (artifact.mediaType === "image/png")
-            return (
-              <figure className="analysis-chart" key={artifact.id}>
-                <Image src={href} unoptimized width={768} height={512} alt="Python 分析图表" />
-                <figcaption>
-                  <span>分析图表 · PNG · {Math.ceil(artifact.byteSize / 1024)} KiB</span>
-                  <a href={href} download={artifact.name}>
-                    下载图表
-                  </a>
-                </figcaption>
-              </figure>
-            );
           return (
-            <p key={artifact.id}>
-              <a href={href} download={artifact.name}>
-                下载数据 · {artifact.name}
-              </a>
-            </p>
+            <SkillArtifactCard
+              key={artifact.id}
+              artifact={artifact}
+              runId={run.runId}
+              scope={scope}
+            />
           );
         })}
       {error && (

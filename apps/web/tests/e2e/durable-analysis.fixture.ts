@@ -601,6 +601,9 @@ export class DurableAnalysisFixture {
       "Cache-Control": "private, no-store",
     };
     const json = (body: unknown, status = 200) => route.fulfill({ status, headers, json: body });
+    if (parts[0] === "skills") {
+      return json({ scopeProfile: "operations", items: [] });
+    }
     if (parts[0] === "workflows") {
       if (parts[1] === "drafts") {
         if (request.method() === "POST") this.workflowConfirmations++;

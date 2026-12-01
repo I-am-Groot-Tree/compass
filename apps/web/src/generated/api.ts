@@ -554,6 +554,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analysis/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Available Skills */
+        get: operations["list_available_skills_v1_analysis_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analysis/workflows": {
         parameters: {
             query?: never;
@@ -771,6 +788,23 @@ export interface paths {
         };
         /** Events */
         get: operations["events_v1_contextops_security_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contextops/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Skills */
+        get: operations["skills_v1_contextops_skills_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1924,6 +1958,28 @@ export interface components {
             /** Items */
             items: components["schemas"]["AvailableModel"][];
         };
+        /** AvailableSkillItem */
+        AvailableSkillItem: {
+            /** Id */
+            id: string;
+            /** Recommendedtools */
+            recommendedTools?: string[];
+            /** Slashcommand */
+            slashCommand: string;
+            /** Slug */
+            slug: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** AvailableSkillList */
+        AvailableSkillList: {
+            /** Items */
+            items: components["schemas"]["AvailableSkillItem"][];
+            /** Scopeprofile */
+            scopeProfile: string;
+        };
         /** BindingTrial */
         BindingTrial: {
             /** Binding */
@@ -2579,6 +2635,7 @@ export interface components {
              * @default null
              */
             semantic_version: string | null;
+            skillAssembly?: components["schemas"]["SkillAssemblyTraceView"] | null;
             /**
              * Snapshot Ref
              * @default null
@@ -3117,6 +3174,43 @@ export interface components {
              * @default null
              */
             next_cursor: string | null;
+        };
+        /** ContextSkillsOverview */
+        ContextSkillsOverview: {
+            /** Activated Runs */
+            activated_runs: number;
+            /** Administrator */
+            administrator: boolean;
+            /**
+             * Avg Skill Token Share
+             * @default 0
+             */
+            avg_skill_token_share: number;
+            /**
+             * First Pass Rate
+             * @default null
+             */
+            first_pass_rate: number | null;
+            /** Flagged Runs */
+            flagged_runs?: components["schemas"]["ContextRunView"][];
+            /** Funnel */
+            funnel: components["schemas"]["ContextCount"][];
+            /** Skills */
+            skills: components["schemas"]["SkillMetricRow"][];
+            /**
+             * Total Artifacts
+             * @default 0
+             */
+            total_artifacts: number;
+            /** Total Runs */
+            total_runs: number;
+            /** Trigger Breakdown */
+            trigger_breakdown: components["schemas"]["ContextCount"][];
+            /**
+             * Window
+             * @enum {string}
+             */
+            window: "24h" | "7d" | "30d";
         };
         /** ContextSnapshotView */
         ContextSnapshotView: {
@@ -5691,6 +5785,8 @@ export interface components {
         };
         /** PublicArtifact */
         PublicArtifact: {
+            /** Artifactrole */
+            artifactRole?: string | null;
             /** Bytesize */
             byteSize: number;
             /** Id */
@@ -5704,8 +5800,14 @@ export interface components {
             name: string;
             /** Sha256 */
             sha256: string;
+            /** Skillid */
+            skillId?: string | null;
+            /** Skilltitle */
+            skillTitle?: string | null;
             /** Stepid */
             stepId: string;
+            /** Title */
+            title?: string | null;
             /** Toolcallid */
             toolCallId: string;
         };
@@ -5937,22 +6039,29 @@ export interface components {
         };
         /** RunArtifact */
         RunArtifact: {
+            /** Artifactrole */
+            artifactRole?: string | null;
             /** Bytesize */
             byteSize: number;
             /** Id */
             id: string;
             /**
              * Mediatype
-             * @constant
+             * @enum {string}
              */
-            mediaType: "image/png";
-            /**
-             * Name
-             * @constant
-             */
-            name: "chart.png";
+            mediaType: "image/png" | "text/csv" | "application/json" | "text/markdown";
+            /** Name */
+            name: string;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Skillid */
+            skillId?: string | null;
+            /** Skilltitle */
+            skillTitle?: string | null;
             /** Stepid */
             stepId: string;
+            /** Title */
+            title?: string | null;
             /** Toolcallid */
             toolCallId: string;
         };
@@ -7116,6 +7225,113 @@ export interface components {
              */
             type: "start";
         };
+        /** SkillAssemblyTraceView */
+        SkillAssemblyTraceView: {
+            /** Activated */
+            activated?: string[];
+            /**
+             * Completion Retried
+             * @default false
+             */
+            completion_retried: boolean;
+            /** Eligible */
+            eligible?: string[];
+            /** Excluded */
+            excluded?: components["schemas"]["SkillExcludedItemView"][];
+            /**
+             * Generation
+             * @default 0
+             */
+            generation: number;
+            /**
+             * L1 Tokens
+             * @default 0
+             */
+            l1_tokens: number;
+            /**
+             * L2 Tokens
+             * @default 0
+             */
+            l2_tokens: number;
+            /**
+             * L3 Tokens
+             * @default 0
+             */
+            l3_tokens: number;
+            /** Read Refs */
+            read_refs?: string[];
+            /**
+             * Sync Source
+             * @default prompt_db_reader
+             */
+            sync_source: string;
+            /**
+             * Total Skill Tokens
+             * @default 0
+             */
+            total_skill_tokens: number;
+            /**
+             * Trigger Mode
+             * @default none
+             * @enum {string}
+             */
+            trigger_mode: "none" | "slash_manual" | "scene_hinted" | "model_auto";
+            /** Unlocked Tools */
+            unlocked_tools?: string[];
+        };
+        /** SkillExcludedItemView */
+        SkillExcludedItemView: {
+            /** Reason */
+            reason: string;
+            /** Skill Id */
+            skill_id: string;
+        };
+        /** SkillMetricRow */
+        SkillMetricRow: {
+            /** Activated Runs */
+            activated_runs: number;
+            /**
+             * Artifacts Count
+             * @default 0
+             */
+            artifacts_count: number;
+            /**
+             * Avg Duration Ms
+             * @default null
+             */
+            avg_duration_ms: number | null;
+            /**
+             * Avg L1 Tokens
+             * @default 0
+             */
+            avg_l1_tokens: number;
+            /**
+             * Avg L2 Tokens
+             * @default 0
+             */
+            avg_l2_tokens: number;
+            /**
+             * Avg L3 Tokens
+             * @default 0
+             */
+            avg_l3_tokens: number;
+            /**
+             * Avg Skill Tokens
+             * @default 0
+             */
+            avg_skill_tokens: number;
+            /**
+             * Completion Retry Rate
+             * @default 0
+             */
+            completion_retry_rate: number;
+            /** L3 Read Runs */
+            l3_read_runs: number;
+            /** Skill Id */
+            skill_id: string;
+            /** Title */
+            title: string;
+        };
         /** StartEvent */
         StartEvent: {
             /**
@@ -7362,7 +7578,7 @@ export interface components {
              * Channel
              * @enum {string}
              */
-            channel: "always_on" | "scene_routed" | "user_selected" | "tool_search_activated";
+            channel: "always_on" | "scene_routed" | "user_selected" | "tool_search_activated" | "skill_activated";
             /** Label */
             label: string;
             /** Name */
@@ -7531,7 +7747,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "scene" | "stage" | "role" | "budget" | "no_deferred_tools";
+            reason: "scene" | "stage" | "role" | "budget" | "no_deferred_tools" | "no_eligible_skills";
         };
         /** ToolFailedPayload */
         ToolFailedPayload: {
@@ -7609,6 +7825,8 @@ export interface components {
             mcpServerIds?: string[];
             /** Packs */
             packs?: ("long_task" | "workflow_pack" | "semantic_govern" | "python_sandbox")[];
+            /** Skillids */
+            skillIds?: string[];
             /** Workflowids */
             workflowIds?: string[];
         };
@@ -8192,7 +8410,9 @@ export interface operations {
     };
     read_artifact_v1_analysis_runs__run_id__artifacts__artifact_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                disposition?: "attachment" | "inline";
+            };
             header?: {
                 authorization?: string | null;
                 "x-compass-context"?: string | null;
@@ -9561,6 +9781,65 @@ export interface operations {
             };
         };
     };
+    list_available_skills_v1_analysis_skills_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableSkillList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
     list_assets_v1_analysis_workflows_get: {
         parameters: {
             query?: {
@@ -10545,6 +10824,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContextSecurityEvents"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelErrorResponse"];
+                };
+            };
+        };
+    };
+    skills_v1_contextops_skills_get: {
+        parameters: {
+            query: {
+                filters: components["schemas"]["ContextOpsFilter"];
+                skill_id?: string | null;
+                only_flagged?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextSkillsOverview"];
                 };
             };
             /** @description Unauthorized */

@@ -384,7 +384,7 @@ class SubAgent:
         budget = context.budget if bindings.controlled else None
         # The child owns its invocation deadline without replacing the parent Run phase.
         now = asyncio.get_running_loop().time()
-        model_control = CallControl(context.control, min(context.control.deadline_at, now + 25))
+        model_control = CallControl(context.control, min(context.control.deadline_at, now + 180))
         try:
             if budget:
                 budget.require_step()

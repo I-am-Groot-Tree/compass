@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, SlidersHorizontal, X } from "lucide-react";
 import type { components } from "@/generated/api";
 import { isModelContract, parseModelContract } from "@/contracts/model-contract";
 import { useDocumentSession } from "./shell/session-boundary";
@@ -20,15 +20,22 @@ const packs = [
 export function AnalysisToolSelectionBadges({
   value,
   labels,
+  skillLabels = {},
   disabled,
   onChange,
 }: {
   value?: Selection | null;
   labels: Record<string, string>;
+  skillLabels?: Record<string, string>;
   disabled: boolean;
   onChange: (value: Selection) => void;
 }) {
-  const items = (["packs", "workflowIds", "mcpServerIds"] as const).flatMap((group) =>
+  const skillItems = (value?.skillIds ?? []).map((id) => ({
+    group: "skillIds" as const,
+    id,
+    label: skillLabels[id] ?? labels[id] ?? id.replace(/^builtin:/, ""),
+  }));
+  const toolItems = (["packs", "workflowIds", "mcpServerIds"] as const).flatMap((group) =>
     (value?.[group] ?? []).map((id) => ({
       group,
       id,
@@ -38,19 +45,34 @@ export function AnalysisToolSelectionBadges({
         (group === "workflowIds" ? "工作流" : "MCP 连接"),
     })),
   );
+  const items = [...skillItems, ...toolItems];
   return items.length ? (
-    <div className="tool-selection-badges" aria-label="已选任务工具">
+    <div className="tool-selection-badges" aria-label="已选任务工具与技能">
       {items.map(({ group, id, label }) => (
         <button
           key={`${group}:${id}`}
           type="button"
           className="secondary compact"
+          data-badge-kind={group === "skillIds" ? "skill" : "tool"}
           disabled={disabled}
-          aria-label={`移除${label}`}
-          onClick={() =>
-            onChange({ ...value, [group]: value?.[group]?.filter((item) => item !== id) })
-          }
+          aria-label={group === "skillIds" ? `移除已选技能：${label}` : `移除${label}`}
+          onClick={() => {
+            const nextSkills =
+              group === "skillIds"
+                ? (value?.skillIds ?? []).filter((item) => item !== id)
+                : value?.skillIds;
+            onChange({
+              packs: value?.packs ?? [],
+              workflowIds: value?.workflowIds ?? [],
+              mcpServerIds: value?.mcpServerIds ?? [],
+              ...(nextSkills?.length ? { skillIds: nextSkills } : {}),
+              ...(group !== "skillIds"
+                ? { [group]: value?.[group]?.filter((item) => item !== id) ?? [] }
+                : {}),
+            });
+          }}
         >
+          {group === "skillIds" && <BookOpen size={13} aria-hidden="true" />}
           {label}
           <X size={12} aria-hidden="true" />
         </button>
@@ -101,7 +123,8 @@ export function AnalysisToolSelector({
   const selected =
     (value?.packs?.length ?? 0) +
     (value?.workflowIds?.length ?? 0) +
-    (value?.mcpServerIds?.length ?? 0);
+    (value?.mcpServerIds?.length ?? 0) +
+    (value?.skillIds?.length ?? 0);
 
   function close() {
     generation.current += 1;

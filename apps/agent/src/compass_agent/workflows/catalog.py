@@ -27,7 +27,7 @@ def is_asset_tool(name: str) -> bool:
 def registration(asset, handler, *, declaration=None):
     name = tool_name(asset.asset_id)
     label = prompt_text("shared/tools/workflow-label.md").strip()
-    summary = asset.description.strip().rstrip("。")
+    summary = (asset.description or "").strip().rstrip("。")
     definition = declaration or ToolDefinition(
         function=ToolFunction(
             name=name,

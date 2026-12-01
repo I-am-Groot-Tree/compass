@@ -143,7 +143,7 @@ def test_large_pool_and_extension_budget():
     for i in range(30):
         pool[f"mcp_{i:02}"] = extension(f"mcp_{i:02}", mcp_id=UUID(int=1))
     registry = ToolRegistry(pool.values())
-    assert len(registry.entries) == 50
+    assert len(registry.entries) == 51
     result = assemble_step(
         pool,
         context(selected_mcp_server_ids=frozenset({UUID(int=1)}), tool_search_mode="off"),

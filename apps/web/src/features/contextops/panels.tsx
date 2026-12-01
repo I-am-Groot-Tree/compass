@@ -11,10 +11,12 @@ import {
   errorText,
   eventText,
   num,
+  percent,
   phaseShort,
   roots,
   rootTone,
   shortId,
+  statusText,
   type Client,
   type FlowNode,
   type Members,
@@ -1316,5 +1318,276 @@ export function McpDrawer({
         />
       </div>
     </Modal>
+  );
+}
+
+const funnelLabels: Record<string, string> = {
+  l1_exposed: "L1 摘要暴露",
+  l2_activated: "L2 主指令激活",
+  l3_reference_read: "L3 子参考按需读取",
+  first_pass_completed: "一次核验完成",
+};
+
+const triggerLabels: Record<string, string> = {
+  slash_manual: "手动 / 命令指定",
+  scene_hinted: "场景推荐激活",
+  model_auto: "模型自主加载",
+};
+
+export function SkillsPanel({
+  data,
+  skillFilter,
+  onlyFlagged,
+  onSkillFilter,
+  onOnlyFlagged,
+  onOpenRun,
+}: {
+  data: S["ContextSkillsOverview"];
+  skillFilter: string;
+  onlyFlagged: boolean;
+  onSkillFilter: (skillId: string) => void;
+  onOnlyFlagged: (flagged: boolean) => void;
+  onOpenRun: (runId: string) => void;
+}) {
+  const maxFunnel = Math.max(1, ...data.funnel.map((s) => s.count));
+  const totalTriggers = Math.max(
+    1,
+    data.trigger_breakdown.reduce((sum, item) => sum + item.count, 0),
+  );
+  const empty =
+    data.activated_runs === 0 &&
+    data.funnel.every((s) => s.count === 0) &&
+    !skillFilter &&
+    !onlyFlagged;
+  const flaggedRuns = data.flagged_runs ?? [];
+
+  return (
+    <>
+      <div className="co-filter-bar">
+        <label className="co-filter-group">
+          <span className="co-filter-label">技能</span>
+          <select value={skillFilter} onChange={(e) => onSkillFilter(e.target.value)}>
+            <option value="">全部技能</option>
+            {data.skills.map((item) => (
+              <option key={item.skill_id} value={item.skill_id}>
+                {item.title}（{item.skill_id}）
+              </option>
+            ))}
+            {skillFilter && !data.skills.some((s) => s.skill_id === skillFilter) && (
+              <option value={skillFilter}>{skillFilter}</option>
+            )}
+          </select>
+        </label>
+        <label className="co-filter-group">
+          <input
+            type="checkbox"
+            checked={onlyFlagged}
+            onChange={(e) => onOnlyFlagged(e.target.checked)}
+          />
+          <span className="co-filter-label">仅看需关注 / 补证运行</span>
+        </label>
+      </div>
+
+      {empty ? (
+        <p className="co-panel co-empty" role="status">
+          所选时间范围内暂无内置 Skill 激活记录。可在分析空间通过 /
+          指定或发起复杂归因问题后查看统计。
+        </p>
+      ) : (
+        <>
+          <div className="co-kpi-grid">
+            <article className="co-kpi-card">
+              <div className="co-kpi-left">
+                <span className="co-kpi-tag">Skill 激活总次数</span>
+                <div className="co-kpi-val">{num(data.activated_runs, 0)} 次</div>
+                <div className="co-kpi-meta">统计窗口内进入 L2 激活的运行</div>
+              </div>
+            </article>
+            <article className="co-kpi-card">
+              <div className="co-kpi-left">
+                <span className="co-kpi-tag">平均技能上下文 Token 占比</span>
+                <div className="co-kpi-val">{percent(data.avg_skill_token_share)}</div>
+                <div className="co-kpi-meta">L1 + L2 + L3 技能文本占窗口比例</div>
+              </div>
+            </article>
+            <article className="co-kpi-card">
+              <div className="co-kpi-left">
+                <span className="co-kpi-tag">完成度一次核验通过率</span>
+                <div className="co-kpi-val">{percent(data.first_pass_rate)}</div>
+                <div className="co-kpi-meta">未触发 completion guard 重试直接完成</div>
+              </div>
+            </article>
+            <article className="co-kpi-card">
+              <div className="co-kpi-left">
+                <span className="co-kpi-tag">关联产物生成数</span>
+                <div className="co-kpi-val">{num(data.total_artifacts, 0)} 份</div>
+                <div className="co-kpi-meta">报告、矩阵、JSON 摘要与图表总计</div>
+              </div>
+            </article>
+          </div>
+
+          <div className="co-grid-2">
+            <section className="co-panel">
+              <div className="co-panel-head">
+                <div>
+                  <h2 className="co-panel-title">三级渐进式加载漏斗</h2>
+                  <p className="co-panel-sub">L1 摘要常驻受控，L2/L3 按需逐级下钻</p>
+                </div>
+              </div>
+              <div className="co-bar-list">
+                {data.funnel.map((step, idx) => (
+                  <div className="co-bar-row" key={step.name}>
+                    <div className="co-bar-row-head">
+                      <strong>{funnelLabels[step.name] ?? step.name}</strong>
+                      <span>{num(step.count, 0)} 次运行</span>
+                    </div>
+                    <div className="co-bar-track">
+                      <div
+                        className="co-bar-fill"
+                        style={{
+                          width: `${(step.count / maxFunnel) * 100}%`,
+                          background: palette[idx % palette.length],
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="co-panel">
+              <div className="co-panel-head">
+                <div>
+                  <h2 className="co-panel-title">触发模式分布</h2>
+                  <p className="co-panel-sub">区分手动 / 指定、场景推荐与模型自发调用</p>
+                </div>
+              </div>
+              <div className="co-bar-list">
+                {data.trigger_breakdown.map((item, idx) => (
+                  <div className="co-bar-row" key={item.name}>
+                    <div className="co-bar-row-head">
+                      <strong>{triggerLabels[item.name] ?? item.name}</strong>
+                      <span>
+                        {num(item.count, 0)} 次 · {percent(item.count / totalTriggers)}
+                      </span>
+                    </div>
+                    <div className="co-bar-track">
+                      <div
+                        className="co-bar-fill"
+                        style={{
+                          width: `${(item.count / totalTriggers) * 100}%`,
+                          background: palette[(idx + 1) % palette.length],
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <section className="co-panel">
+            <div className="co-panel-head">
+              <div>
+                <h2 className="co-panel-title">分技能效率与质量明细</h2>
+                <p className="co-panel-sub">按规范化标识聚合 Token 消耗、时延与核验表现</p>
+              </div>
+            </div>
+            {data.skills.length ? (
+              <div className="co-table-wrap">
+                <table className="co-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">技能</th>
+                      <th scope="col">激活次数</th>
+                      <th scope="col">L3 命中率</th>
+                      <th scope="col">平均 L1 / L2 / L3 Token</th>
+                      <th scope="col">平均耗时</th>
+                      <th scope="col">补证率</th>
+                      <th scope="col">产物数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.skills.map((row) => (
+                      <tr key={row.skill_id}>
+                        <td>
+                          <strong>{row.title}</strong>
+                          <div className="co-muted co-mono">{row.skill_id}</div>
+                        </td>
+                        <td>{num(row.activated_runs, 0)}</td>
+                        <td>
+                          {percent(
+                            row.activated_runs > 0 ? row.l3_read_runs / row.activated_runs : 0,
+                          )}
+                        </td>
+                        <td>
+                          {num(row.avg_l1_tokens, 0)} / {num(row.avg_l2_tokens, 0)} /{" "}
+                          {num(row.avg_l3_tokens, 0)} tok
+                        </td>
+                        <td>{duration(row.avg_duration_ms)}</td>
+                        <td>{percent(row.completion_retry_rate)}</td>
+                        <td>{num(row.artifacts_count, 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="co-empty">当前筛选条件下暂无分技能明细</p>
+            )}
+          </section>
+
+          {!!flaggedRuns.length && (
+            <section className="co-panel">
+              <div className="co-panel-head">
+                <div>
+                  <h2 className="co-panel-title">需关注与触发补证的运行</h2>
+                  <p className="co-panel-sub">点击任一运行直接跳转至单次运行轨迹详情</p>
+                </div>
+              </div>
+              <div className="co-table-wrap">
+                <table className="co-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">运行</th>
+                      <th scope="col">会话</th>
+                      <th scope="col">状态</th>
+                      <th scope="col">耗时</th>
+                      <th scope="col">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {flaggedRuns.map((run) => (
+                      <tr key={run.run_id}>
+                        <td className="co-mono">{shortId(run.run_id)}</td>
+                        <td>{run.session_title}</td>
+                        <td>
+                          <span
+                            className="co-badge"
+                            data-tone={run.status === "completed" ? "warn" : "danger"}
+                          >
+                            {statusText[run.status] ?? run.status}
+                          </span>
+                        </td>
+                        <td>{duration(run.duration_ms)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="co-btn co-btn-secondary co-btn-sm"
+                            onClick={() => onOpenRun(run.run_id)}
+                          >
+                            查看轨迹
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </>
   );
 }

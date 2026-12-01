@@ -74,6 +74,9 @@ const startInput = z
       ctx.addIssue({ code: "custom", message: "上下文内容过长。" });
   });
 const cancelInput = z.strictObject({ tenantId: uuid, workspaceId: uuid });
+const artifactQuery = cancelInput.extend({
+  disposition: z.enum(["inline", "attachment"]).optional(),
+});
 
 export function isAnalysisRunRoute(route: string) {
   return /^analysis\/(?:runs|workflows)(?:\/|$)/.test(route);
@@ -106,7 +109,7 @@ export async function handleAnalysisRunRequest(request: Request, token: string):
       const artifactId = uuid.parse(segments[4]);
       if (new Set(url.searchParams.keys()).size !== url.searchParams.size)
         reject("validation_failed");
-      const scope = cancelInput.parse(Object.fromEntries(url.searchParams));
+      const { disposition, ...scope } = artifactQuery.parse(Object.fromEntries(url.searchParams));
       const authorized = await execute(token, "query", ({ models }) =>
         models.authorize(token, { kind: "tenant", purpose: "chat", ...scope }),
       ).catch((error: unknown) => {
@@ -118,6 +121,7 @@ export async function handleAnalysisRunRequest(request: Request, token: string):
       return await analysisArtifactAgent({
         runId,
         artifactId,
+        disposition,
         context,
         revision,
         signal: request.signal,

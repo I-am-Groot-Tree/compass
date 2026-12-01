@@ -57,10 +57,11 @@ def _fsync_tree(directory: Path) -> None:
 
 
 class SkillBundleSyncer:
-    """Materialize immutable PromptGeneration skill trees onto local/NAS storage."""
+    """Materialize immutable PromptGeneration skill trees onto namespace-partitioned local/NAS storage."""
 
     def __init__(self, bundle_root: Path) -> None:
-        self.generations_root = bundle_root / "generations"
+        # Namespace-partitioned root: builtin/ today; market/ and tenant/ reserved for future marketplace expansion
+        self.generations_root = bundle_root / "builtin"
         self._verified_dirs: set[str] = set()
 
     def ensure_materialized(self, tx: Session, generation: int) -> Path:
@@ -76,7 +77,8 @@ class SkillBundleSyncer:
             return target
 
         self.generations_root.mkdir(parents=True, exist_ok=True)
-        skill_paths = tuple(sorted(p for p in info.manifest if p.startswith(SKILL_PREFIX)))
+        published = PromptReader.published_paths(tx, generation)
+        skill_paths = tuple(sorted(p for p in published if p.startswith(SKILL_PREFIX)))
         loaded = PromptReader.load_exact(tx, generation, skill_paths) if skill_paths else ()
 
         staging = self.generations_root / f".staging_{dir_name}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
@@ -140,9 +142,9 @@ class SkillBundleSyncer:
 ```
 
 ```python
-# 拟修改：deploy/sandbox/ganesha.py 关键增量（只读导出 /skills，与可写 /slots 物理隔离）
+# 拟修改：deploy/sandbox/ganesha.py 关键增量（只读导出 /skills，下设 builtin/ 命名空间分区，与可写 /slots 物理隔离）
 skills_export = Path("/exports/skills")
-skills_export.mkdir(parents=True, exist_ok=True)
+(skills_export / "builtin").mkdir(parents=True, exist_ok=True)
 os.chown(skills_export, 1000, 1000)
 config += f'''EXPORT {{ Export_Id = 900; Path = "{skills_export}"; Pseudo = "/skills";
  Access_Type = RO; Squash = All_Squash; Anonymous_uid = 1000; Anonymous_gid = 1000;
@@ -154,25 +156,60 @@ config += f'''EXPORT {{ Export_Id = 900; Path = "{skills_export}"; Pseudo = "/sk
 ## 2. 多维可见性裁剪与三级渐进式加载核心逻辑
 
 **对应文件**：
-- 拟新增：`apps/agent/src/compass_agent/skills/runtime.py`、`tools/builtin/load_skill/__init__.py`、`tools/builtin/read_skill_reference/__init__.py`
+- 拟新增：`apps/agent/src/compass_agent/skills/naming.py`、`skills/runtime.py`、`tools/builtin/load_skill/__init__.py`
 - 拟修改：`apps/agent/src/compass_agent/context_runtime/tool_assembly.py`、`pipeline.py`
 
 **重点审查问题**：
-1. 租户 `scope_profile` 与用户硬权限是否在 `/` 手动指定、场景路由和模型自发 `load_skill` 三条入口前均得到无差别强制执行？
-2. 同一个工作循环中调用 `load_skill` 后，历史首条 `system` 消息字节是否保持恒定以保护 Prefix Cache？同 Run 重复读取同一 L3 文件是否被有效去重？
+1. 面向未来市场扩展的 `<namespace>:<slug>` 命名归一化是否确保内建短名直通且绝不被外部重名劫持？
+2. 租户 `scope_profile` 与用户硬权限是否在 `/` 手动指定、场景路由和模型自发 `load_skill(skill_id, path?)` 三条入口前均得到无差别强制执行？
+3. 同一个工作循环中调用 `load_skill(skill_id, path?)` 后，历史首条 `system` 消息字节是否保持恒定以保护 Prefix Cache？同 Run 重复读取同一 L3 文件是否被有效去重？
 
 ```python
-# 拟新增：apps/agent/src/compass_agent/skills/runtime.py（设计示意）
+# 拟新增：apps/agent/src/compass_agent/skills/runtime.py（含命名归一化与单工具 L2/L3 加载，设计示意）
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from uuid import UUID
 
 from compass_agent.context_runtime.source_access import read_private, save_private
 from compass_agent.skills.package import SkillManifest, load_generation_manifests
-from compass_agent.tools.errors import ActionableToolRejected
+from compass_agent.tools.errors import ActionableToolError, ActionableToolRejected
 
 MAX_ACTIVE_SKILLS_PER_RUN = 2
+SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,39}$")
+SUBPATH_RE = re.compile(r"^(references|templates|scripts)/[a-z0-9_]+(\.[a-z0-9]+)?$")
+RESERVED_SLUG_PREFIXES = (
+    "builtin_", "compass_", "system_", "market_", "plugin_", "tenant_", "user_", "mcp_", "workflow_"
+)
+FUTURE_NAMESPACES = frozenset({"market", "tenant", "user"})
+
+
+def normalize_skill_id(raw_id: str) -> str:
+    """Normalize bare builtin slug or qualified '<namespace>:<slug>' into canonical ID."""
+    token = raw_id.strip()
+    namespace, slug = ("builtin", token) if ":" not in token else token.split(":", 1)
+    if namespace in FUTURE_NAMESPACES:
+        raise ActionableToolRejected(
+            ActionableToolError(
+                "skill_namespace_unsupported",
+                "permission_denied",
+                f"命名空间 '{namespace}:' 为后续插件市场预留能力。",
+                field="skill_id",
+                next_action="请仅使用当前工作区已启用的 'builtin:' 内置技能。",
+            )
+        )
+    if namespace != "builtin" or not SLUG_RE.fullmatch(slug) or slug.startswith(RESERVED_SLUG_PREFIXES):
+        raise ActionableToolRejected(
+            ActionableToolError(
+                "invalid_skill_identifier",
+                "fix_arguments",
+                "技能标识格式不合法。",
+                field="skill_id",
+                next_action="请从系统提示词 available_skills 中复制合法内置技能标识。",
+            )
+        )
+    return f"builtin:{slug}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,15 +224,12 @@ class SkillEligibilityResult:
 def resolve_eligible_skills(
     manifests: dict[str, SkillManifest],
     *,
-    tenant_id: UUID,
-    workspace_id: UUID,
     scope_profile: str,
     task: str,
     scene_id: str,
     caller_role: str,
     capability_grants: frozenset[str],
     requested_skill_ids: tuple[str, ...],
-    tenant_rules: dict[str, list[str]],
 ) -> SkillEligibilityResult:
     if caller_role == "subagent":
         return SkillEligibilityResult(
@@ -204,27 +238,27 @@ def resolve_eligible_skills(
 
     eligible: dict[str, SkillManifest] = {}
     excluded: list[tuple[str, str]] = []
-    tenant_allow = tenant_rules.get(str(tenant_id))
 
-    for skill_id, spec in sorted(manifests.items()):
-        if tenant_allow is not None and skill_id not in tenant_allow:
-            excluded.append((skill_id, "tenant_policy"))
-            continue
+    for canonical_id, spec in sorted(manifests.items()):
         if scope_profile not in spec.allowed_scopes:
-            excluded.append((skill_id, "scope_profile"))
+            excluded.append((canonical_id, "scope_profile"))
             continue
         if not set(spec.required_capabilities).issubset(capability_grants):
-            excluded.append((skill_id, "permission"))
+            excluded.append((canonical_id, "permission"))
             continue
-        eligible[skill_id] = spec
+        eligible[canonical_id] = spec
 
-    slash_preloaded = tuple(
-        sid for sid in dict.fromkeys(requested_skill_ids) if sid in eligible
-    )[:MAX_ACTIVE_SKILLS_PER_RUN]
+    normalized_requests: list[str] = []
+    for raw in requested_skill_ids:
+        cid = raw if ":" in raw else f"builtin:{raw}"
+        if cid in eligible and cid not in normalized_requests:
+            normalized_requests.append(cid)
+    slash_preloaded = tuple(normalized_requests[:MAX_ACTIVE_SKILLS_PER_RUN])
+
     scene_hinted = tuple(
-        sid
-        for sid, spec in eligible.items()
-        if sid not in slash_preloaded
+        cid
+        for cid, spec in eligible.items()
+        if cid not in slash_preloaded
         and task in spec.applicable_tasks
         and scene_id in spec.auto_hint_scenes
     )
@@ -233,12 +267,12 @@ def resolve_eligible_skills(
         return SkillEligibilityResult(eligible, tuple(excluded), (), (), "")
 
     lines = ["## 可用内置场景技能（<available_skills>）"]
-    for sid, spec in eligible.items():
+    for cid, spec in eligible.items():
         lines.append(
-            f"- `{sid}`（{spec.title}）：{spec.summary} 触发边界：{spec.when_to_use}"
+            f"- `{spec.slug}`（全限定 `{cid}` · {spec.title}）：{spec.summary} 触发边界：{spec.when_to_use}"
         )
     if scene_hinted:
-        joined = ", ".join(f'`{sid}`' for sid in scene_hinted)
+        joined = ", ".join(f'`{eligible[cid].slug}`' for cid in scene_hinted)
         lines.append(
             f"\n> 场景路由提示：当前任务高度匹配 {joined}，若需开展多维原因排查请首轮调用 `load_skill`。"
         )
@@ -251,110 +285,110 @@ def resolve_eligible_skills(
     )
 
 
-def execute_load_skill_sync(journal, tx, run, path: str, skill_id: str) -> dict[str, object]:
-    entry_state = read_private(journal.store, tx, run.id, f"skills/v1/work-entry/{path}") or {}
+def execute_load_skill_sync(
+    journal, tx, run, exec_path: str, skill_id: str, sub_path: str | None = None
+) -> dict[str, object]:
+    canonical_id = normalize_skill_id(skill_id)
+    entry_state = read_private(journal.store, tx, run.id, f"skills/v1/work-entry/{exec_path}") or {}
     eligible_ids: list[str] = entry_state.get("eligible_ids", [])
     generation: int = entry_state["generation"]
     manifests = load_generation_manifests(tx, generation)
 
-    if skill_id not in eligible_ids or skill_id not in manifests:
+    if canonical_id not in eligible_ids or canonical_id not in manifests:
         raise ActionableToolRejected(
-            code="skill_not_available",
-            category="invalid_parameters",
-            field="skill_id",
-            candidates=eligible_ids[:8],
-            next_action="请从系统提示词 available_skills 中选择当前工作区获准的 skill_id，或直接用现有查询工具作答。",
+            ActionableToolError(
+                "skill_not_available",
+                "fix_arguments",
+                "目标技能不在当前工作区可见池内。",
+                field="skill_id",
+                candidates=tuple(manifests[i].slug for i in eligible_ids if i in manifests)[:8],
+                next_action="请从系统提示词 available_skills 中选择获准的内置技能标识，或直接用现有查询工具作答。",
+            )
         )
 
-    state_key = f"skills/v1/activated/{path}"
+    state_key = f"skills/v1/activated/{exec_path}"
     active_state = read_private(journal.store, tx, run.id, state_key) or {
         "activated": [],
         "read_refs": {},
         "completion_retried": False,
     }
     activated: list[str] = list(active_state["activated"])
-    spec = manifests[skill_id]
+    spec = manifests[canonical_id]
 
-    if skill_id in activated:
+    if canonical_id not in activated and len(activated) >= MAX_ACTIVE_SKILLS_PER_RUN:
+        raise ActionableToolRejected(
+            ActionableToolError(
+                "skill_activation_limit",
+                "permission_denied",
+                f"单次运行最多同时激活 {MAX_ACTIVE_SKILLS_PER_RUN} 个内置技能。",
+                field="skill_id",
+                candidates=tuple(activated),
+                next_action="请继续完成已激活技能的分析流程。",
+            )
+        )
+
+    # Mode 1: Omit `path` -> L2 SKILL.md activation + directory listing
+    if not sub_path or not sub_path.strip():
+        if canonical_id in activated:
+            return {
+                "status": "already_active",
+                "skillId": canonical_id,
+                "slug": spec.slug,
+                "generation": generation,
+                "availableFiles": list(spec.reference_files),
+                "nextAction": "该技能已在当前轮次激活，请直接按已加载规程推进，需要子手册时传入 path 参数。",
+            }
+        activated.append(canonical_id)
+        active_state["activated"] = activated
+        save_private(journal.store, tx, run, state_key, active_state, [])
         return {
-            "status": "already_active",
-            "skillId": skill_id,
+            "status": "activated",
+            "skillId": canonical_id,
+            "slug": spec.slug,
+            "title": spec.title,
             "generation": generation,
-            "availableReferences": list(spec.reference_files),
-            "nextAction": "该技能已在当前轮次激活，请直接按前文已加载的五步规程推进，无需重复调用 load_skill。",
+            "body": spec.body_markdown,
+            "availableFiles": list(spec.reference_files),
+            "sandboxMountPath": f"/mnt/skills/builtin/{spec.generation_dir}/{spec.slug}",
+            "recommendedTools": list(spec.recommended_tools),
+            "nextAction": "请先执行第 1 步锁定指标口径，随后调用 load_skill(skill_id, path='references/...') 读取唯一匹配的参考手册。",
         }
-    if len(activated) >= MAX_ACTIVE_SKILLS_PER_RUN:
+
+    # Mode 2: Provide `path` -> L3 sub-resource read with strict whitelist & run-level dedup
+    normalized = sub_path.strip().lstrip("/")
+    if not SUBPATH_RE.fullmatch(normalized) or normalized not in spec.files_by_relpath:
         raise ActionableToolRejected(
-            code="skill_activation_limit",
-            category="policy_denied",
-            field="skill_id",
-            candidates=activated,
-            next_action=f"单次运行最多同时激活 {MAX_ACTIVE_SKILLS_PER_RUN} 个内置技能，请继续完成已激活技能流程。",
+            ActionableToolError(
+                "invalid_skill_path",
+                "fix_arguments",
+                "子资源路径不在该技能包白名单内。",
+                field="path",
+                candidates=tuple(spec.files_by_relpath.keys())[:8],
+                next_action="请从 candidates 中选择合法的 references/*.md 或 templates/*.md。",
+            )
         )
 
-    activated.append(skill_id)
-    active_state["activated"] = activated
-    save_private(journal.store, tx, run, state_key, active_state, [])
-    return {
-        "status": "activated",
-        "skillId": skill_id,
-        "title": spec.title,
-        "generation": generation,
-        "body": spec.body_markdown,
-        "availableReferences": list(spec.reference_files),
-        "recommendedTools": list(spec.recommended_tools),
-        "nextAction": "请先执行第 1 步锁定指标口径，随后按指标分支调用 read_skill_reference 读取唯一匹配的参考手册。",
-    }
-
-
-def execute_read_skill_reference_sync(
-    journal, tx, run, path: str, skill_id: str, ref_path: str
-) -> dict[str, object]:
-    entry_state = read_private(journal.store, tx, run.id, f"skills/v1/work-entry/{path}") or {}
-    state_key = f"skills/v1/activated/{path}"
-    active_state = read_private(journal.store, tx, run.id, state_key) or {
-        "activated": [],
-        "read_refs": {},
-        "completion_retried": False,
-    }
-    if skill_id not in active_state.get("activated", []):
-        raise ActionableToolRejected(
-            code="skill_not_activated",
-            category="precondition_failed",
-            field="skill_id",
-            candidates=active_state.get("activated", [])[:8],
-            next_action=f"读取子参考文件前请先调用 load_skill(skill_id='{skill_id}') 激活主干规程。",
-        )
-
-    generation: int = entry_state["generation"]
-    spec = load_generation_manifests(tx, generation)[skill_id]
-    normalized = ref_path.strip().lstrip("/")
-    if normalized not in spec.files_by_relpath:
-        raise ActionableToolRejected(
-            code="invalid_skill_reference",
-            category="invalid_parameters",
-            field="path",
-            candidates=list(spec.files_by_relpath.keys())[:8],
-            next_action="路径不在该技能白名单清单内。请从 candidates 中选择匹配的 references/*.md 或 templates/*.md。",
-        )
+    if canonical_id not in activated:
+        activated.append(canonical_id)
+        active_state["activated"] = activated
 
     read_map: dict[str, list[str]] = dict(active_state.get("read_refs", {}))
-    already = list(read_map.get(skill_id, []))
+    already = list(read_map.get(canonical_id, []))
     if normalized in already:
         return {
             "status": "already_loaded_in_run",
-            "skillId": skill_id,
+            "skillId": canonical_id,
             "path": normalized,
             "nextAction": "该参考手册已在本轮前序步骤完整加载，请直接依据已有算式与排查树继续执行，避免重复消耗上下文。",
         }
 
     already.append(normalized)
-    read_map[skill_id] = already
+    read_map[canonical_id] = already
     active_state["read_refs"] = read_map
     save_private(journal.store, tx, run, state_key, active_state, [])
     return {
         "status": "loaded",
-        "skillId": skill_id,
+        "skillId": canonical_id,
         "path": normalized,
         "content": spec.files_by_relpath[normalized],
     }
@@ -372,7 +406,7 @@ def execute_read_skill_reference_sync(
 # 拟新增：apps/agent/src/compass_agent/skills/completion.py（设计示意）
 from __future__ import annotations
 
-from compass_agent.tools.errors import ActionableToolRejected
+from compass_agent.tools.errors import ActionableToolError, ActionableToolRejected
 
 CHECK_LABELS = {
     "metric_baseline_locked": "尚未调用 resolve_semantics / query_metric 或 database_query 锁定异动指标口径与基线数值",
@@ -428,11 +462,13 @@ def verify_skill_completion(
     if missing:
         descriptions = [CHECK_LABELS.get(code, code) for code in missing]
         raise ActionableToolRejected(
-            code="skill_completion_incomplete",
-            category="precondition_failed",
-            field="mode",
-            candidates=missing,
-            next_action="提交最终归因报告前请先补齐以下必检步骤（仅提示一次）：" + "；".join(descriptions),
+            ActionableToolError(
+                "skill_completion_incomplete",
+                "switch_tool",
+                "提交最终归因报告前缺少必检分析步骤。",
+                candidates=tuple(missing),
+                next_action="请先补齐以下必检步骤（仅提示一次）：" + "；".join(descriptions),
+            )
         )
     return []
 ```
@@ -441,19 +477,20 @@ def verify_skill_completion(
 
 ## 4. Sandbox 多产物采集与血缘权限复核
 
-**对应文件**：`deploy/sandbox/collector.py`、`apps/agent/src/compass_agent/tools/artifacts.py`
+**对应文件**：`deploy/sandbox/collector.py`、`apps/agent/src/compass_agent/tools/artifacts.py`、`runtime/store.py`
 
-**重点审查问题**：收集多模态产物（`.md`、`.csv`、`.png`、`.json`）时是否严格限制单文件字节数、阻断软硬链接越界，并在读取时强制校验 `sourceDeps`？
+**重点审查问题**：收集多模态产物（`.md`、`.csv`、`.png`、`.json`）时是否严格限制单文件与单步总字节数（对齐 `shared.py` `2 MiB` 采集信封上限）、阻断软硬链接越界，并复用 `store.artifact` 内置 `require_run_sources`？
 
 ```python
-# 拟修改：deploy/sandbox/collector.py 关键扩展片段（设计示意）
+# 拟修改：deploy/sandbox/collector.py 关键扩展片段（落实评审 F-02，设计示意）
 ALLOWED_ARTIFACTS = {
     ".png": ("image/png", 512 * 1024),
-    ".csv": ("text/csv", 512 * 1024),
-    ".md": ("text/markdown", 512 * 1024),
-    ".json": ("application/json", 512 * 1024),
+    ".csv": ("text/csv", 256 * 1024),
+    ".md": ("text/markdown", 256 * 1024),
+    ".json": ("application/json", 256 * 1024),
 }
 MAX_SANDBOX_ARTIFACTS = 4
+MAX_STEP_RAW_BYTES = 1200 * 1024
 
 
 def collect_named_artifacts(exec_dir_fd: int) -> list[dict[str, object]]:
@@ -462,6 +499,7 @@ def collect_named_artifacts(exec_dir_fd: int) -> list[dict[str, object]]:
     except FileNotFoundError:
         return []
     collected: list[dict[str, object]] = []
+    total_raw = 0
     try:
         names = sorted(os.listdir(art_fd))
         if len(names) > MAX_SANDBOX_ARTIFACTS:
@@ -479,8 +517,9 @@ def collect_named_artifacts(exec_dir_fd: int) -> list[dict[str, object]]:
                 if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size == 0 or st.st_size > byte_limit:
                     raise ValueError("invalid artifact stat")
                 raw = os.read(fd, byte_limit + 1)
-                if len(raw) > byte_limit:
+                if len(raw) > byte_limit or total_raw + len(raw) > MAX_STEP_RAW_BYTES:
                     raise ValueError("artifact size exceeded")
+                total_raw += len(raw)
             finally:
                 os.close(fd)
             if ext in {".csv", ".md"}:

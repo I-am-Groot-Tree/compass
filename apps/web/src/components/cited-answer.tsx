@@ -115,19 +115,21 @@ export function CitedAnswer({
     markdown += chars.slice(cursor, anchor.start).join("") + `[${anchor.ordinal}](${key})`;
     citationLinks.set(
       key,
-      <button
-        type="button"
-        className="analysis-citation"
-        aria-label={"查看引用 " + anchor.ordinal}
-        onClick={(event) => {
-          opener.current = event.currentTarget;
-          setError(false);
-          setDetail(undefined);
-          setSelected(anchor);
-        }}
-      >
-        [{anchor.ordinal}]
-      </button>,
+      <sup className="analysis-citation-sup">
+        <button
+          type="button"
+          className="analysis-citation"
+          aria-label={"查看引用 " + anchor.ordinal}
+          onClick={(event) => {
+            opener.current = event.currentTarget;
+            setError(false);
+            setDetail(undefined);
+            setSelected(anchor);
+          }}
+        >
+          [{anchor.ordinal}]
+        </button>
+      </sup>,
     );
     cursor = anchor.end;
   }

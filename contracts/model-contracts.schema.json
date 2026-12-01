@@ -667,6 +667,69 @@
       "title": "AvailableModels",
       "type": "object"
     },
+    "AvailableSkillItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "recommendedTools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Recommendedtools",
+          "type": "array"
+        },
+        "slashCommand": {
+          "title": "Slashcommand",
+          "type": "string"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "slashCommand",
+        "summary"
+      ],
+      "title": "AvailableSkillItem",
+      "type": "object"
+    },
+    "AvailableSkillList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/AvailableSkillItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "scopeProfile": {
+          "title": "Scopeprofile",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scopeProfile",
+        "items"
+      ],
+      "title": "AvailableSkillList",
+      "type": "object"
+    },
     "BudgetProposal": {
       "additionalProperties": false,
       "properties": {
@@ -2211,6 +2274,16 @@
           "default": null,
           "title": "Semantic Version"
         },
+        "skillAssembly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SkillAssemblyTraceView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "snapshot_ref": {
           "anyOf": [
             {
@@ -3711,6 +3784,98 @@
         "items"
       ],
       "title": "ContextSecurityEvents",
+      "type": "object"
+    },
+    "ContextSkillsOverview": {
+      "additionalProperties": false,
+      "properties": {
+        "activated_runs": {
+          "minimum": 0,
+          "title": "Activated Runs",
+          "type": "integer"
+        },
+        "administrator": {
+          "title": "Administrator",
+          "type": "boolean"
+        },
+        "avg_skill_token_share": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Avg Skill Token Share",
+          "type": "number"
+        },
+        "first_pass_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Pass Rate"
+        },
+        "flagged_runs": {
+          "items": {
+            "$ref": "#/$defs/ContextRunView"
+          },
+          "title": "Flagged Runs",
+          "type": "array"
+        },
+        "funnel": {
+          "items": {
+            "$ref": "#/$defs/ContextCount"
+          },
+          "title": "Funnel",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/$defs/SkillMetricRow"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "total_artifacts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Artifacts",
+          "type": "integer"
+        },
+        "total_runs": {
+          "minimum": 0,
+          "title": "Total Runs",
+          "type": "integer"
+        },
+        "trigger_breakdown": {
+          "items": {
+            "$ref": "#/$defs/ContextCount"
+          },
+          "title": "Trigger Breakdown",
+          "type": "array"
+        },
+        "window": {
+          "enum": [
+            "24h",
+            "7d",
+            "30d"
+          ],
+          "title": "Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "administrator",
+        "window",
+        "total_runs",
+        "activated_runs",
+        "trigger_breakdown",
+        "funnel",
+        "skills"
+      ],
+      "title": "ContextSkillsOverview",
       "type": "object"
     },
     "ContextSnapshotView": {
@@ -10438,6 +10603,19 @@
     "PublicArtifact": {
       "additionalProperties": false,
       "properties": {
+        "artifactRole": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifactrole"
+        },
         "byteSize": {
           "maximum": 2097152,
           "minimum": 1,
@@ -10470,10 +10648,49 @@
           "title": "Sha256",
           "type": "string"
         },
+        "skillId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skillid"
+        },
+        "skillTitle": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skilltitle"
+        },
         "stepId": {
           "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
           "title": "Stepid",
           "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
         },
         "toolCallId": {
           "maxLength": 200,
@@ -11087,8 +11304,21 @@
     "RunArtifact": {
       "additionalProperties": false,
       "properties": {
+        "artifactRole": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Artifactrole"
+        },
         "byteSize": {
-          "maximum": 524288,
+          "maximum": 2097152,
           "minimum": 1,
           "title": "Bytesize",
           "type": "integer"
@@ -11099,19 +11329,76 @@
           "type": "string"
         },
         "mediaType": {
-          "const": "image/png",
+          "enum": [
+            "image/png",
+            "text/csv",
+            "application/json",
+            "text/markdown"
+          ],
           "title": "Mediatype",
           "type": "string"
         },
         "name": {
-          "const": "chart.png",
+          "maxLength": 128,
+          "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "skillId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skillid"
+        },
+        "skillTitle": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Skilltitle"
         },
         "stepId": {
           "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$",
           "title": "Stepid",
           "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
         },
         "toolCallId": {
           "maxLength": 200,
@@ -14432,6 +14719,198 @@
       "title": "ShowcaseStart",
       "type": "object"
     },
+    "SkillAssemblyTraceView": {
+      "additionalProperties": false,
+      "properties": {
+        "activated": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Activated",
+          "type": "array"
+        },
+        "completion_retried": {
+          "default": false,
+          "title": "Completion Retried",
+          "type": "boolean"
+        },
+        "eligible": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Eligible",
+          "type": "array"
+        },
+        "excluded": {
+          "items": {
+            "$ref": "#/$defs/SkillExcludedItemView"
+          },
+          "title": "Excluded",
+          "type": "array"
+        },
+        "generation": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "l1_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L1 Tokens",
+          "type": "integer"
+        },
+        "l2_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L2 Tokens",
+          "type": "integer"
+        },
+        "l3_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "L3 Tokens",
+          "type": "integer"
+        },
+        "read_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Read Refs",
+          "type": "array"
+        },
+        "sync_source": {
+          "default": "prompt_db_reader",
+          "title": "Sync Source",
+          "type": "string"
+        },
+        "total_skill_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Skill Tokens",
+          "type": "integer"
+        },
+        "trigger_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "slash_manual",
+            "scene_hinted",
+            "model_auto"
+          ],
+          "title": "Trigger Mode",
+          "type": "string"
+        },
+        "unlocked_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unlocked Tools",
+          "type": "array"
+        }
+      },
+      "title": "SkillAssemblyTraceView",
+      "type": "object"
+    },
+    "SkillExcludedItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "skill_id": {
+          "title": "Skill Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill_id",
+        "reason"
+      ],
+      "title": "SkillExcludedItemView",
+      "type": "object"
+    },
+    "SkillMetricRow": {
+      "additionalProperties": false,
+      "properties": {
+        "activated_runs": {
+          "minimum": 0,
+          "title": "Activated Runs",
+          "type": "integer"
+        },
+        "artifacts_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Artifacts Count",
+          "type": "integer"
+        },
+        "avg_duration_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Duration Ms"
+        },
+        "avg_l1_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L1 Tokens",
+          "type": "number"
+        },
+        "avg_l2_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L2 Tokens",
+          "type": "number"
+        },
+        "avg_l3_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg L3 Tokens",
+          "type": "number"
+        },
+        "avg_skill_tokens": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Avg Skill Tokens",
+          "type": "number"
+        },
+        "completion_retry_rate": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Completion Retry Rate",
+          "type": "number"
+        },
+        "l3_read_runs": {
+          "minimum": 0,
+          "title": "L3 Read Runs",
+          "type": "integer"
+        },
+        "skill_id": {
+          "title": "Skill Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill_id",
+        "title",
+        "activated_runs",
+        "l3_read_runs"
+      ],
+      "title": "SkillMetricRow",
+      "type": "object"
+    },
     "StartEvent": {
       "additionalProperties": false,
       "properties": {
@@ -15082,7 +15561,8 @@
             "always_on",
             "scene_routed",
             "user_selected",
-            "tool_search_activated"
+            "tool_search_activated",
+            "skill_activated"
           ],
           "title": "Channel",
           "type": "string"
@@ -15450,7 +15930,8 @@
             "stage",
             "role",
             "budget",
-            "no_deferred_tools"
+            "no_deferred_tools",
+            "no_eligible_skills"
           ],
           "title": "Reason",
           "type": "string"
@@ -15690,6 +16171,18 @@
           },
           "maxItems": 4,
           "title": "Packs",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "skillIds": {
+          "items": {
+            "maxLength": 48,
+            "minLength": 3,
+            "pattern": "^(?:builtin:)?[a-z][a-z0-9_]{2,39}$",
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Skillids",
           "type": "array",
           "uniqueItems": true
         },

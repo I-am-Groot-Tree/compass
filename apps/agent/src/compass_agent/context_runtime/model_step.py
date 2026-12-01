@@ -309,6 +309,10 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                 requires_plan=route.requires_plan,
                 required_tools=getattr(route, "required_tools", ()),
                 is_semantic_maintainer=bool(inputs and inputs[0].get("semantic_maintainer")),
+                scope_profile=binding["scopeProfile"],
+                task=route.deliverable,
+                scene_id=route.scene_id,
+                grants=inputs[0] if inputs else None,
             )
         )
     frame = {}
@@ -396,14 +400,19 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                     update={"thinking": False, "reasoning_effort": None}
                 )
         assembly = None
+        skill_assembly = None
         deferred_hint = None
+        skill_hint = None
         if binding.get("answerProtocol") == 3:
             from compass_agent.context_runtime.tool_assembly import assemble
+            from compass_agent.skills.runtime import build_skill_assembly_trace
 
             model_draft, assembly = assemble(
                 journal, tx, ctx, model_draft, permitted, requires_plan=route.requires_plan
             )
             deferred_hint = (getattr(journal, "deferred_catalog_hints", None) or {}).get(path)
+            skill_hint = (getattr(journal, "skill_catalog_hints", None) or {}).get(path)
+            skill_assembly = build_skill_assembly_trace(journal, tx, path)
         value = prepare_input(
             tx,
             ctx,
@@ -436,11 +445,13 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
             if answer_turn.get("purpose") == "answer_stream"
             else None,
             tool_assembly=assembly,
+            skill_assembly=skill_assembly,
             question=journal.context_questions.get(path),
             support_paths=support,
             fit_budget=optimizer is None,
             goal_anchor=goal_anchor,
             deferred_catalog_hint=deferred_hint,
+            skill_catalog_hint=skill_hint,
             security_mode=journal.store.source_settings.compass_context_security_mode,
             reviewing=getattr(journal, "answer_turn", {}).get(path, {}).get("purpose") == "verify",
         )

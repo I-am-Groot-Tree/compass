@@ -4,7 +4,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from statistics import mean
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -413,6 +413,9 @@ class Analytics:
                     toolAssembly=summary.decisions_json.get("toolAssembly")
                     if isinstance(summary.decisions_json, dict)
                     else None,
+                    skillAssembly=summary.decisions_json.get("skillAssembly")
+                    if isinstance(summary.decisions_json, dict)
+                    else None,
                 )
             )
         return sorted(nodes, key=lambda n: (aware(n.started_at), n.ordinal, n.id))
@@ -560,6 +563,16 @@ class Analytics:
             selected_tokens = sum(s.tokens_selected for s in records)
             cached = [s for s in records if s.cache_hit_tokens is not None]
             cached_base = sum(s.tokens_after_compaction for s in cached)
+            cached_hits = sum(s.cache_hit_tokens or 0 for s in cached)
+            if not cached_base:
+                call_list = [c for group in calls.values() for c in group]
+                call_cached = [
+                    c
+                    for c in call_list
+                    if isinstance(c.usage, dict) and c.usage.get("cached_tokens") is not None
+                ]
+                cached_hits = sum(int(c.usage.get("cached_tokens") or 0) for c in call_cached)
+                cached_base = sum(int(c.usage.get("input_tokens") or 0) for c in call_cached)
             langfuse_status, langfuse_url = self.langfuse()
             settings = getattr(self.store, "source_settings", None)
             sources = {}
@@ -661,7 +674,7 @@ class Analytics:
                 )
                 if selected_tokens
                 else None,
-                cache_hit_rate=min(1.0, sum(s.cache_hit_tokens or 0 for s in cached) / cached_base)
+                cache_hit_rate=min(1.0, cached_hits / cached_base)
                 if cached_base
                 else None,
                 anomaly_count=len(flagged) if views else None,
@@ -796,6 +809,188 @@ class Analytics:
                 ],
                 runs=bad[:100],
                 reasons=reasons[:100],
+            )
+
+    def skills_overview(
+        self,
+        filters: dto.ContextOpsFilter,
+        skill_id: str | None = None,
+        only_flagged: bool = False,
+    ) -> dto.ContextSkillsOverview:
+        with Session(self.store.engine) as tx:
+            rows = list(tx.execute(self.query(filters).limit(500)))
+            data = self.dataset(tx, rows)
+            summaries, _steps, _calls, _ = data
+
+            from compass_agent.promptops.catalog import bundled
+            from compass_agent.skills.package import build_skill_manifests
+
+            bundled_skills = {k: v for k, v in bundled().items() if k.startswith("skills/")}
+            known_manifests, _ = build_skill_manifests(bundled_skills)
+            skill_titles = {cid: spec.title for cid, spec in known_manifests.items()}
+
+            trigger_counts: Counter[str] = Counter()
+            l1_runs = l2_runs = l3_runs = first_pass_runs = 0
+            total_artifacts = 0
+            token_shares: list[float] = []
+            per_skill: dict[str, dict[str, Any]] = {}
+            flagged: list[dto.ContextRunView] = []
+
+            target_cid = None
+            if skill_id:
+                token = skill_id.strip()
+                target_cid = token if ":" in token else f"builtin:{token}"
+
+            for row in rows:
+                run, _session = row
+                run_sums = summaries.get(run.id, [])
+                if not run_sums:
+                    continue
+                traces: list[dict[str, Any]] = [
+                    sa
+                    for s in run_sums
+                    if isinstance(s.decisions_json, dict)
+                    for sa in [s.decisions_json.get("skillAssembly")]
+                    if isinstance(sa, dict)
+                ]
+                active_set = {
+                    str(sid)
+                    for s in run_sums
+                    for sid in (getattr(s, "active_skill_ids", None) or [])
+                    if sid
+                }
+                for tr in traces:
+                    active_set.update(str(sid) for sid in (tr.get("activated") or []) if sid)
+                if target_cid and target_cid not in active_set:
+                    continue
+
+                has_l1 = any(bool(tr.get("eligible")) for tr in traces) or bool(active_set)
+                modes = [
+                    getattr(s, "skill_trigger_mode", "none")
+                    for s in run_sums
+                    if getattr(s, "skill_trigger_mode", "none") != "none"
+                ]
+                for tr in traces:
+                    if tr.get("trigger_mode") and tr["trigger_mode"] != "none":
+                        modes.append(str(tr["trigger_mode"]))
+                has_l3 = any(bool(tr.get("read_refs")) for tr in traces)
+                retried = any(bool(tr.get("completion_retried")) for tr in traces)
+
+                run_artifacts = [
+                    obj.get("value") or {}
+                    for obj in (run.public_view or {}).get("objects", {}).values()
+                    if obj.get("kind") == "artifact"
+                ]
+                skill_art_count = sum(
+                    1
+                    for a in run_artifacts
+                    if a.get("skillId") in active_set or (active_set and a.get("name"))
+                )
+
+                if has_l1:
+                    l1_runs += 1
+                if active_set:
+                    l2_runs += 1
+                    chosen_mode = "model_auto"
+                    for candidate in ("slash_manual", "scene_hinted", "model_auto"):
+                        if candidate in modes:
+                            chosen_mode = candidate
+                            break
+                    trigger_counts[chosen_mode] += 1
+                    if has_l3:
+                        l3_runs += 1
+                    if run.status == "completed" and not retried:
+                        first_pass_runs += 1
+                    total_artifacts += skill_art_count
+
+                    max_skill_tok = max(
+                        [
+                            *(getattr(s, "skill_tokens", 0) for s in run_sums),
+                            *(int(tr.get("total_skill_tokens") or 0) for tr in traces),
+                        ],
+                        default=0,
+                    )
+                    max_total_tok = max(
+                        (max(1, s.tokens_after_compaction // 3) for s in run_sums),
+                        default=1,
+                    )
+                    token_shares.append(min(1.0, max_skill_tok / max(1, max_total_tok)))
+
+                    if retried or run.status in {"failed", "canceled"}:
+                        flagged.append(self.view(row, data))
+                    elif only_flagged:
+                        continue
+
+                    max_l1 = max((int(tr.get("l1_tokens") or 0) for tr in traces), default=0)
+                    max_l2 = max((int(tr.get("l2_tokens") or 0) for tr in traces), default=0)
+                    max_l3 = max((int(tr.get("l3_tokens") or 0) for tr in traces), default=0)
+                    for sid in active_set:
+                        bucket = per_skill.setdefault(
+                            sid,
+                            {
+                                "runs": 0,
+                                "l3_runs": 0,
+                                "durations": [],
+                                "skill_tokens": [],
+                                "l1": [],
+                                "l2": [],
+                                "l3": [],
+                                "retried": 0,
+                                "artifacts": 0,
+                            },
+                        )
+                        bucket["runs"] += 1
+                        if has_l3:
+                            bucket["l3_runs"] += 1
+                        if (ms := milliseconds(run.created_at, run.finished_at)) is not None:
+                            bucket["durations"].append(ms)
+                        bucket["skill_tokens"].append(max_skill_tok)
+                        bucket["l1"].append(max_l1)
+                        bucket["l2"].append(max_l2)
+                        bucket["l3"].append(max_l3)
+                        if retried:
+                            bucket["retried"] += 1
+                        bucket["artifacts"] += sum(
+                            1
+                            for a in run_artifacts
+                            if a.get("skillId") == sid
+                            or (not a.get("skillId") and len(active_set) == 1)
+                        )
+
+            return dto.ContextSkillsOverview(
+                administrator=self.administrator,
+                window=filters.window,
+                total_runs=len(rows),
+                activated_runs=l2_runs,
+                avg_skill_token_share=round(mean(token_shares), 4) if token_shares else 0.0,
+                first_pass_rate=round(first_pass_runs / l2_runs, 4) if l2_runs > 0 else None,
+                total_artifacts=total_artifacts,
+                trigger_breakdown=counts(trigger_counts),
+                funnel=[
+                    dto.ContextCount(name="l1_exposed", count=l1_runs),
+                    dto.ContextCount(name="l2_activated", count=l2_runs),
+                    dto.ContextCount(name="l3_reference_read", count=l3_runs),
+                    dto.ContextCount(name="first_pass_completed", count=first_pass_runs),
+                ],
+                skills=[
+                    dto.SkillMetricRow(
+                        skill_id=sid,
+                        title=skill_titles.get(sid, sid.split(":", 1)[-1]),
+                        activated_runs=b["runs"],
+                        l3_read_runs=b["l3_runs"],
+                        avg_duration_ms=round(mean(b["durations"]), 1) if b["durations"] else None,
+                        avg_skill_tokens=round(mean(b["skill_tokens"]), 1)
+                        if b["skill_tokens"]
+                        else 0.0,
+                        avg_l1_tokens=round(mean(b["l1"]), 1) if b["l1"] else 0.0,
+                        avg_l2_tokens=round(mean(b["l2"]), 1) if b["l2"] else 0.0,
+                        avg_l3_tokens=round(mean(b["l3"]), 1) if b["l3"] else 0.0,
+                        completion_retry_rate=round(b["retried"] / max(1, b["runs"]), 4),
+                        artifacts_count=b["artifacts"],
+                    )
+                    for sid, b in sorted(per_skill.items())
+                ],
+                flagged_runs=flagged[:50],
             )
 
     def security_events(self, filters, event_type=None, action=None):

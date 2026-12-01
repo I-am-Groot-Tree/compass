@@ -586,8 +586,8 @@ def read_sources(store, trusted, refs):
 
 
 def open_digest(result):
-    if result.context_result:
-        manifest = result.context_result
+    manifest = result.context_result or getattr(result, "fingerprint", None)
+    if manifest:
         return digest(
             {
                 "columns": list(result.columns),
@@ -625,6 +625,7 @@ def remember_open(journal, context, args, result, binding):
             proposal.pop("query_signature"),
         ]
     )
+    manifest = result.context_result or getattr(result, "fingerprint", None)
     service.put(
         "open",
         key,
@@ -637,11 +638,9 @@ def remember_open(journal, context, args, result, binding):
             "connection": str(binding.connection_id or binding.workspace_id),
             "revision": binding.revision,
             "fingerprint": open_digest(result),
-            "fingerprint_format": "jsonl" if result.context_result else "inline",
+            "fingerprint_format": "jsonl" if manifest else "inline",
             "definition_hash": signature,
-            "complete": result.context_result["complete"]
-            if result.context_result
-            else not result.truncated,
+            "complete": manifest["complete"] if manifest else not result.truncated,
             "proposal": proposal,
             "question": question[:320],
         },

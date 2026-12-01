@@ -223,10 +223,12 @@ def prepare_input(
     fit_budget=True,
     goal_anchor=None,
     deferred_catalog_hint: str | None = None,
+    skill_catalog_hint: str | None = None,
     security_mode="enforce",
     reviewing=False,
     answer_mode=None,
     tool_assembly=None,
+    skill_assembly=None,
 ):
     from compass_agent.promptops.template import render
 
@@ -297,11 +299,12 @@ def prepare_input(
         activated_names = {
             item["name"]
             for item in (tool_assembly or {}).get("exposed", ())
-            if isinstance(item, dict) and item.get("channel") == "tool_search_activated"
+            if isinstance(item, dict)
+            and item.get("channel") in {"tool_search_activated", "skill_activated"}
         }
         declared = [
             t
-            for t in draft.tools
+            for t in declared
             if t.function.name in previous["tools"] or t.function.name in activated_names
         ]
         if not grants.get("plugins") and (
@@ -327,6 +330,8 @@ def prepare_input(
                 receipts.append(scene_catalog.receipt())
             if deferred_catalog_hint:
                 sections.append(deferred_catalog_hint)
+            if skill_catalog_hint:
+                sections.append(skill_catalog_hint)
         prompt = "\n\n".join(sections)
         messages = [
             ChatMessage(role="system", content=prompt),
@@ -497,6 +502,7 @@ def prepare_input(
     receipt = {
         "schemaVersion": 1,
         **({"toolAssembly": tool_assembly} if tool_assembly is not None else {}),
+        **({"skillAssembly": skill_assembly} if skill_assembly is not None else {}),
         "contextOps": {
             "frozen": frozen,
             "reviewing": reviewing,

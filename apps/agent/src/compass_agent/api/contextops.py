@@ -48,6 +48,16 @@ async def anomalies(services: Services, filters: Filters):
     return await asyncio.to_thread(services[0].anomalies, filters)
 
 
+@router.get("/skills", response_model=dto.ContextSkillsOverview)
+async def skills(
+    services: Services,
+    filters: Filters,
+    skill_id: Annotated[str | None, Query(max_length=80)] = None,
+    only_flagged: bool = False,
+):
+    return await asyncio.to_thread(services[0].skills_overview, filters, skill_id, only_flagged)
+
+
 @router.get("/runs", response_model=dto.ContextRuns)
 async def runs(services: Services, filters: Filters):
     return await asyncio.to_thread(services[0].list_runs, filters)

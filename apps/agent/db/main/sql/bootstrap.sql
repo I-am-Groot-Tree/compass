@@ -1,5 +1,5 @@
 -- Generated from Agent Alembic migrations; do not edit.
--- owner=agent/main; feature=969; PostgreSQL 17; from=empty; to=0022
+-- owner=agent/main; feature=967; PostgreSQL 17; from=empty; to=0023
 -- Apply through db:apply-sql after provision and ownership/version/checksum checks.
 -- Single transaction; additive schema; restore verified backup to a new owned database.
 BEGIN;
@@ -1317,6 +1317,27 @@ CREATE TABLE plugin_catalog_item (
         UPDATE agent_runtime_control SET policy_sha256 = NULL WHERE key = 'execution';;
 
 UPDATE alembic_version SET version_num='0022' WHERE alembic_version.version_num = '0021';
+
+-- Running upgrade 0022 -> 0023
+
+ALTER TABLE context_decision_summary
+            ADD COLUMN skill_trigger_mode VARCHAR(24) NOT NULL DEFAULT 'none',
+            ADD COLUMN active_skill_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+            ADD COLUMN skill_tokens INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE context_decision_summary
+            ALTER COLUMN skill_trigger_mode DROP DEFAULT,
+            ALTER COLUMN active_skill_ids DROP DEFAULT,
+            ALTER COLUMN skill_tokens DROP DEFAULT,
+            ADD CONSTRAINT ck_ctx_summary_skill_mode
+                CHECK (
+                    skill_trigger_mode IN ('none', 'slash_manual', 'scene_hinted', 'model_auto')
+                );
+        CREATE INDEX idx_ctx_summary_tenant_skill
+            ON context_decision_summary (tenant_id, workspace_id, created_at, skill_trigger_mode);
+
+        UPDATE agent_runtime_control SET policy_sha256 = NULL WHERE key = 'execution';;
+
+UPDATE alembic_version SET version_num='0023' WHERE alembic_version.version_num = '0022';
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
 GRANT SELECT, INSERT, UPDATE ON demo_daily_sales TO compass_agent_runtime;
 GRANT SELECT ON alembic_version TO compass_agent_runtime;
@@ -1355,5 +1376,5 @@ GRANT SELECT, INSERT, UPDATE ON agent_goal, agent_goal_entry TO compass_agent_ru
 GRANT SELECT, INSERT ON context_badcase, context_decision_summary, context_security_event, context_snapshot TO compass_agent_runtime;
 GRANT SELECT ON context_snapshot, context_badcase TO compass_agent_scheduler;
 GRANT DELETE ON context_snapshot TO compass_agent_scheduler;
-COMMENT ON TABLE alembic_version IS 'compass:agent/main;sources={"0001": "9513f1fcaa4a4f65d43e3942745c4e794dab30b10425d31be26c427dc379d1ac", "0002": "98c56506d80e00c70a9ff542ea252d0e51fbf6aae310e61b9e21ae0dd2b72202", "0003": "fca5d24e5ec8a8d83e3e2195a42c0842e2768111b46e3046897e9e9bde199c08", "0004": "0de305dc970161bc065373d077f441277e2d2094e21e819e3f76692a74e646cb", "0005": "468a7d8025c6f10ba13c8000ced21061df5c7801f42a1d56a839471efb335f1b", "0006": "766151447cb24d33194e792156d8844eb6a20916201547089fe19c6f14f10fad", "0007": "630ab76dbf04b8b55d21b35c7befea8d4a5b7b1d191aaa721851804d356364cd", "0008": "05accae62e4747b875a9ac58757c74d068b6440ec3235c0b56059bbadf8d8b9a", "0009": "8d13979b8334ec228e9866444ef5be407f918e639b449e05765b1e1824a73528", "0010": "1ff54134ba93bdcdd35ef723c11a4bb788dc8938f1a7820681217597bf757e76", "0011": "86d1068cfaa7d78c7fde00b91f9d1308e904591b464f335507af8bfc1b5e7950", "0012": "5260c371a96a73006a9ef3cce698b7912aa9bf0f753e67d87298511ee1b8c302", "0013": "fb388e9deb8f6f9311596742b7d0b45e838fb3642f1433429b9aeffd4dceb7ac", "0014": "26a9d717852a4670de56ec5f8fb87a894b0952831f7b5dc5cfaa8d37046e4059", "0015": "74ebf595a7953b7cb74b6d10017e0cbeea7b757761f79d73fdf1952e76fe0d0b", "0016": "86df24acad54e6d13460aff8bcf98cb62be4b63d3e88e36051e385851378d63b", "0017": "104e4ef6551e47f67eb1f87bd7fd8aa5fab5b9c2efa5a248360b550912083812", "0018": "b816e6380cc49497c28bb5aff9ff07e7bf0fcbbf30fe8df81c50178d3f7c8193", "0019": "b86bda24c01f2bd01009d15217f8254c0d9191acfbbda5d6fb792df2250e9f6f", "0020": "d85a29bb7ce0869f55ed36d338a2442460aaa3606dd06f15473c3e9f608eef43", "0021": "cd350c7cd0514715720db5018c375ddb61fe981f748408c46bed36c6019e4172", "0022": "9363d77e0e53281e3711221fc7f28bdf2fd274444049ad81e6a5979f9a12988b"}';
+COMMENT ON TABLE alembic_version IS 'compass:agent/main;sources={"0001": "9513f1fcaa4a4f65d43e3942745c4e794dab30b10425d31be26c427dc379d1ac", "0002": "98c56506d80e00c70a9ff542ea252d0e51fbf6aae310e61b9e21ae0dd2b72202", "0003": "fca5d24e5ec8a8d83e3e2195a42c0842e2768111b46e3046897e9e9bde199c08", "0004": "0de305dc970161bc065373d077f441277e2d2094e21e819e3f76692a74e646cb", "0005": "468a7d8025c6f10ba13c8000ced21061df5c7801f42a1d56a839471efb335f1b", "0006": "766151447cb24d33194e792156d8844eb6a20916201547089fe19c6f14f10fad", "0007": "630ab76dbf04b8b55d21b35c7befea8d4a5b7b1d191aaa721851804d356364cd", "0008": "05accae62e4747b875a9ac58757c74d068b6440ec3235c0b56059bbadf8d8b9a", "0009": "8d13979b8334ec228e9866444ef5be407f918e639b449e05765b1e1824a73528", "0010": "1ff54134ba93bdcdd35ef723c11a4bb788dc8938f1a7820681217597bf757e76", "0011": "86d1068cfaa7d78c7fde00b91f9d1308e904591b464f335507af8bfc1b5e7950", "0012": "5260c371a96a73006a9ef3cce698b7912aa9bf0f753e67d87298511ee1b8c302", "0013": "fb388e9deb8f6f9311596742b7d0b45e838fb3642f1433429b9aeffd4dceb7ac", "0014": "26a9d717852a4670de56ec5f8fb87a894b0952831f7b5dc5cfaa8d37046e4059", "0015": "74ebf595a7953b7cb74b6d10017e0cbeea7b757761f79d73fdf1952e76fe0d0b", "0016": "86df24acad54e6d13460aff8bcf98cb62be4b63d3e88e36051e385851378d63b", "0017": "104e4ef6551e47f67eb1f87bd7fd8aa5fab5b9c2efa5a248360b550912083812", "0018": "b816e6380cc49497c28bb5aff9ff07e7bf0fcbbf30fe8df81c50178d3f7c8193", "0019": "b86bda24c01f2bd01009d15217f8254c0d9191acfbbda5d6fb792df2250e9f6f", "0020": "d85a29bb7ce0869f55ed36d338a2442460aaa3606dd06f15473c3e9f608eef43", "0021": "cd350c7cd0514715720db5018c375ddb61fe981f748408c46bed36c6019e4172", "0022": "9363d77e0e53281e3711221fc7f28bdf2fd274444049ad81e6a5979f9a12988b", "0023": "01ff91c0ce9b36e44375b1d537124e9a52966dfc7846d537956bb8980eb32de3"}';
 COMMIT;

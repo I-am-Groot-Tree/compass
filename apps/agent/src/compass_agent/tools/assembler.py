@@ -48,7 +48,10 @@ class AssemblyInput:
     discovered_tool_names: tuple[str, ...] = ()
     scope_ceiling: frozenset[str] | None = None
     scope_plugin_prefixes: tuple[str, ...] = ()
-    skill_recommended: frozenset[str] = frozenset()  # Reserved boundary for Lesson 29-30
+    skill_recommended: frozenset[str] = frozenset()  # Entry-frozen slash skill tools
+    runtime_skill_tools: tuple[str, ...] = ()  # Mid-run load_skill unlocked tools (tail-appended)
+    has_selected_skills: bool = False
+    has_eligible_skills: bool = False
     required_tools: frozenset[str] = frozenset()
 
 
@@ -156,6 +159,7 @@ def should_direct_stream(ctx: AssemblyInput) -> bool:
         and not ctx.selected_workflow_ids
         and not explicit_mcp
         and not ctx.has_active_goal
+        and not ctx.has_selected_skills
         and not ctx.required_tools
     )
 
@@ -333,6 +337,15 @@ def assemble_step(
                 filtered_always_on.append(entry)
         always_on_list = filtered_always_on
 
+    if not ctx.has_eligible_skills:
+        skill_filtered_on: list[RegisteredTool] = []
+        for entry in always_on_list:
+            if entry.name == "load_skill":
+                excluded.append(("load_skill", "no_eligible_skills"))
+            else:
+                skill_filtered_on.append(entry)
+        always_on_list = skill_filtered_on
+
     user_ext_sorted = sorted(
         workflow_ext_list + eager_mcp_list + auto_workflow_fallback, key=lambda e: e.name
     )
@@ -355,8 +368,15 @@ def assemble_step(
         for name in dict.fromkeys(ctx.discovered_tool_names)
         if name in deferred_universe
     ]
+    prefix_name_set = set(prefix_names)
+    activated_skill_entries: list[RegisteredTool] = [
+        authorized[name]
+        for name in dict.fromkeys(ctx.runtime_skill_tools)
+        if name in authorized and name not in prefix_name_set
+    ]
     ordered_plan: list[tuple[RegisteredTool, str]] = [
         *prefix_plan,
+        *((entry, "skill_activated") for entry in activated_skill_entries),
         *((entry, "tool_search_activated") for entry in activated_deferred),
     ]
 

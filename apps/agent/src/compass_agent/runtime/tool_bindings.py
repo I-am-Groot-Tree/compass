@@ -16,6 +16,7 @@ from compass_agent.schemas import (
     TOOL_CATALOG_LIMIT,
     ExecutionEnvironment,
     ExecutionOrigin,
+    ExecutionSkill,
     RunArtifact,
     RunExtensionPayload,
     RunWaiting,
@@ -365,6 +366,16 @@ class RunToolBindings:
                 fields["title"] = (
                     f"检索按需工具（{mode_label}：{raw_q}）" if raw_q else "检索按需工具"
                 )
+            elif prepared.tool.name == "load_skill" and isinstance(prepared.args, dict):
+                raw_skill = str(prepared.args.get("skill_id", "")).strip()[:80] or "builtin:skill"
+                raw_path = str(prepared.args.get("path") or "").strip()[:80]
+                fields["kind"] = "skill"
+                fields["skill"] = ExecutionSkill(name=raw_skill, version="1", stage="load")
+                fields["title"] = (
+                    f"读取技能参考：{raw_path.rsplit('/', 1)[-1]}"
+                    if raw_path
+                    else f"加载技能：{raw_skill}"
+                )
             elif isinstance(binding, SandboxBinding):
                 fields["executor"] = ExecutionEnvironment(kind="sandbox", runtime="Python")
             if self.workflow_tools and (
@@ -448,6 +459,52 @@ class RunToolBindings:
                             ],
                         }
                         output = json_bytes(safe_out).decode()
+                    except Exception:
+                        pass
+                elif value.tool_name == "load_skill" and output:
+                    import json
+
+                    try:
+                        parsed_out = json.loads(output)
+                        st = str(parsed_out.get("status") or "")
+                        sub_path = str(parsed_out.get("path") or "").strip()
+                        lvl = "L3" if sub_path else "L2"
+                        sid = str(
+                            parsed_out.get("skillId")
+                            or parsed_out.get("skill_id")
+                            or "builtin:skill"
+                        )[:120]
+                        stitle = str(parsed_out.get("title") or sid)[:120]
+                        gen = str(parsed_out.get("generation") or 1)[:40]
+                        already = st in {"already_active", "already_loaded_in_run"}
+                        unlocked = parsed_out.get("unlockedTools") or []
+                        fields["kind"] = "skill"
+                        fields["skill"] = ExecutionSkill(name=sid, version=gen, stage="load")
+                        if lvl == "L3":
+                            fields["title"] = f"读取技能参考：{sub_path.rsplit('/', 1)[-1]}"
+                            summary_text = (
+                                f"复用已加载参考 {sub_path}"
+                                if already
+                                else f"读取子参考 {sub_path}"
+                            )
+                        else:
+                            fields["title"] = f"加载技能：{stitle}"
+                            summary_text = (
+                                "复用本轮已加载技能手册"
+                                if already
+                                else f"加载 SOP 主指令并启用 {len(unlocked)} 个推荐工具"
+                            )
+                        safe_skill_out = {
+                            "status": st,
+                            "level": lvl,
+                            "skillId": sid,
+                            "title": stitle,
+                            "generation": gen,
+                            "path": sub_path or None,
+                            "alreadyLoaded": already,
+                            "unlockedTools": unlocked,
+                        }
+                        output = json_bytes(safe_skill_out).decode()
                     except Exception:
                         pass
                 if output is None and value.reason_code:
@@ -539,11 +596,16 @@ class RunToolBindings:
             self.artifacts.extend(
                 RunArtifact(
                     id=ref.id,
-                    name="chart.png",
-                    mediaType="image/png",
+                    name=ref.name,
+                    mediaType=ref.media_type,  # type: ignore[arg-type]
                     byteSize=ref.byte_size,
                     stepId=str(ref.step_id),
                     toolCallId=ref.tool_call_id,
+                    sha256=ref.sha256,
+                    title=ref.title,
+                    artifactRole=ref.artifact_role,
+                    skillId=ref.skill_id,
+                    skillTitle=ref.skill_title,
                 )
                 for ref in result.artifacts
             )

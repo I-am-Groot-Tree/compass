@@ -209,6 +209,7 @@ class ContextOpsRecorder:
             snapshot = {
                 **frozen,
                 "toolAssembly": receipt.get("toolAssembly"),
+                "skillAssembly": receipt.get("skillAssembly"),
                 "policy_digest": receipt.get("policyDigest", ""),
                 "prompt_generation": receipt.get("generation", 0),
                 "semantic_version": receipt.get("dictionaryDigest"),
@@ -257,6 +258,27 @@ class ContextOpsRecorder:
                 )
             count = sum(d["decision"] == "selected" for d in decisions)
             budget = receipt["budget"]
+            skill_trace = receipt.get("skillAssembly") or {}
+            skill_mode = str(skill_trace.get("trigger_mode") or "none")
+            if skill_mode not in {"none", "slash_manual", "scene_hinted", "model_auto"}:
+                skill_mode = "none"
+            active_skills = [str(v) for v in skill_trace.get("activated", ()) if v]
+            skill_toks = max(0, int(skill_trace.get("total_skill_tokens") or 0))
+            decisions_payload: list | dict = decisions
+            if receipt.get("toolAssembly") or receipt.get("skillAssembly"):
+                decisions_payload = {
+                    "items": decisions,
+                    **(
+                        {"toolAssembly": receipt["toolAssembly"]}
+                        if receipt.get("toolAssembly")
+                        else {}
+                    ),
+                    **(
+                        {"skillAssembly": receipt["skillAssembly"]}
+                        if receipt.get("skillAssembly")
+                        else {}
+                    ),
+                }
             tx.add(
                 ContextDecisionSummary(
                     id=identifier,
@@ -292,9 +314,10 @@ class ContextOpsRecorder:
                     error_code=None,
                     source_breakdown_json=sources,
                     funnel_json=funnel,
-                    decisions_json={"items": decisions, "toolAssembly": receipt["toolAssembly"]}
-                    if receipt.get("toolAssembly")
-                    else decisions,
+                    decisions_json=decisions_payload,
+                    skill_trigger_mode=skill_mode,
+                    active_skill_ids=active_skills,
+                    skill_tokens=skill_toks,
                     created_at=now,
                 )
             )

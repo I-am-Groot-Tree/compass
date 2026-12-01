@@ -3,7 +3,18 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import JSON, Boolean, DateTime, Index, Integer, LargeBinary, String, Text, Uuid
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,10 +26,21 @@ DOCUMENT = JSON().with_variant(JSONB, "postgresql")
 class ContextDecisionSummary(Base):
     __tablename__ = "context_decision_summary"
     __table_args__ = (
+        CheckConstraint(
+            "skill_trigger_mode IN ('none', 'slash_manual', 'scene_hinted', 'model_auto')",
+            name="ck_ctx_summary_skill_mode",
+        ),
         Index("idx_ctx_summary_tenant_created", "tenant_id", "workspace_id", "created_at"),
         Index("idx_ctx_summary_run_step", "tenant_id", "run_id", "created_at"),
         Index(
             "idx_ctx_summary_policy_scene", "tenant_id", "scene_id", "policy_digest", "created_at"
+        ),
+        Index(
+            "idx_ctx_summary_tenant_skill",
+            "tenant_id",
+            "workspace_id",
+            "created_at",
+            "skill_trigger_mode",
         ),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -52,6 +74,9 @@ class ContextDecisionSummary(Base):
     source_breakdown_json: Mapped[list] = mapped_column(DOCUMENT)
     funnel_json: Mapped[list] = mapped_column(DOCUMENT)
     decisions_json: Mapped[list | dict] = mapped_column(DOCUMENT)
+    skill_trigger_mode: Mapped[str] = mapped_column(String(24), default="none")
+    active_skill_ids: Mapped[list] = mapped_column(DOCUMENT, default=list)
+    skill_tokens: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

@@ -42,7 +42,16 @@ class ToolLoader:
         policy: ToolBatchPolicy | None = None,
     ):
         self.repository, self.endpoints, self.sandbox = repository, endpoints, sandbox
-        self.slots = slots if slots is not None else ExecutionSlots()
+        self.slots = (
+            slots
+            if slots is not None
+            else ExecutionSlots(
+                process_limit=12,
+                run_limit=4,
+                light_process_limit=32,
+                light_run_limit=10,
+            )
+        )
         self.artifacts = artifacts if artifacts is not None else ArtifactStore()
         self.policy = policy or ToolBatchPolicy()
 

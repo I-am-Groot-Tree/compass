@@ -65,10 +65,15 @@ const security = z.strictObject({
   limit: counts,
   cursor: uuid.optional(),
 });
+const skillsQuery = filters.extend({
+  skill_id: z.string().max(80).optional(),
+  only_flagged: z.enum(["true", "false"]).optional(),
+});
 const reads: Record<string, string> = {
   overview: "ContextOverview",
   intents: "ContextIntents",
   anomalies: "ContextAnomalies",
+  skills: "ContextSkillsOverview",
   runs: "ContextRuns",
   badcases: "ContextBadcases",
   "security/events": "ContextSecurityEvents",
@@ -89,9 +94,14 @@ export async function handleContextOps(
   let schema = "",
     inputSchema = "";
   if (request.method === "GET" && Object.hasOwn(reads, suffix)) {
-    (suffix === "badcases" ? badcases : suffix === "security/events" ? security : filters).parse(
-      params,
-    );
+    (suffix === "badcases"
+      ? badcases
+      : suffix === "security/events"
+        ? security
+        : suffix === "skills"
+          ? skillsQuery
+          : filters
+    ).parse(params);
     schema = reads[suffix];
   } else if (request.method === "GET" && /^runs\/[^/]+\/flow$/.test(suffix)) {
     uuid.parse(suffix.split("/")[1]);

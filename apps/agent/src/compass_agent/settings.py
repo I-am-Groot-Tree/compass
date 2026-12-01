@@ -141,6 +141,8 @@ class Settings(BaseSettings):
     compass_sandbox_host_id: str = "lesson18-local"
     compass_sandbox_volume_prefix: str = "compass-sandbox-slot"
     compass_sandbox_slots: int = Field(default=16, ge=1, le=256)
+    compass_skills_bundle_root: str = "work/runtime/skills-bundles"
+    compass_sandbox_skills_volume: str = ""
     compass_mcp_allowed_origins: str = ""
     compass_mcp_local_fixture_origins: str = ""
     compass_mcp_enforce_allowlist: bool = False

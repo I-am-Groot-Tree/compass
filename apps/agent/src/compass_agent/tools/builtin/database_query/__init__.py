@@ -208,6 +208,7 @@ class DatabaseResult:
     next_offset: int | None = None
     source_ref: dict | None = None
     context_result: dict | None = None
+    fingerprint: dict | None = None
 
     def observation(self, *, include_result_id: bool = True) -> str:
         payload = {

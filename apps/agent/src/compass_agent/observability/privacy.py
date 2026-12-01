@@ -116,12 +116,20 @@ TOOL_LABELS = {
     "sub_agent",
     "create_workflow",
     "tool_search",
+    "load_skill",
     "external",
 }
 DATABASE_OPERATIONS = {"list_connections", "list_tables", "describe_table", "query"}
 TOOL_SEARCH_OPERATIONS = {"bm25", "exact_select"}
-TOOL_OPERATIONS = DATABASE_OPERATIONS | TOOL_SEARCH_OPERATIONS
-SKILL_LABELS = {"metric-check", "report-outline", "agentic-search"}
+LOAD_SKILL_OPERATIONS = {"l2_activate", "l3_read"}
+TOOL_OPERATIONS = DATABASE_OPERATIONS | TOOL_SEARCH_OPERATIONS | LOAD_SKILL_OPERATIONS
+SKILL_LABELS = {
+    "metric-check",
+    "report-outline",
+    "agentic-search",
+    "anomaly_attribution",
+    "builtin:anomaly_attribution",
+}
 EXCLUSION_REASONS = {"permission", "stage", "scope", "dependency"}
 CONTEXT_LISTS = {"prompts_used", "skills_selected", "tools_selected", "capabilities_excluded"}
 
@@ -139,6 +147,9 @@ def tool_operation(name, args):
         query = args.get("query")
         if isinstance(query, str):
             return "exact_select" if query.strip().lower().startswith("select:") else "bm25"
+    if name == "load_skill" and isinstance(args, dict):
+        path = args.get("path")
+        return "l3_read" if isinstance(path, str) and path.strip() else "l2_activate"
     return None
 
 

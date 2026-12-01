@@ -40,8 +40,10 @@ class SandboxBackend:
         api_key: str,
         image: str,
         volume_prefix: str = "compass-sandbox-slot",
+        skills_volume: str = "",
     ):
         self.allocations, self.image, self.volume_prefix = allocations, image, volume_prefix
+        self.skills_volume = skills_volume.strip()
         self.connection = ConnectionConfig(
             domain=domain,
             api_key=api_key,
@@ -78,7 +80,22 @@ class SandboxBackend:
                     ),
                     mountPath="/workspace",
                     readOnly=read_only,
-                )
+                ),
+                *(
+                    [
+                        Volume(
+                            name="skills",
+                            pvc=PVC(
+                                claimName=self.skills_volume,
+                                createIfNotExists=False,
+                            ),
+                            mountPath="/mnt/skills",
+                            readOnly=True,
+                        )
+                    ]
+                    if self.skills_volume
+                    else []
+                ),
             ],
             connection_config=self.connection,
         )
@@ -245,6 +262,7 @@ class SandboxBackend:
         sandbox = None
         payload = None
         file = None
+        named_files: tuple[tuple[str, str, bytes], ...] = ()
         code = "sandbox_collection_failed"
         succeeded = False
         try:
@@ -259,7 +277,7 @@ class SandboxBackend:
                 if execution.error or execution.exit_code not in {0, None}:
                     raise ToolRejected(code)
                 raw = "".join(entry.text for entry in execution.logs.stdout)
-                if len(raw.encode()) > 800 * 1024:
+                if len(raw.encode()) > 2 * 1024 * 1024:
                     raise ToolRejected(code)
                 envelope = json.loads(raw)
                 if clean:
@@ -272,6 +290,19 @@ class SandboxBackend:
                     elif envelope.get("chartRejected"):
                         # Invalid chart does not discard independently validated numeric results.
                         file = b"invalid"
+                    if isinstance(envelope.get("artifacts"), list):
+                        named_files = tuple(
+                            (
+                                str(item["name"]),
+                                str(item["mediaType"]),
+                                base64.b64decode(item["dataBase64"], validate=True),
+                            )
+                            for item in envelope["artifacts"]
+                            if isinstance(item, dict)
+                            and isinstance(item.get("name"), str)
+                            and isinstance(item.get("mediaType"), str)
+                            and isinstance(item.get("dataBase64"), str)
+                        )
                 succeeded = True
         except (Exception, asyncio.CancelledError):
             pass
@@ -297,6 +328,7 @@ class SandboxBackend:
             "confirmed",
             payload,
             file=file,
+            named_files=named_files if not clean else (),
             environment_id=str(allocation.id),
         )
 

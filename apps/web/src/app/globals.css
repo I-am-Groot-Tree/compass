@@ -1653,9 +1653,13 @@ dd {
 .analysis-command-menu {
   position: absolute;
   z-index: 5;
+  display: grid;
+  gap: var(--space-1);
   bottom: calc(100% + 8px);
   left: 0;
-  width: min(360px, 100%);
+  width: min(400px, 100%);
+  max-height: 280px;
+  overflow-y: auto;
   padding: var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
@@ -1664,15 +1668,19 @@ dd {
 }
 .analysis-command-menu button {
   width: 100%;
-  min-height: 64px;
+  min-height: 60px;
   justify-content: flex-start;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--primary-soft);
+  background: transparent;
   color: var(--ink);
   text-align: left;
+}
+.analysis-command-menu button[aria-selected="true"],
+.analysis-command-menu button:hover {
+  background: var(--primary-soft);
 }
 .analysis-command-menu button > svg {
   flex-shrink: 0;
@@ -2057,14 +2065,52 @@ dd {
   overflow-wrap: anywhere;
 }
 
+.analysis-citation-sup {
+  display: inline;
+  margin-inline-start: 0.14em;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+}
+
 .analysis-citation {
-  background: transparent;
-  color: var(--primary);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.1em 0.32em;
   border: 0;
-  min-width: 44px;
-  min-height: 44px;
-  font: inherit;
+  border-radius: 4px;
+  background: var(--citation-soft);
+  color: var(--citation);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.15;
+  vertical-align: baseline;
   cursor: pointer;
+  transition:
+    background-color var(--ui-fast) var(--ui-ease),
+    color var(--ui-fast) var(--ui-ease);
+}
+
+.analysis-citation:hover {
+  background: var(--citation-soft-hover);
+  color: var(--citation-hover);
+}
+
+.analysis-citation:focus-visible {
+  outline: 2px solid var(--citation);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .analysis-citation::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
 }
 
 .analysis-citation-source blockquote {
@@ -2160,6 +2206,51 @@ dd {
   max-width: 100%;
   height: auto;
 }
+.analysis-markdown sup a[data-footnote-ref] {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1em 0.32em;
+  border-radius: 4px;
+  background: var(--citation-soft);
+  color: var(--citation);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.15;
+  text-decoration: none;
+}
+.analysis-markdown sup a[data-footnote-ref]:hover {
+  background: var(--citation-soft-hover);
+  color: var(--citation-hover);
+}
+.analysis-math-block {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5em 0.75em;
+  margin-block: 0.65em;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  text-align: center;
+}
+.analysis-math-block math {
+  font-size: 1.08em;
+  line-height: 1.5;
+}
+.analysis-math-inline {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+.analysis-math-inline math {
+  font-size: 1.02em;
+}
+.analysis-markdown math {
+  color: var(--ink);
+}
+.analysis-markdown math mtext {
+  font-family: var(--font);
+}
 .analysis-file-card {
   display: flex;
   align-items: center;
@@ -2200,6 +2291,20 @@ dd {
   color: var(--primary);
   font-size: 13px;
   font-weight: 650;
+  text-decoration: none;
+}
+.skill-artifact-card {
+  flex-wrap: wrap;
+}
+.skill-artifact-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.skill-artifact-csv {
+  display: grid;
+  gap: 12px;
 }
 .analysis-file-warning,
 .analysis-run-notice {

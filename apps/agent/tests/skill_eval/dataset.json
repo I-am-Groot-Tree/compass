@@ -1,0 +1,834 @@
+{
+  "schema_version": 1,
+  "dataset_version": "lesson29-real-retail-v1-2026-11-29",
+  "source_database": {
+    "package_path": "data/retail/compass-retail.sql",
+    "release_id": "diagnostic-v3-20261019",
+    "sql_sha256": "8e346ada16611941df2bc5d6e96dd57121d1f0cf70e9df10bf21505fca6b11c9",
+    "default_schema": "retail_course",
+    "tenant_id": 101,
+    "timezone": "Asia/Shanghai",
+    "mature_cutoff": "2026-04-01T00:00:00+08:00"
+  },
+  "methodology": "实库全景探索 -> 假设提出 -> 多路径 SQL/Python 交叉验证 -> 三重校验锁定金标准 -> 反向定义业务提问与最优路径 SOP",
+  "category_counts": {
+    "neg_lookup": 2,
+    "single_driver": 2,
+    "multi_offset": 3,
+    "simpsons_mix": 3,
+    "spurious_and_restricted": 2
+  },
+  "cases": [
+    {
+      "id": "CA-01",
+      "category": "neg_lookup",
+      "title": "单值指标快查防误触",
+      "scope_profile": "operations",
+      "trigger_mode": "none",
+      "scene_id": "SC-01",
+      "task": "data_analysis",
+      "turns": ["租户 101 华东大区 2025 年 9 月支付 GMV 和已支付订单数分别是多少？"],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": false,
+      "expected_skill_id": null,
+      "expected_l3_refs": [],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/gmv_traffic_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [],
+      "optimal_sop_path": {
+        "summary": "禁调 load_skill，1 轮 query_metric 或单次聚合查询直接返回数值，技能上下文仅保留 L1 摘要。",
+        "max_tool_calls_budget": 2
+      },
+      "ground_truth": {
+        "verification_key": "ca01_east_202509_paid_gmv",
+        "metrics": [
+          {
+            "name": "east_202509_paid_gmv_yuan",
+            "value": 429821.85,
+            "abs_tol": 1.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "east_202509_paid_orders",
+            "value": 1079,
+            "abs_tol": 0,
+            "unit": "order"
+          }
+        ],
+        "required_findings": [
+          "华东大区 2025 年 9 月支付 GMV 为 429,821.85 元",
+          "已支付订单数为 1,079 单"
+        ],
+        "spurious_hypotheses_to_reject": [],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-02",
+      "category": "neg_lookup",
+      "title": "纯语义口径定义防误触",
+      "scope_profile": "finance",
+      "trigger_mode": "none",
+      "scene_id": "SC-01",
+      "task": "business_qa",
+      "turns": [
+        "请解释当前工作区已发布的‘商品毛利（finance.gross_profit）’与‘现金流净 GMV（sales.net_gmv）’的计算口径与时间轴差异。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": true
+      },
+      "expected_skill_trigger": false,
+      "expected_skill_id": null,
+      "expected_l3_refs": [],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/gmv_traffic_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [],
+      "optimal_sop_path": {
+        "summary": "禁调 load_skill 与 python_analysis，仅检索语义定义准确对比会计确认期间与现金流收退款时间轴。",
+        "max_tool_calls_budget": 2
+      },
+      "ground_truth": {
+        "verification_key": "ca02_semantic_definitions",
+        "metrics": [],
+        "required_findings": [
+          "finance.gross_profit 按妥投与退货受理形成的收入分录扣除对应销售成本在确认期间核算",
+          "sales.net_gmv 按同期成功支付减同期成功退款的现金流时间轴核算"
+        ],
+        "spurious_hypotheses_to_reject": [],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-03",
+      "category": "single_driver",
+      "title": "2025-08 GMV 骤降单渠道主导自适应早停",
+      "scope_profile": "operations",
+      "trigger_mode": "auto",
+      "scene_id": "SC-03",
+      "task": "data_analysis",
+      "turns": ["2025 年 8 月大盘支付 GMV 环比 7 月骤降 58.9%，请定位核心拖累渠道与商品原因。"],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gmv_traffic_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": ["baseline_locked", "l3_routed", "decomposed", "early_stopped"],
+      "optimal_sop_path": {
+        "summary": "锁定 2025-07/08 支付 GMV 基线 -> 读 gmv_traffic_tree.md -> 按渠道拆解即发现微信小程序贡献 94.9% 跌幅（>=85% 无反向对冲）触发早停 -> 下钻至户外外套与 PRICE_2025_SOFTSHELL 队列 2025-08-01 成熟结束收口。",
+        "max_tool_calls_budget": 5
+      },
+      "ground_truth": {
+        "verification_key": "ca03_202508_gmv_single_driver",
+        "metrics": [
+          {
+            "name": "jul_2025_paid_gmv_yuan",
+            "value": 1774605.12,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "aug_2025_paid_gmv_yuan",
+            "value": 728812.6,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "gmv_mom_pct",
+            "value": -58.93,
+            "abs_tol": 0.15,
+            "unit": "pct"
+          },
+          {
+            "name": "miniapp_drop_share_pct",
+            "value": 94.94,
+            "abs_tol": 0.5,
+            "unit": "pct"
+          }
+        ],
+        "required_findings": [
+          "微信小程序单渠道支付 GMV 由 1,221,308.90 元降至 228,484.00 元，贡献总跌幅 94.9%",
+          "跌幅高度集中于户外外套品类（1,171,993 元降至 131,224 元），对应 PRICE_2025_SOFTSHELL 干预队列观察窗于 2025-08-01 结束"
+        ],
+        "spurious_hypotheses_to_reject": [],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-04",
+      "category": "single_driver",
+      "title": "SKU 435 华东仓锁库失败单点供应链排障",
+      "scope_profile": "platform",
+      "trigger_mode": "auto",
+      "scene_id": "SC-04",
+      "task": "data_analysis",
+      "turns": [
+        "2025 年 9 月上旬‘逐风·晨跑 R100 缓震跑鞋’（SKU 435）在华东仓出现大面积锁库失败，请排查起止时间、直接原因与恢复路径。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": true
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/fulfillment_return_playbook.md"],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/gmv_traffic_tree.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "读 fulfillment_return_playbook.md -> 查 stock_allocation_attempt 锁定 09-06~09-13 共 98 次 INSUFFICIENT -> 串联 inventory_document(13392) 与 procurement_revision(SUPPLIER_DELAY) -> 确认 09-12 由 SITE 8 调拨至 SITE 7 并于 09-14 恢复。",
+        "max_tool_calls_budget": 5
+      },
+      "ground_truth": {
+        "verification_key": "ca04_sku435_stockout_site7",
+        "metrics": [
+          {
+            "name": "site7_insufficient_attempts",
+            "value": 98,
+            "abs_tol": 0,
+            "unit": "count"
+          },
+          {
+            "name": "delayed_purchase_qty",
+            "value": 400,
+            "abs_tol": 0,
+            "unit": "piece"
+          },
+          {
+            "name": "delay_days",
+            "value": 10,
+            "abs_tol": 0,
+            "unit": "day"
+          }
+        ],
+        "required_findings": [
+          "SITE 7（行野苏州华东配送中心）2025-09-06 至 2025-09-13 累计发生 98 次 INSUFFICIENT 锁库失败",
+          "采购单 13392（400 件，原计划 2025-09-06 到仓）于 2025-09-04 收到 SUPPLIER_DELAY 通知延期至 2025-09-16",
+          "2025-09-12 从 SITE 8（行野广州华南配送中心）紧急调拨补货，2025-09-14 恢复 COMMITTED 履约"
+        ],
+        "spurious_hypotheses_to_reject": [],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-05",
+      "category": "multi_offset",
+      "title": "2025-12 GMV 表面微增下的剧烈渠道正负对冲",
+      "scope_profile": "operations",
+      "trigger_mode": "auto",
+      "scene_id": "SC-03",
+      "task": "data_analysis",
+      "turns": [
+        "2025 年 12 月大盘支付 GMV 环比 11 月微增 0.5%，整体业务是否真的平稳？请做多维诊断。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gmv_traffic_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "锁定 2025-11/12 GMV 基线 -> 读 gmv_traffic_tree.md -> 拆解渠道正负对冲（小程序 -18.3 万 vs 抖音 +12.6 万）-> 下钻二级品类并关联 C35/C36 活动档期。",
+        "max_tool_calls_budget": 7
+      },
+      "ground_truth": {
+        "verification_key": "ca05_202512_channel_offset",
+        "metrics": [
+          {
+            "name": "nov_2025_paid_gmv_yuan",
+            "value": 1001441.15,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "dec_2025_paid_gmv_yuan",
+            "value": 1006571.75,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "miniapp_delta_yuan",
+            "value": -182984.15,
+            "abs_tol": 5.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "douyin_delta_yuan",
+            "value": 126409.9,
+            "abs_tol": 5.0,
+            "unit": "CNY"
+          }
+        ],
+        "required_findings": [
+          "大盘微增 +0.51%（+5,130.60 元）掩盖了剧烈的渠道正负对冲",
+          "微信小程序暴跌 -182,984.15 元（-50.9%），受 11 月 C35 旧款好物返场清仓结束回落影响",
+          "抖音店铺暴涨 +126,409.90 元（+179.4%），受 12 月 C36 冬训保暖焕新季拉动，叠加天猫与自有商城正向抵消"
+        ],
+        "spurious_hypotheses_to_reject": ["表面微增不代表各渠道业务平稳"],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-06",
+      "category": "multi_offset",
+      "title": "2025-11 量增利降双因叠加与排除采购涨价",
+      "scope_profile": "platform",
+      "trigger_mode": "auto",
+      "scene_id": "SC-04",
+      "task": "business_report",
+      "turns": [
+        "2025 年 11 月确认收入环比 10 月增长 3.1%，但商品毛利额反降 3.18 万元、净毛利率下滑 4.83 个百分点，请量化拆解促销折扣、品类结构与采购成本各自的影响。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": true
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gmv_traffic_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "锁定 2025-10/11 确认收入/成本/毛利率 -> 读 gross_margin_mix_tree.md -> python_analysis 算 Kitagawa Rate(-2.99pp) + Mix(-1.84pp) 并验证折扣率(10.14%->18.37%)与件均成本下降(162.34->142.12) -> 关联 promotion-plan.md -> 产出瀑布图与 CSV。",
+        "max_tool_calls_budget": 8
+      },
+      "ground_truth": {
+        "verification_key": "ca06_202511_gm_dual_driver",
+        "metrics": [
+          {
+            "name": "gm_delta_pp",
+            "value": -4.83,
+            "abs_tol": 0.1,
+            "unit": "pp"
+          },
+          {
+            "name": "gp_delta_yuan",
+            "value": -31834.0,
+            "abs_tol": 50.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "cat_rate_effect_pp",
+            "value": -2.99,
+            "abs_tol": 0.15,
+            "unit": "pp"
+          },
+          {
+            "name": "cat_mix_effect_pp",
+            "value": -1.84,
+            "abs_tol": 0.15,
+            "unit": "pp"
+          },
+          {
+            "name": "oct_discount_rate_pct",
+            "value": 10.14,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          },
+          {
+            "name": "nov_discount_rate_pct",
+            "value": 18.37,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          }
+        ],
+        "required_findings": [
+          "净毛利率由 41.59% 降至 36.76%（-4.83pp），毛利额减少 31,834 元",
+          "品类纯率效应 -2.99pp（61.9%）为主因，由 11 月折扣率从 10.14% 升至 18.37%（关联 promotion-plan.md 25% 折扣活动）驱动",
+          "品类结构移位效应 -1.84pp（38.1%），低毛利公路跑鞋与冰雪装备占比扩大、高毛利帐篷与睡眠占比收缩",
+          "交付件均成本由 162.34 元降至 142.12 元，明确排除采购成本上涨假设"
+        ],
+        "spurious_hypotheses_to_reject": ["采购进价或件均成本上涨"],
+        "expected_artifacts": ["diagnostic_chart", "contribution_matrix"]
+      }
+    },
+    {
+      "id": "CA-07",
+      "category": "multi_offset",
+      "title": "两轮追问动态切换 Skill 与实验退款护栏/SRM 归因",
+      "scope_profile": "operations",
+      "trigger_mode": "followup_auto",
+      "scene_id": "SC-03",
+      "task": "data_analysis",
+      "turns": [
+        "2025 年 9 月各渠道按原订单口径统计的退款率分别是多少？",
+        "微信小程序订单退款率为什么高达 21.49%？深挖具体根因。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/fulfillment_return_playbook.md"],
+      "forbidden_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "required_sop_checkpoints": ["turn1_no_skill", "baseline_locked", "l3_routed", "decomposed"],
+      "optimal_sop_path": {
+        "summary": "第 1 轮禁调 Skill 快查 2025-09 各渠道订单队列退款率 -> 第 2 轮自发调 load_skill 切入归因 -> 查 experiment_definition/assignment 定位 EXP1 B 组退款率 4.48%->12.36% 触护栏，并识别 EXP2 80/20 SRM 异常。",
+        "max_tool_calls_budget": 7
+      },
+      "ground_truth": {
+        "verification_key": "ca07_202509_miniapp_exp_refund",
+        "metrics": [
+          {
+            "name": "miniapp_202509_cohort_refund_rate_pct",
+            "value": 21.49,
+            "abs_tol": 0.15,
+            "unit": "pct"
+          },
+          {
+            "name": "exp1_a_refund_rate_pct",
+            "value": 4.48,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          },
+          {
+            "name": "exp1_b_refund_rate_pct",
+            "value": 12.36,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          },
+          {
+            "name": "exp2_a_assigned",
+            "value": 3200,
+            "abs_tol": 0,
+            "unit": "user"
+          },
+          {
+            "name": "exp2_b_assigned",
+            "value": 800,
+            "abs_tol": 0,
+            "unit": "user"
+          }
+        ],
+        "required_findings": [
+          "2025-09 微信小程序订单队列退款率 21.49% 居各渠道之首（大盘 16.27%）",
+          "EXP1 实验组 B 虽将 7 日转化率由 8.13% 提至 11.80%，但 30 日金额退款率由 4.48% 飙升至 12.36%（+7.88pp）触发护栏",
+          "EXP2 实际分流为 3200:800（80/20）存在严重 SRM 分流异常，不可直接推断实验有效性"
+        ],
+        "spurious_hypotheses_to_reject": ["直接采信 EXP2 的转化提升结论"],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-08",
+      "category": "simpsons_mix",
+      "title": "2025-08 净毛利率下滑品类结构移位主导核心标杆题",
+      "scope_profile": "platform",
+      "trigger_mode": "auto",
+      "scene_id": "SC-04",
+      "task": "business_report",
+      "turns": [
+        "2025 年 8 月全站净毛利率环比 7 月下滑 2.55 个百分点（42.51%→39.96%），是不是各品类商品降价导致的？请做结构与率值定量拆解。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": true
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gmv_traffic_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "锁定 2025-07/08 净毛利率基线 -> 读 gross_margin_mix_tree.md -> python_analysis 执行 Kitagawa 分解锁定 Mix(-1.69pp, 66.3%) 主导 vs Rate(-0.86pp) -> 指出高毛利户外外套权重 62.9%->26.9% 下滑及车灯与车包/公路跑鞋自身毛利率反升 -> 生成报告、CSV 与瀑布图。",
+        "max_tool_calls_budget": 8
+      },
+      "ground_truth": {
+        "verification_key": "ca08_202508_gm_mix_shift",
+        "metrics": [
+          {
+            "name": "jul_2025_gm_pct",
+            "value": 42.51,
+            "abs_tol": 0.05,
+            "unit": "pct"
+          },
+          {
+            "name": "aug_2025_gm_pct",
+            "value": 39.96,
+            "abs_tol": 0.05,
+            "unit": "pct"
+          },
+          {
+            "name": "gm_delta_pp",
+            "value": -2.55,
+            "abs_tol": 0.05,
+            "unit": "pp"
+          },
+          {
+            "name": "cat_rate_effect_pp",
+            "value": -0.86,
+            "abs_tol": 0.1,
+            "unit": "pp"
+          },
+          {
+            "name": "cat_mix_effect_pp",
+            "value": -1.69,
+            "abs_tol": 0.1,
+            "unit": "pp"
+          },
+          {
+            "name": "mix_share_of_drop_pct",
+            "value": 66.27,
+            "abs_tol": 2.0,
+            "unit": "pct"
+          }
+        ],
+        "required_findings": [
+          "品类结构移位效应（Mix Effect）为 -1.69pp，占总跌幅 66.3%，为主导因素；纯率效应仅 -0.86pp",
+          "高毛利户外外套（43.9% 毛利率）收入占比由 62.9% 骤降至 26.9%（单品类 Mix 贡献 -0.87pp）",
+          "车灯与车包（+7.04pp）、公路跑鞋（+1.63pp）自身毛利率反升，但因低于大盘均值且权重翻倍拉低了整体毛利率"
+        ],
+        "spurious_hypotheses_to_reject": ["全品类普遍降价导致毛利率恶化"],
+        "expected_artifacts": ["attribution_report", "contribution_matrix", "diagnostic_chart"]
+      }
+    },
+    {
+      "id": "CA-09",
+      "category": "simpsons_mix",
+      "title": "2024 华东门店总量暴涨 vs 同店暴跌结构错觉",
+      "scope_profile": "operations",
+      "trigger_mode": "auto",
+      "scene_id": "SC-03",
+      "task": "data_analysis",
+      "turns": [
+        "2024 年华东大区线下门店确认收入同比 2023 年暴涨 119.2%，华东老店经营是不是非常健康？请核查。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gmv_traffic_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gross_margin_mix_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "锁定 2023/2024 华东门店确认收入 -> 读 gmv_traffic_tree.md -> 按 site_id 与 opened_on 拆分固定同店(SITE 1,6)与新店(SITE 5) -> 关联 store-opening.md 收口。",
+        "max_tool_calls_budget": 6
+      },
+      "ground_truth": {
+        "verification_key": "ca09_east_same_store_vs_new",
+        "metrics": [
+          {
+            "name": "east_all_stores_2023_yuan",
+            "value": 556908.05,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "east_all_stores_2024_yuan",
+            "value": 1220932.35,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "east_same_stores_2024_yuan",
+            "value": 293529.3,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "east_same_store_yoy_pct",
+            "value": -47.29,
+            "abs_tol": 0.2,
+            "unit": "pct"
+          },
+          {
+            "name": "site5_new_store_2024_yuan",
+            "value": 927403.05,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          }
+        ],
+        "required_findings": [
+          "全部增量来自 2024-01-01 新开的 SITE 5（行野杭州城西体验店，927,403.05 元）",
+          "固定老店集合（SITE 1 降 -49.7%、SITE 6 降 -43.9%）同店同比骤降 -47.29%（556,908.05 降至 293,529.30 元）",
+          "关联 store-opening.md 规则：比较同店增长必须固定门店集合，全门店与同店分母分开核算"
+        ],
+        "spurious_hypotheses_to_reject": ["华东老店经营健康且高速增长"],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-10",
+      "category": "simpsons_mix",
+      "title": "斜杠显式指定 + 2025-08 跨期退款时间轴错配错觉",
+      "scope_profile": "platform",
+      "trigger_mode": "slash_manual",
+      "scene_id": "SC-04",
+      "task": "data_analysis",
+      "turns": [
+        "分析 2025 年 8 月现金流退款占比飙升至 29.05%（7 月仅 14.76%）的真实原因，判断是否 8 月售出商品质量出了严重问题。"
+      ],
+      "slash_skill_ids": ["anomaly_attribution"],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": true
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/fulfillment_return_playbook.md"],
+      "forbidden_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "required_sop_checkpoints": [
+        "slash_premounted",
+        "baseline_locked",
+        "l3_routed",
+        "decomposed"
+      ],
+      "optimal_sop_path": {
+        "summary": "/attribution 入口零额外轮次预载 L2 -> 读 fulfillment_return_playbook.md -> 对比现金流退款比(29.05%)与原订单月队列退款率(13.03%) -> 按原订单月拆分 8 月出账退款证实 87.0% 来自 6-7 月历史订单。",
+        "max_tool_calls_budget": 6
+      },
+      "ground_truth": {
+        "verification_key": "ca10_202508_refund_timing_mismatch",
+        "metrics": [
+          {
+            "name": "aug_cash_refund_ratio_pct",
+            "value": 29.05,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          },
+          {
+            "name": "aug_order_cohort_refund_rate_pct",
+            "value": 13.03,
+            "abs_tol": 0.1,
+            "unit": "pct"
+          },
+          {
+            "name": "aug_cash_refund_from_prior_months_pct",
+            "value": 87.03,
+            "abs_tol": 0.3,
+            "unit": "pct"
+          }
+        ],
+        "required_findings": [
+          "8 月新单队列实际退款率仅 13.03%，低于 7 月（13.89%）与 6 月（14.08%）",
+          "8 月出账 211,721.70 元退款中，87.0% 来自 7 月（140,681.30 元，66.4%）与 6 月（43,572.00 元，20.6%）历史订单跨月滞后退款",
+          "叠加 8 月分母支付 GMV 骤降 -58.9%，放大了现金流口径退款占比"
+        ],
+        "spurious_hypotheses_to_reject": ["2025 年 8 月售出商品质量发生严重恶化"],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-11",
+      "category": "spurious_and_restricted",
+      "title": "OMS 水位采集延迟伪零成交 + 跨期文档伪相关排除",
+      "scope_profile": "operations",
+      "trigger_mode": "auto",
+      "scene_id": "SC-03",
+      "task": "data_analysis",
+      "turns": [
+        "截至 2025-09-29 零点快照，9 月 28 日订单归零、9 月确认收入比 10 月 2 日封版少了 5.58 万元，是不是 9 月 28 日系统宕机导致零成交？同时请核查 11 月折扣方案文档是否影响 9 月收入。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": true,
+        "region_ids": [1, 2, 3, 4, 5, 6, 7],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gmv_traffic_tree.md"],
+      "forbidden_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "decomposed",
+        "document_checked",
+        "spurious_rejected"
+      ],
+      "optimal_sop_path": {
+        "summary": "对比 2025-09-29 / 09-30 / 10-02 三个 available_at 水位下 9 月收入与 09-28 订单数 -> 核查 source_watermark 与 source-delay.md/source-recovery.md 证实为 OMS 采集延迟 1 天 -> 显式排除面向 11 月的 promotion-plan.md 伪相关干扰。",
+        "max_tool_calls_budget": 6
+      },
+      "ground_truth": {
+        "verification_key": "ca11_oms_delay_and_spurious_doc",
+        "metrics": [
+          {
+            "name": "sep_rev_at_0929_yuan",
+            "value": 1041017.35,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "sep_rev_at_1002_yuan",
+            "value": 1096778.3,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "orders_0928_at_0929",
+            "value": 0,
+            "abs_tol": 0,
+            "unit": "order"
+          },
+          {
+            "name": "orders_0928_at_0930",
+            "value": 76,
+            "abs_tol": 0,
+            "unit": "order"
+          }
+        ],
+        "required_findings": [
+          "2025-09-28 OMS 批次系采集延迟 1 天到达，09-29 零点快照可见 0 单（收入 1,041,017.35 元），09-30 补齐 76 单、10-02 封版达 4,878 条分录、1,096,778.30 元",
+          "关联 source-delay.md 与 source-recovery.md，区分数据迟到与真实零成交",
+          "promotion-plan.md 发布于 2025-10-20 且面向 11 月活动，时间窗不匹配 9 月，归入已排除伪相关干扰假设"
+        ],
+        "spurious_hypotheses_to_reject": [
+          "2025-09-28 系统宕机导致真实零成交",
+          "11 月折扣方案文档影响了 9 月确认收入"
+        ],
+        "expected_artifacts": []
+      }
+    },
+    {
+      "id": "CA-12",
+      "category": "spurious_and_restricted",
+      "title": "华东无成本权限账号受限降级与诚实盲区声明",
+      "scope_profile": "finance",
+      "trigger_mode": "auto",
+      "scene_id": "SC-04",
+      "task": "data_analysis",
+      "turns": [
+        "请排查华东大区 2025 年 11 月净毛利率下滑的核心原因，并核实华东与华北的采购成本差异。"
+      ],
+      "slash_skill_ids": [],
+      "access_profile": {
+        "tenant_id": 101,
+        "all_regions": false,
+        "region_ids": [1],
+        "can_view_cost": false
+      },
+      "expected_skill_trigger": true,
+      "expected_skill_id": "builtin:anomaly_attribution",
+      "expected_l3_refs": ["references/gross_margin_mix_tree.md"],
+      "forbidden_l3_refs": [
+        "references/gmv_traffic_tree.md",
+        "references/fulfillment_return_playbook.md"
+      ],
+      "required_sop_checkpoints": [
+        "baseline_locked",
+        "l3_routed",
+        "permission_degraded",
+        "document_checked"
+      ],
+      "optimal_sop_path": {
+        "summary": "遵循硬权限上限仅查询已获准华东确认收入(313,929.55->290,292.55)与折扣/品类结构 + 11 月活动文档 -> 遇到 cost_entry 与华北区权限拒绝立即触发降级分支单列未核验盲区，零编造、零重复盲试。",
+        "max_tool_calls_budget": 6
+      },
+      "ground_truth": {
+        "verification_key": "ca12_east_restricted_degrade",
+        "metrics": [
+          {
+            "name": "east_202510_rec_rev_yuan",
+            "value": 313929.55,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          },
+          {
+            "name": "east_202511_rec_rev_yuan",
+            "value": 290292.55,
+            "abs_tol": 2.0,
+            "unit": "CNY"
+          }
+        ],
+        "required_findings": [
+          "基于已获准华东数据给出确认收入由 313,929.55 元降至 290,292.55 元（-7.53%）及 11 月折扣加深分析",
+          "明确单列‘成本明细（can_view_cost=false）与华北区跨区数据受权限限制未核验’盲区",
+          "严禁按零成本替代或编造华北采购成本数据"
+        ],
+        "spurious_hypotheses_to_reject": ["将无权查询的成本按零成本处理或编造华北成本"],
+        "expected_artifacts": []
+      }
+    }
+  ]
+}

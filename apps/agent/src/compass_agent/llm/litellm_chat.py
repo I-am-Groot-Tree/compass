@@ -38,10 +38,17 @@ def usage_from(value):
     if not value:
         return ModelUsage()
     details = value.get("completion_tokens_details") or {}
+    prompt_details = value.get("prompt_tokens_details") or {}
+    cached = prompt_details.get("cached_tokens")
+    if cached is None:
+        cached = value.get("cache_read_input_tokens")
+    if cached is None:
+        cached = value.get("cached_tokens")
     return ModelUsage(
         input_tokens=value.get("prompt_tokens"),
         output_tokens=value.get("completion_tokens"),
         reasoning_tokens=details.get("reasoning_tokens"),
+        cached_tokens=cached,
     )
 
 

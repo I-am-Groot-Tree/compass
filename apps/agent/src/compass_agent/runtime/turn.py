@@ -529,7 +529,7 @@ class RuntimeTurn(AgentExecutor):
             dispatch,
             budget=budget,
             publish_text=publish_text,
-            model_timeout=None if search else 25,
+            model_timeout=None if search else 180,
             public_response=lambda response: not bool(search),
             handle_incomplete=handle_incomplete,
         )

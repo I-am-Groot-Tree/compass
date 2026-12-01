@@ -52,7 +52,15 @@ def _effective_mcp_ids(journal) -> tuple[frozenset[UUID], frozenset[UUID], dict[
 
 
 def freeze_work_entry(
-    journal, *, requires_plan=False, is_semantic_maintainer=False, required_tools=()
+    journal,
+    *,
+    requires_plan=False,
+    is_semantic_maintainer=False,
+    required_tools=(),
+    scope_profile: str = "platform",
+    task: str = "data_analysis",
+    scene_id: str = "SC-01",
+    grants: dict | None = None,
 ):
     path = execution_path.get()
     key = f"tools/v3/work-entry/{path}"
@@ -63,6 +71,10 @@ def freeze_work_entry(
             from compass_agent.goal.controller import open_goal
             from compass_agent.schemas import TrustedContext
             from compass_agent.semantic.service import has_session_draft
+            from compass_agent.skills.runtime import (
+                derive_capability_grants,
+                freeze_skill_work_entry,
+            )
 
             active_goal = open_goal(tx, run.session_id)
             effective_mcp, _, loading_modes = _effective_mcp_ids(journal)
@@ -81,6 +93,20 @@ def freeze_work_entry(
                 eager_bytes=eager_bytes,
             )
             deferred_hint = build_deferred_catalog_hint(deferred_universe.values())
+            caller_role = (
+                "subagent" if path != "root" else "scheduler" if journal.scheduled else "root"
+            )
+            freeze_skill_work_entry(
+                journal,
+                tx,
+                run,
+                path,
+                scope_profile=scope_profile,
+                task=task,
+                scene_id=scene_id,
+                caller_role=caller_role,
+                capability_grants=derive_capability_grants(journal, grants),
+            )
             frozen = {
                 "has_active_plan": bool(journal.entry_plan_active),
                 "has_active_goal": bool(active_goal and active_goal.status in {"active", "paused"}),
@@ -118,6 +144,55 @@ def assemble(journal, tx, ctx, draft, grants, *, requires_plan=False):
     effective_mcp, default_mcp, loading_modes = _effective_mcp_ids(journal)
     mode, eager_limit, eager_bytes = _tool_search_settings(journal)
     discovered_names = read_discovered_tools(journal, tx, path)
+    from compass_agent.skills.package import load_generation_manifests
+    from compass_agent.skills.runtime import read_skill_runtime_state
+
+    skill_entry, skill_active = read_skill_runtime_state(journal, tx, path)
+    slash_recommended = frozenset(str(v) for v in skill_entry.get("slash_recommended_tools", ()))
+    slash_preloaded_set = set(skill_entry.get("slash_preloaded", ()))
+    runtime_skill_tools: list[str] = []
+    skill_gen = int(skill_entry.get("generation") or 0)
+    if tx is not None and skill_gen > 0 and skill_active.get("activated"):
+        manifests = load_generation_manifests(tx, skill_gen)
+        for cid in skill_active.get("activated", ()):
+            if cid in slash_preloaded_set:
+                continue
+            spec = manifests.get(cid)
+            if spec:
+                for tool_name in spec.recommended_tools:
+                    if tool_name not in runtime_skill_tools and tool_name not in slash_recommended:
+                        runtime_skill_tools.append(tool_name)
+        active_meta = getattr(journal, "active_skill_meta", None)
+        if active_meta is None:
+            active_meta = {}
+            journal.active_skill_meta = active_meta
+        last_cid = skill_active["activated"][-1]
+        if last_cid in manifests:
+            active_meta[path] = {
+                "skill_id": last_cid,
+                "skill_title": manifests[last_cid].title,
+                "generation": skill_gen,
+            }
+
+    skill_hints = getattr(journal, "skill_catalog_hints", None)
+    if skill_hints is None:
+        skill_hints = {}
+        journal.skill_catalog_hints = skill_hints
+    hint_parts = [
+        p
+        for p in (
+            skill_entry.get("l1_catalog_markdown", ""),
+            skill_entry.get("slash_preload_markdown", ""),
+        )
+        if p
+    ]
+    skill_hints[path] = "\n\n".join(hint_parts) if hint_parts else None
+
+    has_eligible = (
+        bool(skill_entry.get("eligible_ids"))
+        if skill_entry
+        else ("load_skill" in (getattr(journal, "tool_entries", None) or {}))
+    )
     inputs = AssemblyInput(
         scope_profile=ctx.scope_profile,
         task=ctx.task,
@@ -137,6 +212,10 @@ def assemble(journal, tx, ctx, draft, grants, *, requires_plan=False):
         tool_search_eager_limit=eager_limit,
         tool_search_eager_bytes=eager_bytes,
         discovered_tool_names=discovered_names,
+        skill_recommended=slash_recommended,
+        runtime_skill_tools=tuple(runtime_skill_tools),
+        has_selected_skills=bool(slash_preloaded_set or selection.get("skillIds")),
+        has_eligible_skills=has_eligible,
         has_active_plan=bool(frozen.get("has_active_plan")),
         has_active_goal=bool(frozen.get("has_active_goal")),
         has_semantic_draft=bool(frozen.get("has_semantic_draft")),

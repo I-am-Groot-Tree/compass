@@ -15,6 +15,7 @@ import type { RunView } from "@/contracts/agent-response";
 import { CitedAnswer } from "./cited-answer";
 import { DurableRunActions } from "./durable-run-actions";
 import { AppLink } from "./shell/app-link";
+import { SkillArtifactCard } from "./skill-artifact-group";
 import { WorkflowSaveCard } from "./workflow-save-card";
 import { withDatabaseQuerySummary } from "./ui/database-query-summary";
 import {
@@ -510,12 +511,31 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
                 workspaceId: scope.workspaceId,
               });
               const url = `/api/web/v1/analysis/runs/${turn.runId}/artifacts/${artifact.id}?${query}`;
+              if (artifact.mediaType !== "image/png") {
+                return (
+                  <SkillArtifactCard
+                    key={artifact.id}
+                    artifact={artifact}
+                    runId={turn.runId!}
+                    scope={scope}
+                  />
+                );
+              }
               return (
                 <figure className="analysis-chart" key={artifact.id}>
-                  <Image src={url} unoptimized width={768} height={512} alt="Python 分析图表" />
+                  <Image
+                    src={url}
+                    unoptimized
+                    width={768}
+                    height={512}
+                    alt={artifact.title || "Python 分析图表"}
+                  />
                   <figcaption>
-                    <span>分析图表 · PNG · {Math.ceil(artifact.byteSize / 1024)} KiB</span>
-                    <a href={url} download="chart.png">
+                    <span>
+                      {artifact.title || "分析图表"} · PNG · {Math.ceil(artifact.byteSize / 1024)}{" "}
+                      KiB
+                    </span>
+                    <a href={url} download={artifact.name || "chart.png"}>
                       下载图表
                     </a>
                   </figcaption>

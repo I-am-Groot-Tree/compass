@@ -26,6 +26,7 @@ services:
     privileged: true
     volumes:
       - nas-data:/data
+      - skills-bundles:/exports/skills
     networks:
       control:
         ipv4_address: 172.29.18.2
@@ -54,3 +55,5 @@ networks:
         - subnet: 172.29.18.0/24
 volumes:
   nas-data:
+  skills-bundles:
+    name: compass-skills-bundles

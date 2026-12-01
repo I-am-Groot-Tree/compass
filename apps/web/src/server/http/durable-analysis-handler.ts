@@ -12,6 +12,7 @@ import { requireCsrf, requireSameOrigin } from "./security";
 export function isDurableAnalysisRoute(route: string, request: Request) {
   return (
     route === "analysis/runtime/usage" ||
+    route === "analysis/skills" ||
     /^analysis\/schedules(?:\/|$)/.test(route) ||
     /^analysis\/sessions(?:\/|$)/.test(route) ||
     /^analysis\/runs\/[^/]+\/(events|pause|resume|decisions|reconcile|waits|timeline|semantic-results|citations|children)(?:\/|$)/.test(
@@ -51,6 +52,7 @@ export async function handleDurableAnalysis(request: Request, token: string) {
       }
     } else if (route === "analysis/runtime/usage" && request.method === "GET")
       result = "RuntimeUsage";
+    else if (route === "analysis/skills" && request.method === "GET") result = "AvailableSkillList";
     else if (route === "analysis/sessions" && request.method === "GET") result = "SessionList";
     else if (route === "analysis/sessions/submit" && request.method === "POST") {
       contract = "SessionSubmit";

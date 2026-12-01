@@ -364,7 +364,11 @@ export async function workflowAssetAgent(
 }
 
 export async function analysisArtifactAgent(
-  options: CommonOptions & { runId: string; artifactId: string },
+  options: CommonOptions & {
+    runId: string;
+    artifactId: string;
+    disposition?: "inline" | "attachment";
+  },
 ): Promise<Response> {
   const serviceToken = process.env.COMPASS_AGENT_SERVICE_TOKEN;
   if (!serviceToken) throw unavailable();
@@ -374,6 +378,7 @@ export async function analysisArtifactAgent(
       `/v1/analysis/runs/${encodeURIComponent(options.runId)}/artifacts/${encodeURIComponent(options.artifactId)}`,
       process.env.AGENT_API_URL ?? "http://127.0.0.1:8102",
     );
+    if (options.disposition) url.searchParams.set("disposition", options.disposition);
     const upstream = await fetch(url, {
       headers: agentHeaders(
         options.context,
@@ -386,10 +391,10 @@ export async function analysisArtifactAgent(
     });
     if (!upstream.ok) throw domainError(await boundedJson(upstream), upstream.status);
     const media = upstream.headers.get("content-type") ?? "";
-    const csv = media === "text/csv; charset=utf-8";
-    const dashboard = media === "application/json";
-    const report = media === "text/markdown; charset=utf-8";
-    if ((!csv && !dashboard && !report && media !== "image/png") || !upstream.body)
+    const csv = media === "text/csv; charset=utf-8" || media === "text/csv";
+    const jsonDoc = media === "application/json" || media === "application/json; charset=utf-8";
+    const report = media === "text/markdown; charset=utf-8" || media === "text/markdown";
+    if ((!csv && !jsonDoc && !report && media !== "image/png") || !upstream.body)
       throw protocolError();
     const reader = upstream.body.getReader();
     let size = 0;
@@ -412,9 +417,26 @@ export async function analysisArtifactAgent(
       (data.length < 8 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
     )
       throw protocolError();
-    if (dashboard && !isModelContract("DashboardDocumentV1", JSON.parse(data.toString("utf8"))))
-      throw protocolError();
-    if (report) new TextDecoder("utf-8", { fatal: true }).decode(data);
+    const upstreamDisp = upstream.headers.get("content-disposition") ?? "";
+    if (jsonDoc) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+      } catch {
+        throw protocolError();
+      }
+      const looksLikeDashboard =
+        upstreamDisp.includes('filename="dashboard.json"') ||
+        (parsed !== null && typeof parsed === "object" && "widgets" in parsed);
+      if (looksLikeDashboard && !isModelContract("DashboardDocumentV1", parsed))
+        throw protocolError();
+    }
+    if (report || csv) new TextDecoder("utf-8", { fatal: true }).decode(data);
+    const sha256Header = upstream.headers.get("x-compass-content-sha256");
+    const fallbackName = jsonDoc ? "dashboard.json" : report ? "report.md" : "analysis.csv";
+    const matchedName = /filename="([A-Za-z0-9._-]+)"/.exec(upstreamDisp)?.[1] ?? fallbackName;
+    const dispMode =
+      media === "image/png" || options.disposition === "inline" ? "inline" : "attachment";
     return new Response(data, {
       headers: {
         ...privateHeaders,
@@ -422,8 +444,9 @@ export async function analysisArtifactAgent(
         "X-Content-Type-Options": "nosniff",
         "Content-Disposition":
           media === "image/png"
-            ? 'inline; filename="chart.png"'
-            : `attachment; filename="${dashboard ? "dashboard.json" : report ? "report.md" : "analysis.csv"}"`,
+            ? `inline; filename="${matchedName === fallbackName ? "chart.png" : matchedName}"`
+            : `${dispMode}; filename="${matchedName}"`,
+        ...(sha256Header ? { "X-Compass-Content-SHA256": sha256Header } : {}),
         "X-Compass-View-Revision": options.revision,
       },
     });

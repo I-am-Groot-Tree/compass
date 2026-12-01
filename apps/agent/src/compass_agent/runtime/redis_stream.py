@@ -236,9 +236,8 @@ class OutboxPublisher:
                     await self.streams.append(
                         run, packet, outbox=box.id, index=index, count=len(box.payload["packets"])
                     )
+            if pending or run_id in self.dirty:
                 await self._project(run_id)
-                run = await asyncio.to_thread(self.store.read_run, run_id)
-            await self._project(run_id)
             run = await asyncio.to_thread(self.store.read_run, run_id)
             await self.streams.retain_terminal(
                 run, await asyncio.to_thread(self.store.pending, run_id)

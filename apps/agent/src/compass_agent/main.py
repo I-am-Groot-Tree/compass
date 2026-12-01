@@ -25,6 +25,7 @@ from compass_agent.api.schedules import router as schedules_router
 from compass_agent.api.semantic import router as semantic_router
 from compass_agent.api.sessions import internal_router
 from compass_agent.api.sessions import router as session_router
+from compass_agent.api.skills import router as skills_router
 from compass_agent.api.workflows import router as workflow_asset_router
 from compass_agent.context_ops.mcp_server import router as contextops_mcp_router
 from compass_agent.data_connections.entities import DataConnection
@@ -86,6 +87,7 @@ async def lifespan(app):
             api_key=settings.compass_sandbox_api_key.get_secret_value(),
             image=settings.compass_sandbox_image,
             volume_prefix=settings.compass_sandbox_volume_prefix,
+            skills_volume=settings.compass_sandbox_skills_volume,
         )
         if settings.compass_sandbox_enabled
         else None
@@ -100,7 +102,9 @@ async def lifespan(app):
         ),
         sandbox=sandbox,
         policy=ToolBatchPolicy(
-            mode=settings.compass_tool_batch_mode, failure_mode=settings.compass_tool_failure_mode
+            mode=settings.compass_tool_batch_mode,
+            max_concurrency=10,
+            failure_mode=settings.compass_tool_failure_mode,
         ),
     )
     closing = asyncio.Event()
@@ -246,6 +250,7 @@ app.include_router(contextops_mcp_router)
 app.include_router(starter_router)
 app.include_router(mcp_router)
 app.include_router(plugins_router)
+app.include_router(skills_router)
 app.include_router(run_router)
 app.include_router(session_router)
 app.include_router(goal_router)

@@ -69,6 +69,7 @@ class SandboxBackend(LegacyBackend):
         creator = started = finished = False
         remote_id = None
         status, reason, payload, chart = "error", "sandbox_failed", None, None
+        named_files: tuple[tuple[str, str, bytes], ...] = ()
         try:
             async with asyncio.timeout(context.control.remaining):
                 while True:
@@ -154,7 +155,7 @@ class SandboxBackend(LegacyBackend):
                 if collected.error or collected.exit_code not in {0, None}:
                     raise ToolRejected("sandbox_collection_failed")
                 raw = "".join(line.text for line in collected.logs.stdout)
-                if len(raw.encode()) > 800 * 1024:
+                if len(raw.encode()) > 2 * 1024 * 1024:
                     raise ToolRejected("sandbox_collection_failed")
                 envelope = json.loads(raw)
                 payload = bounded_payload(envelope["result"])
@@ -162,6 +163,19 @@ class SandboxBackend(LegacyBackend):
                     chart = base64.b64decode(envelope["chart"], validate=True)
                 elif envelope.get("chartRejected"):
                     chart = b"invalid"
+                if isinstance(envelope.get("artifacts"), list):
+                    named_files = tuple(
+                        (
+                            str(item["name"]),
+                            str(item["mediaType"]),
+                            base64.b64decode(item["dataBase64"], validate=True),
+                        )
+                        for item in envelope["artifacts"]
+                        if isinstance(item, dict)
+                        and isinstance(item.get("name"), str)
+                        and isinstance(item.get("mediaType"), str)
+                        and isinstance(item.get("dataBase64"), str)
+                    )
                 if context.sandbox_access is not None:
                     await context.sandbox_access(
                         await asyncio.to_thread(self.shared.source_runs, allocation)
@@ -215,6 +229,7 @@ class SandboxBackend(LegacyBackend):
             "confirmed" if finished else "unconfirmed",
             payload if status == "ok" and finished else None,
             file=chart if status == "ok" and finished else None,
+            named_files=named_files if status == "ok" and finished else (),
             reason_code=reason if finished else "sandbox_command_unconfirmed",
             environment_id=allocation.sandbox_id if allocation else None,
         )

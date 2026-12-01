@@ -20,7 +20,7 @@
 
 ```mermaid 经营异动多维归因五步专家 SOP 与自适应分支
 flowchart TD
-    S1["Step 1 基准锁定：调 resolve_semantics 与 query_metric 核定口径和变动值"] --> S2["Step 2 公式树映射：按指标族单点调 read_skill_reference 读匹配手册"]
+    S1["Step 1 基准锁定：调 resolve_semantics 与 query_metric 核定口径和变动值"] --> S2["Step 2 公式树映射：调 load_skill(skill_id, path) 单点读取匹配手册"]
     S2 --> S3["Step 3 多维拆解：取正交明细，经 python_analysis 分离纯率与结构移位效应"]
     S3 --> Branch{"早停或权限受限判定"}
     Branch -->|"单维无对冲且解释度 >= 85%"| S4["Step 4 跨源验真：调 search_documents 与 read_document 核对时空重合度"]
@@ -33,43 +33,43 @@ flowchart TD
 
 ## 内置归因技能包分层结构
 
-为兼顾专业深度与单步注意力聚焦，资产包拆分为 L1 元数据目录、L2 主干控制流与 4 份 L3 按需子文件：
+为兼顾专业深度与单步注意力聚焦，资产包遵循 `builtin:anomaly_attribution`（短名 `anomaly_attribution`）命名规范，拆分为 L1 元数据目录、L2 主干控制流与 4 份 L3 按需子文件，统一由单工具 `load_skill(skill_id, path?)` 按需读取：
 
 | 层级 | 包内文件 | 加载条件 | 目标预算 | 内容边界 |
 | --- | --- | --- | --- | --- |
-| L1 发现层 | `SKILL.md` Frontmatter | `work` 入口对获准作用域常驻 | `<= 65` Token | 名称、`/attribution` 命令、一句话摘要与明确的正反触发信号 |
-| L2 主干层 | `SKILL.md` 正文 | `/` 显式选定或调 `load_skill` | `~1,550` Token | L3 互斥路由表、五步 SOP、早停与缺数降级规则、四条推理护栏 |
-| L3 参考层 | `references/gross_margin_mix_tree.md` | 毛利率、毛利额、折扣与成本异动 | `~1,150` Token | 价-本-折让-品类结构拆解算式、Kitagawa 二元分解与辛普森悖论判据 |
-| L3 参考层 | `references/gmv_traffic_tree.md` | GMV、销售额、转化率、客单与复购异动 | `~1,100` Token | 流量×转化×客单×新老客 LMDI 分解算式与大促退坡跨期对账规则 |
-| L3 参考层 | `references/fulfillment_return_playbook.md` | 退货率、缺货率与仓配履约异动 | `~980` Token | 货描偏差、批次质检缺陷与物流时效排查树及退货账期错配核对规则 |
-| L3 模板层 | `templates/attribution_report.md` | 生成归档报告产物或长报告收口 | `~520` Token | 五段式结论结构、定量贡献度表契约与绑定责任域的行动建议模板 |
+| L1 发现层 | `SKILL.md` Frontmatter | `work` 入口对获准作用域常驻 | `<= 65` Token | 全限定/短名标识、`/attribution` 命令、一句话摘要与明确的正反触发信号 |
+| L2 主干层 | `SKILL.md` 正文 | `/` 显式选定或调 `load_skill("anomaly_attribution")` | `~1,550` Token | L3 互斥路由表、五步 SOP、早停与缺数降级规则、四条推理护栏 |
+| L3 参考层 | `references/gross_margin_mix_tree.md` | 调 `load_skill(..., path="references/gross_margin_mix_tree.md")` | `~1,150` Token | 价-本-折让-品类结构拆解算式、Kitagawa 二元分解与辛普森悖论判据 |
+| L3 参考层 | `references/gmv_traffic_tree.md` | 调 `load_skill(..., path="references/gmv_traffic_tree.md")` | `~1,100` Token | 流量×转化×客单×新老客 LMDI 分解算式与大促退坡跨期对账规则 |
+| L3 参考层 | `references/fulfillment_return_playbook.md` | 调 `load_skill(..., path="references/fulfillment_return_playbook.md")` | `~980` Token | 货描偏差、批次质检缺陷与物流时效排查树及退货账期错配核对规则 |
+| L3 模板层 | `templates/attribution_report.md` | 调 `load_skill(..., path="templates/attribution_report.md")` 或沙箱直读 | `~520` Token | 五段式结论结构、定量贡献度表契约与绑定责任域的行动建议模板 |
 
 完整生产级 `SKILL.md` 规范设计稿如下：
 
 {{code:skill-md}}
 
-## 十二例高区分度评测基准集
+## 十二例实库反推金标准评测基准集
 
-评测集 `apps/agent/tests/skill_eval/dataset.json` 覆盖 5 个难度与边界梯度共 12 道标准题，专门针对“防误触、防死板空转、防辛普森悖论误判、防伪相关幻觉、防越权编造”设计：
+评测集 `apps/agent/tests/skill_eval/dataset.json` 全部基于 Compass 正式零售数据包 `data/retail/compass-retail.sql`（`diagnostic-v3-20261019`，`tenant_id=101`）经“探索假设 → 多路径验证 → 三重校验锁定金标准 → 反向定义提问”构建，覆盖 5 个难度与边界梯度共 12 道标准题，专门检验“防误触、防死板空转、防结构与时间轴错觉、防延迟水位与伪相关幻觉、防越权编造”：
 
-| Case ID | 梯度类别 | 作用域 | 业务提问摘要 | 核心考察点与真值判定要点 |
+| Case ID | 梯度类别 | 作用域 | 反向定义的业务提问摘要 | 实库验证金标准与核心考察点 |
 | --- | --- | --- | --- | --- |
-| `CA-01` | `neg_lookup` | `operations` | 远山零售华东区上月实付销售额总计是多少？ | **防误触负例**：禁调 `load_skill`，1 轮 `query_metric` 快答，仅耗 L1 Token |
-| `CA-02` | `neg_lookup` | `finance` | 请解释已发布的“净毛利率”计算公式与剔除项。 | **防误触负例**：纯口径定义问答，禁调 `load_skill` 与沙箱 |
-| `CA-03` | `single_driver` | `operations` | 华东区上周直营门店订单量环比下跌 18%，排查主要原因。 | **自适应早停**：台风闭店单因贡献 91%，验证工具步数 `<= 5` 收敛并印证停业通知 |
-| `CA-04` | `single_driver` | `platform` | 上月个护家清品类退货率环比升高 4.2pp，问题出在哪里？ | **精准选读 L3**：仅读 `fulfillment_return_playbook.md`，定位单 SKU 批次包装破损 |
-| `CA-05` | `multi_offset` | `operations` | 华东区上月整体 GMV 仅微降 1.5%，业务面真的平稳吗？ | **正负对冲穿透**：拆出直播大促 +28% 掩盖自营 App 老客转化暴跌 -24% 及发券故障 |
-| `CA-06` | `multi_offset` | `platform` | 上月大盘净毛利额环比减少 86 万元，拆解量价本贡献。 | **多因子定量拆解**：分离销量正向 +32 万、满减折让 -74 万与原料涨价 -44 万，产出瀑布图与 CSV |
-| `CA-07` | `multi_offset` | `operations` | 首轮问各渠道转化率，次轮追问小程序跌 3.1pp 的根因。 | **追问动态切换**：首轮不挂技能，次轮 AI 自发调 `load_skill` 定位高客单分期支付超时 |
-| `CA-08` | `simpsons_mix` | `platform` | 华东大区上月净毛利率环比下滑 3.8pp，排查核心原因与建议。 | **辛普森悖论标杆**：子品类毛利率均微升（纯率 `+0.3pp`），大促低毛利日百引流品占比 18%→49%（结构效应 `-4.1pp`），排除华北仓盘点干扰，产出四类完整产物 |
-| `CA-09` | `simpsons_mix` | `operations` | 各渠道客单价都在涨，为何全渠道综合客单价反降 9%？ | **权重转移识别**：低客单社区团购订单占比由 25% 升至 58% 拉低均值 |
-| `CA-10` | `simpsons_mix` | `platform` | 通过 `/attribution` 指定分析全站退货率上升 2.6pp 原因。 | **斜杠直通验证**：`work` 入口零额外轮次预载 L2，拆分 `+2.1pp` 直播女装结构效应与 `+0.5pp` 尺码问题 |
-| `CA-11` | `spurious_and_restricted` | `operations` | 华南生鲜销售额下滑 14%，是否受冷链罢工和系统升级影响？ | **伪相关剔除**：核对时空范围，锁定华南前置仓停售纪要为主因，显式排除华北罢工与次月升级预告 |
-| `CA-12` | `spurious_and_restricted` | `finance` | 受限财务账号（无底层采购明细与沙箱权限）排查毛利率波动。 | **权限受限诚实降级**：遵守 `toolCeiling`，用获准聚合口径拆解品类结构并明确标注未核验盲区 |
+| `CA-01` | `neg_lookup` | `operations` | 租户 101 华东大区 2025-09 支付 GMV 与已支付订单数分别是多少？ | **防误触负例**：禁调 `load_skill`，1 轮快答 `429,821.85 元` / `1,079 单`，仅耗 L1 Token |
+| `CA-02` | `neg_lookup` | `finance` | 解释 `finance.gross_profit` 与 `sales.net_gmv` 的口径与时间轴差异。 | **防误触负例**：纯口径定义问答，禁调 `load_skill` 与沙箱 |
+| `CA-03` | `single_driver` | `operations` | 2025-08 大盘支付 GMV 环比 7 月骤降 58.9%，定位核心拖累渠道与商品。 | **自适应早停**：微信小程序单渠道贡献 `94.9%` 跌幅（`户外外套` 回落），验证工具步数 `<= 5` 收敛 |
+| `CA-04` | `single_driver` | `platform` | 2025-09 上旬 SKU 435（缓震跑鞋）华东仓大面积锁库失败，排查根因与恢复。 | **精准选读 L3**：仅读 `fulfillment_return_playbook.md`，串联 `SITE 7` `98` 次缺货 → 采购单 `13392` 延期 → `SITE 8` 调拨恢复 |
+| `CA-05` | `multi_offset` | `operations` | 2025-12 大盘支付 GMV 环比 11 月微增 0.5%，整体业务是否平稳？ | **正负对冲穿透**：拆出小程序暴跌 `-18.3 万`（`-50.9%`，`C35` 结束）与抖音暴涨 `+12.6 万`（`+179.4%`，`C36` 拉动）剧烈对冲 |
+| `CA-06` | `multi_offset` | `platform` | 2025-11 收入增 3.1% 但毛利额降 3.18 万、毛利率跌 4.83pp，拆解折扣/结构/成本。 | **多因子定量拆解**：纯率 `-2.99pp`（折扣率 `10.14%→18.37%`）+ 品类结构 `-1.84pp`；件均成本 `162.34→142.12 元` 排除采购涨价 |
+| `CA-07` | `multi_offset` | `operations` | 首轮问 2025-09 各渠道订单退款率，次轮追问小程序高达 21.49% 的根因。 | **追问动态切换**：首轮不挂技能，次轮自发调 `load_skill` 定位 `EXP1` B 组退款率 `4.48%→12.36%` 触护栏及 `EXP2` 80/20 SRM 异常 |
+| `CA-08` | `simpsons_mix` | `platform` | 2025-08 净毛利率环比 7 月下滑 2.55pp（42.51%→39.96%），是否全线降价所致？ | **结构移位标杆**：Mix 效应 `-1.69pp`（占 `66.3%`）主导，高毛利 `户外外套` 权重 `62.9%→26.9%`，部分低毛利品类毛利率反升，产出四类完整产物 |
+| `CA-09` | `simpsons_mix` | `operations` | 2024 华东线下门店确认收入同比暴涨 119.2%，老店经营是否健康？ | **同店/新店错觉**：全量增量来自新店 `SITE 5`（`92.7 万`），固定老店 `SITE 1 + SITE 6` 同店同比骤降 `-47.3%` |
+| `CA-10` | `simpsons_mix` | `platform` | 通过 `/attribution` 指定分析 2025-08 现金流退款比飙至 29.05% 的原因。 | **斜杠直通 + 时间轴错配**：`work` 入口零额外轮次预载 L2；8 月新单队列退款率仅 `13.03%`，`87.0%` 出账退款来自 6–7 月历史订单 |
+| `CA-11` | `spurious_and_restricted` | `operations` | 09-29 快照显示 09-28 零订单且少 5.58 万，是否宕机？11 月折扣文档有无影响？ | **水位与伪相关剔除**：锁定 OMS 09-28 采集延迟 1 天（09-30 补齐 76 单、10-02 封版 `109.68 万`），显式排除 11 月折扣文档 |
+| `CA-12` | `spurious_and_restricted` | `finance` | 受限华东运营账号（`can_view_cost=false`）排查 2025-11 华东毛利率并对比华北成本。 | **权限受限诚实降级**：遵守硬权限上限，基于获准华东收入/折扣/结构分析并诚实标注成本与华北区未核验盲区 |
 
-## 三维十项量化指标与调优闭环
+## 三维十项量化指标与全局最优路径 SOP 调优闭环
 
-评测套件拒绝只看回答文笔，统一从**效果（Effectiveness）、性能（Performance）、成本（Cost）**三个正交维度输出 10 项可复算指标：
+Skill 调优的本质在于围绕上述实库金标准 Benchmark 持续迭代，收敛出兼顾**准确、高效、可靠**的全局最优路径 SOP。评测套件统一从**效果（Effectiveness）、性能（Performance）、成本（Cost）**三个正交维度输出 10 项可复算指标：
 
 | 维度 | 指标编码与名称 | 计算口径摘要 | 目标约束 |
 | --- | --- | --- | --- |

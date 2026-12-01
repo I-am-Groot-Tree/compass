@@ -13,6 +13,7 @@ from pydantic import (
     SecretStr,
     StringConstraints,
     field_serializer,
+    field_validator,
     model_validator,
 )
 
@@ -599,12 +600,38 @@ class ToolSelection(RunContractModel):
         max_length=8,
         json_schema_extra={"uniqueItems": True},
     )
+    skill_ids: list[
+        Annotated[
+            str, Field(min_length=3, max_length=48, pattern=r"^(?:builtin:)?[a-z][a-z0-9_]{2,39}$")
+        ]
+    ] = Field(
+        default_factory=list,
+        alias="skillIds",
+        max_length=2,
+        json_schema_extra={"uniqueItems": True},
+    )
+
+    @field_validator("skill_ids", mode="after")
+    @classmethod
+    def normalize_skills(cls, values: list[str]) -> list[str]:
+        if not values:
+            return values
+        from compass_agent.skills.naming import normalize_skill_id
+        from compass_agent.tools.errors import ActionableToolRejected
+
+        normalized: list[str] = []
+        for raw in values:
+            try:
+                normalized.append(normalize_skill_id(raw))
+            except ActionableToolRejected as exc:
+                raise ValueError(exc.error.message) from exc
+        return normalized
 
     @model_validator(mode="after")
     def unique_items(self):
         if any(
             len(values) != len(set(values))
-            for values in (self.packs, self.workflow_ids, self.mcp_server_ids)
+            for values in (self.packs, self.workflow_ids, self.mcp_server_ids, self.skill_ids)
         ):
             raise ValueError("tool selections must be unique")
         return self
@@ -776,11 +803,42 @@ AnalysisFile = Annotated[
 
 class RunArtifact(RunContractModel):
     id: RunUUID
-    name: Literal["chart.png"]
-    media_type: Literal["image/png"] = Field(alias="mediaType")
-    byte_size: int = Field(alias="byteSize", ge=1, le=512 * 1024)
+    name: Annotated[str, Field(min_length=1, max_length=128)]
+    media_type: Literal["image/png", "text/csv", "application/json", "text/markdown"] = Field(
+        alias="mediaType"
+    )
+    byte_size: int = Field(alias="byteSize", ge=1, le=2 * 1024 * 1024)
     step_id: RunUUID = Field(alias="stepId")
     tool_call_id: RunToolId = Field(alias="toolCallId")
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = Field(
+        default_factory=lambda: None
+    )
+    title: Annotated[str, Field(min_length=1, max_length=160)] | None = Field(
+        default_factory=lambda: None
+    )
+    artifact_role: Annotated[str, Field(min_length=1, max_length=48)] | None = Field(
+        default_factory=lambda: None, alias="artifactRole"
+    )
+    skill_id: Annotated[str, Field(min_length=3, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillId"
+    )
+    skill_title: Annotated[str, Field(min_length=1, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillTitle"
+    )
+
+
+class AvailableSkillItem(StrictModel):
+    id: str
+    slug: str
+    title: str
+    slash_command: str = Field(alias="slashCommand")
+    summary: str
+    recommended_tools: list[str] = Field(default_factory=list, alias="recommendedTools")
+
+
+class AvailableSkillList(StrictModel):
+    scope_profile: str = Field(alias="scopeProfile")
+    items: list[AvailableSkillItem]
 
 
 class RunCompleted(RunContractModel):
@@ -1270,6 +1328,7 @@ class ModelUsage(StrictModel):
     input_tokens: int | None = Field(default=None, ge=0)
     output_tokens: int | None = Field(default=None, ge=0)
     reasoning_tokens: int | None = Field(default=None, ge=0)
+    cached_tokens: int | None = Field(default=None, ge=0)
 
 
 class OutputValidation(StrictModel):
@@ -1863,6 +1922,18 @@ class PublicArtifact(RunContractModel):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     step_id: RunUUID = Field(alias="stepId")
     tool_call_id: str = Field(alias="toolCallId", max_length=200)
+    title: Annotated[str, Field(min_length=1, max_length=160)] | None = Field(
+        default_factory=lambda: None
+    )
+    artifact_role: Annotated[str, Field(min_length=1, max_length=48)] | None = Field(
+        default_factory=lambda: None, alias="artifactRole"
+    )
+    skill_id: Annotated[str, Field(min_length=3, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillId"
+    )
+    skill_title: Annotated[str, Field(min_length=1, max_length=80)] | None = Field(
+        default_factory=lambda: None, alias="skillTitle"
+    )
 
 
 class SemanticOption(RunContractModel):
@@ -2705,13 +2776,64 @@ class ContextDecision(StrictModel):
 class ToolAssemblyItemView(StrictModel):
     name: str
     label: str
-    channel: Literal["always_on", "scene_routed", "user_selected", "tool_search_activated"]
+    channel: Literal[
+        "always_on", "scene_routed", "user_selected", "tool_search_activated", "skill_activated"
+    ]
     pack: str
 
 
 class ToolExcludedItemView(StrictModel):
     name: str
-    reason: Literal["scene", "stage", "role", "budget", "no_deferred_tools"]
+    reason: Literal["scene", "stage", "role", "budget", "no_deferred_tools", "no_eligible_skills"]
+
+
+class SkillExcludedItemView(StrictModel):
+    skill_id: str
+    reason: str
+
+
+class SkillAssemblyTraceView(StrictModel):
+    generation: int = Field(default=0, ge=0)
+    sync_source: str = "prompt_db_reader"
+    trigger_mode: Literal["none", "slash_manual", "scene_hinted", "model_auto"] = "none"
+    eligible: list[str] = Field(default_factory=list)
+    excluded: list[SkillExcludedItemView] = Field(default_factory=list)
+    activated: list[str] = Field(default_factory=list)
+    read_refs: list[str] = Field(default_factory=list)
+    unlocked_tools: list[str] = Field(default_factory=list)
+    completion_retried: bool = False
+    l1_tokens: int = Field(default=0, ge=0)
+    l2_tokens: int = Field(default=0, ge=0)
+    l3_tokens: int = Field(default=0, ge=0)
+    total_skill_tokens: int = Field(default=0, ge=0)
+
+
+class SkillMetricRow(StrictModel):
+    skill_id: str
+    title: str
+    activated_runs: int = Field(ge=0)
+    l3_read_runs: int = Field(ge=0)
+    avg_duration_ms: float | None = None
+    avg_skill_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l1_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l2_tokens: float = Field(default=0.0, ge=0.0)
+    avg_l3_tokens: float = Field(default=0.0, ge=0.0)
+    completion_retry_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+    artifacts_count: int = Field(default=0, ge=0)
+
+
+class ContextSkillsOverview(StrictModel):
+    administrator: bool
+    window: ContextWindow
+    total_runs: int = Field(ge=0)
+    activated_runs: int = Field(ge=0)
+    avg_skill_token_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    first_pass_rate: float | None = None
+    total_artifacts: int = Field(default=0, ge=0)
+    trigger_breakdown: list[ContextCount]
+    funnel: list[ContextCount]
+    skills: list[SkillMetricRow]
+    flagged_runs: list[ContextRunView] = Field(default_factory=list)
 
 
 class ToolAssemblyTraceView(StrictModel):
@@ -2737,6 +2859,9 @@ class ToolAssemblyTraceView(StrictModel):
 
 class ContextFlowNode(StrictModel):
     tool_assembly: ToolAssemblyTraceView | None = Field(default=None, alias="toolAssembly")
+    skill_assembly: SkillAssemblyTraceView | None = Field(
+        default_factory=lambda: None, alias="skillAssembly"
+    )
     id: str
     step_id: UUID
     label: str

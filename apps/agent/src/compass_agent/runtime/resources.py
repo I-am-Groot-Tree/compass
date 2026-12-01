@@ -78,6 +78,20 @@ class RuntimeResources:
                 )
             if attempt_id is None:
                 raise ModelError("artifact_attempt_missing", 409)
+            scope_meta: dict[str, object] = {
+                "tenant": str(session.tenant_id),
+                "workspace": str(session.workspace_id),
+                "owner": str(session.owner_user_id),
+            }
+            if ref.skill_id:
+                scope_meta["origin"] = "skill"
+                scope_meta["skill_id"] = ref.skill_id
+            if ref.skill_generation is not None:
+                scope_meta["skill_generation"] = ref.skill_generation
+            if ref.artifact_role:
+                scope_meta["artifact_role"] = ref.artifact_role
+            if ref.title:
+                scope_meta["title"] = ref.title
             tx.add(
                 AgentArtifact(
                     id=UUID(ref.id),
@@ -89,11 +103,7 @@ class RuntimeResources:
                     size_bytes=len(content),
                     sha256=ref.sha256,
                     content=content,
-                    scope={
-                        "tenant": str(session.tenant_id),
-                        "workspace": str(session.workspace_id),
-                        "owner": str(session.owner_user_id),
-                    },
+                    scope=scope_meta,
                     created_at=now(),
                 )
             )
@@ -105,6 +115,10 @@ class RuntimeResources:
                 "sha256": ref.sha256,
                 "stepId": str(ref.step_id),
                 "toolCallId": ref.tool_call_id,
+                **({"title": ref.title} if ref.title else {}),
+                **({"artifactRole": ref.artifact_role} if ref.artifact_role else {}),
+                **({"skillId": ref.skill_id} if ref.skill_id else {}),
+                **({"skillTitle": ref.skill_title} if ref.skill_title else {}),
             }
             self.store.outbox(
                 tx,

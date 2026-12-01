@@ -68,8 +68,9 @@ REVISIONS = {
     "0020": "0020_context_ops.py",
     "0021": "0021_shared_sandbox.py",
     "0022": "0022_plugin_marketplace_lite.py",
+    "0023": "0023_skill_observability_summary.py",
 }
-TARGET = "0022"
+TARGET = "0023"
 GOAL_TABLES = {"agent_goal", "agent_goal_entry"}
 SEMANTIC_TABLES = {
     semantic_entities.SemanticMetricOffer.__tablename__,
@@ -269,6 +270,15 @@ def inspect_version(connection, *, legacy: bool = False) -> str:
                 if revision < "0016" and table.name in PROMPT_TABLES:
                     continue
                 copied = table.to_metadata(metadata)
+                if revision < "0023" and table.name == "context_decision_summary":
+                    for constraint in list(copied.constraints):
+                        if constraint.name == "ck_ctx_summary_skill_mode":
+                            copied.constraints.remove(constraint)
+                    for index in list(copied.indexes):
+                        if index.name == "idx_ctx_summary_tenant_skill":
+                            copied.indexes.remove(index)
+                    for name in ("skill_trigger_mode", "active_skill_ids", "skill_tokens"):
+                        copied._columns.remove(copied.c[name])
                 if revision < "0022" and table.name == McpConnection.__tablename__:
                     for constraint in list(copied.constraints):
                         if constraint.name in {
@@ -532,6 +542,7 @@ def sql_delivery(start: str, target: str = TARGET) -> str:
         "0020": "971",
         "0021": "970",
         "0022": "969",
+        "0023": "967",
     }[target]
     change = "transactional Retail copy" if target == "0006" else "additive schema"
     if target == "0018":
@@ -574,6 +585,7 @@ def write_sql(*, check: bool = False) -> None:
         "0018",
         "0020",
         "0021",
+        "0022",
         TARGET,
     ):
         for start in REVISIONS:
