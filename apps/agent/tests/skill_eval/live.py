@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import os
 import re
 import time
@@ -12,7 +11,6 @@ from uuid import UUID, uuid4
 
 import httpx
 import psycopg
-
 from compass_agent.schemas import TenantScope, TrustedContext
 
 from .metrics import CaseResult
@@ -167,6 +165,7 @@ def evaluate_live_case(
     session_id: str | None = None
     last_run_id: str | None = None
     run_ids: list[str] = []
+    timed_out = False
     t0 = time.perf_counter()
 
     slash_ids = list(case.get("slash_skill_ids", ()))
@@ -192,9 +191,7 @@ def evaluate_live_case(
                 }
             resp = client.post("/v1/analysis/sessions/submit", headers=headers, json=body)
             if resp.status_code != 202:
-                raise RuntimeError(
-                    f"POST /v1/analysis/sessions/submit failed ({resp.status_code}): {resp.text[:400]}"
-                )
+                raise RuntimeError(f"Session submit failed ({resp.status_code}): {resp.text[:400]}")
             accepted = resp.json()
             session_id = accepted["sessionId"]
             last_run_id = accepted["runId"]
@@ -204,7 +201,6 @@ def evaluate_live_case(
             # Poll agent_run status until terminal
             deadline = time.monotonic() + timeout_seconds
             status = "created"
-            timed_out = False
             while time.monotonic() < deadline:
                 with psycopg.connect(dsn) as conn:
                     row = conn.execute(
@@ -287,7 +283,8 @@ def evaluate_live_case(
             ]
             if mids:
                 calls = conn.execute(
-                    "SELECT purpose, status, execution FROM model_call WHERE call_id = ANY(%s::uuid[])",
+                    "SELECT purpose, status, execution FROM model_call "
+                    "WHERE call_id = ANY(%s::uuid[])",
                     (mids,),
                 ).fetchall()
 

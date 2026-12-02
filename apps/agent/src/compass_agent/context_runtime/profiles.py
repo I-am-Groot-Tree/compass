@@ -218,7 +218,7 @@ def resolve_profile(
         if search:
             from compass_agent.context_runtime.search_control import READ_TOOLS
 
-            if name not in READ_TOOLS | {"todo_write", "load_skill"}:
+            if name not in READ_TOOLS | {"todo_write", "load_skill", "run_skill_script"}:
                 excluded.append((name, "scope"))
                 continue
         if not enabled or (name.startswith("mcp_") and not plugins):

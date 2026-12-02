@@ -187,6 +187,8 @@ class AuthorizedInput:
     owner: tuple[UUID, UUID, UUID]
     data: object = field(repr=False)
     revalidate: Callable[[], Awaitable[bool]] | None = field(default=None, repr=False)
+    binding: dict | None = field(default=None, repr=False)
+    original: dict | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,6 +323,7 @@ class RegisteredTool:
     legacy_definition: ToolDefinition | None = None
     workflow_id: UUID | None = None
     mcp_server_id: UUID | None = None
+    can_deliver_asset: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -480,6 +480,25 @@ test("cleanup_unconfirmed leaves unfinished tool cards uncertain", async ({ page
   ).not.toHaveText("已终止");
 });
 
+test("blocked checkpoint reloads the paused Run and disables resume", async ({ page, context }) => {
+  const fixture = await enter(page, context);
+  fixture.loseFirstStream("workflow_replay_mismatch");
+  await page.getByLabel("分析问题").fill("查看库存健康");
+  await page.getByRole("button", { name: "发送消息", exact: true }).click();
+  const status = page.getByRole("region", { name: "分析过程" });
+  await expect(status).toContainText("已暂停 · 恢复受阻");
+  await expect(status.getByRole("button", { name: "继续任务", exact: true })).toBeDisabled();
+  await expect(page.locator(".model-chat-turn")).toContainText(
+    "恢复时的步骤输入与已保存的记录不一致，任务已暂停。",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  const details = page.getByText("暂停详情", { exact: true });
+  await details.focus();
+  await details.press("Enter");
+  await expect(page.getByText("workflow_replay_mismatch", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("lost active stream reloads blocked Message without resubmitting or reconnecting", async ({
   page,
   context,

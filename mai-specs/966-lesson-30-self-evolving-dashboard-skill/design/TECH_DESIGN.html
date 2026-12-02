@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>高管看板 Skill、NAS 脚本协同与双形态预计算 — 技术方案</title>
+  <link rel="stylesheet" href="../../_design/review-base.css">
+  <link rel="stylesheet" href="../../_design/project-theme.css">
+  <script defer src="../../_design/review-runtime.js"></script>
+</head>
+<body data-layout="sidebar">
+  <header class="doc-topbar">
+    <div class="brand-id">
+      <span>Compass · 技术方案审阅</span>
+    </div>
+    <div class="topbar-right">
+      <nav class="doc-nav" data-toc aria-label="章节导航">
+        <a href="#architecture">原则与整体架构</a>
+        <a href="#data-model">双形态数据模型</a>
+        <a href="#data-flow">增量计算与查询流</a>
+        <a href="#modules">接口与能力边界</a>
+        <a href="#capacity">通道容量与保留期</a>
+        <a href="#code">变更与核心代码</a>
+        <a href="#summary">风险与方案小结</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="doc-shell">
+    <main id="main-content">
+      <section class="hero" aria-labelledby="doc-title">
+        <div>
+          <h1 id="doc-title">高管看板 Skill、NAS 脚本协同与双形态预计算</h1>
+          <p class="hero-lead">面向多图表高管看板与深度复盘报告，直接复用第 29 课 NAS 只读挂载（<code>/mnt/skills:ro</code>）交付脚本与模板，以“最小必要控制”保障任务流畅度与成功率；通过每日 T-1 增量预计算与双形态存储（按日立方体 + 截面宽表），实现 90 天+ 趋势图与多维度毫秒级过滤且零打源库。</p>
+        </div>
+        <figure class="hero-graphic">
+          <div class="svg-stage">
+            <svg viewBox="0 0 860 326" role="img" aria-label="Compass 看板 Skill 精简架构与双形态预计算示意">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--doc-brand)"/>
+                </marker>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--doc-text-secondary)"/>
+                </marker>
+              </defs>
+
+              <!-- L2 Scene Layer -->
+              <rect x="16" y="12" width="828" height="70" rx="10" fill="var(--doc-brand-soft)" stroke="var(--doc-brand)" stroke-width="1.4"/>
+              <text x="32" y="33" font-size="12" font-weight="700" fill="var(--doc-brand-strong)">L2 场景定制层（Scene-Specific · 业务独立演进）</text>
+              <rect x="32" y="43" width="248" height="30" rx="6" fill="var(--doc-surface)" stroke="var(--doc-border-strong)"/>
+              <text x="156" y="62" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--doc-text)">Web 看板（时间/维度筛选）&amp; 报告空间</text>
+              <rect x="298" y="43" width="286" height="30" rx="6" fill="var(--doc-surface)" stroke="var(--doc-border-strong)"/>
+              <text x="441" y="62" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--doc-text)">executive_dashboard_and_report (NAS 只读同步)</text>
+              <rect x="602" y="43" width="226" height="30" rx="6" fill="var(--doc-surface)" stroke="var(--doc-border-strong)"/>
+              <text x="715" y="62" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--doc-text)">DraftHandler &amp; 零售指标字典</text>
+
+              <!-- Downward arrows -->
+              <line x1="156" y1="82" x2="156" y2="110" stroke="var(--doc-brand)" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <line x1="441" y1="82" x2="441" y2="110" stroke="var(--doc-brand)" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <line x1="715" y1="82" x2="715" y2="110" stroke="var(--doc-brand)" stroke-width="1.6" marker-end="url(#arrow)"/>
+              <text x="166" y="100" font-size="10.5" fill="var(--doc-text-secondary)">/query 毫秒级筛选</text>
+              <text x="451" y="100" font-size="10.5" fill="var(--doc-text-secondary)">/mnt/skills:ro 零拷贝</text>
+              <text x="725" y="100" font-size="10.5" fill="var(--doc-text-secondary)">静态注册</text>
+
+              <!-- L1 Platform Layer -->
+              <rect x="16" y="114" width="828" height="106" rx="10" fill="var(--doc-surface)" stroke="var(--doc-border-strong)" stroke-width="1.4"/>
+              <text x="32" y="135" font-size="12" font-weight="700" fill="var(--doc-text)">L1 通用平台机制层（最小必要控制 · 稳定复用底座）</text>
+
+              <rect x="32" y="145" width="248" height="64" rx="8" fill="var(--doc-surface-muted)" stroke="var(--doc-border)"/>
+              <text x="156" y="165" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--doc-brand-strong)">预计算查询 &amp; T-1 定时引擎</text>
+              <text x="156" y="183" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">POST /dashboards/{id}/query 零打源库</text>
+              <text x="156" y="198" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">每日 T-1 增量 UPSERT · 原子量算比率</text>
+
+              <rect x="298" y="145" width="286" height="64" rx="8" fill="var(--doc-surface-muted)" stroke="var(--doc-brand)" stroke-width="1.2"/>
+              <text x="441" y="165" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--doc-brand-strong)">NAS 脚本运行时 &amp; 分级校验</text>
+              <text x="441" y="183" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">run_skill_script · 复用 /mnt/skills:ro</text>
+              <text x="441" y="198" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">致命错阻断 / 非致命 Warning 不拦发布</text>
+
+              <rect x="602" y="145" width="226" height="64" rx="8" fill="var(--doc-surface-muted)" stroke="var(--doc-border)"/>
+              <text x="715" y="165" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--doc-brand-strong)">极简两步文件自进化</text>
+              <text x="715" y="183" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">L0 只读内核 × L1 learned/ 隔离</text>
+              <text x="715" y="198" text-anchor="middle" font-size="10.5" fill="var(--doc-text-secondary)">格式/3000T 校验 + 版本一键回滚</text>
+
+              <!-- Downward arrows to PG -->
+              <line x1="260" y1="220" x2="260" y2="244" stroke="var(--doc-text-secondary)" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+              <line x1="590" y1="220" x2="590" y2="244" stroke="var(--doc-text-secondary)" stroke-width="1.4" marker-end="url(#arrow-muted)"/>
+
+              <!-- Data Layer -->
+              <rect x="16" y="248" width="828" height="64" rx="10" fill="var(--doc-surface-muted)" stroke="var(--doc-border-strong)" stroke-width="1.2"/>
+              <text x="32" y="268" font-size="11.5" font-weight="700" fill="var(--doc-text)">agent/main (PostgreSQL 17 · 0023 → 0024 · 双形态预计算防膨胀 · 零 web/main 迁移)</text>
+              <rect x="32" y="278" width="128" height="24" rx="4" fill="var(--doc-surface)" stroke="var(--doc-border)"/>
+              <text x="96" y="294" text-anchor="middle" font-size="10.2" fill="var(--doc-text)">dashboard_asset</text>
+              <rect x="168" y="278" width="166" height="24" rx="4" fill="var(--doc-brand-soft)" stroke="var(--doc-brand)"/>
+              <text x="251" y="294" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--doc-brand-strong)">dashboard_dataset_point</text>
+              <rect x="342" y="278" width="174" height="24" rx="4" fill="var(--doc-brand-soft)" stroke="var(--doc-brand)"/>
+              <text x="429" y="294" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--doc-brand-strong)">dashboard_dataset_snapshot</text>
+              <rect x="524" y="278" width="96" height="24" rx="4" fill="var(--doc-surface)" stroke="var(--doc-border)"/>
+              <text x="572" y="294" text-anchor="middle" font-size="10.2" fill="var(--doc-text)">report_asset</text>
+              <rect x="628" y="278" width="200" height="24" rx="4" fill="var(--doc-surface)" stroke="var(--doc-border)"/>
+              <text x="728" y="294" text-anchor="middle" font-size="10.2" fill="var(--doc-text)">skill_learned_version / job</text>
+            </svg>
+          </div>
+          <figcaption>核心架构：复用 NAS 只读卷免镜像重建，用双形态预计算表替代单行大 JSON 快照，以最小必要控制保障流畅交付。</figcaption>
+        </figure>
+      </section>
+
+      <div class="sections-flow">
+        <!-- 1. 设计原则与整体架构 -->
+        <section id="architecture" class="doc-section">
+          <h2><span data-icon="architecture" aria-hidden="true"></span>设计原则与整体架构</h2>
+          <p>本方案聚焦五项务实原则：<strong>最小必要控制</strong>（优先保障分析任务流畅度与成功率，去掉繁琐阻断门禁）、<strong>复用第 29 课 NAS 只读挂载</strong>（脚本与模板直接经 <code>/mnt/skills:ro</code> 零拷贝热更新，不重打镜像）、<strong>每日 T-1 增量预计算 + 双形态物化</strong>（支撑 90~365 天趋势图、任意维度过滤与库存/榜单/留存等异构看板，日常展示零打源库）、<strong>机制与场景单向解耦</strong>，以及<strong>零新库、零 <code>web/main</code> 迁移</strong>的最小化改动。</p>
+
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>L2 场景定制层与 L1 通用机制层的单向依赖、NAS 只读挂载与双形态预计算边界</figcaption>
+            <details>
+              <summary>查看图源</summary>
+              <pre data-mermaid>flowchart TB
+    accTitle: 看板 Skill 精简架构与双形态预计算关系
+    subgraph L2["L2 场景定制层（业务独立演进）"]
+        WebPages["apps/web 业务页&lt;br/&gt;看板（时间/维度筛选）&amp; 报告空间"]
+        SkillPkg["Skill 包：executive_dashboard_and_report&lt;br/&gt;skill.yaml + SKILL.md + assets/ + scripts/*.py&lt;br/&gt;（随第 29 课同步至 NAS /mnt/skills:ro）"]
+        BizAdapters["场景静态注册&lt;br/&gt;DashboardDraftHandler + 零售指标字典"]
+    end
+
+    subgraph L1["L1 通用平台机制层（稳定复用底座）"]
+        WebEngine["apps/web 通用底座&lt;br/&gt;BFF 权限复核 + CardRendererRegistry (ECharts SVG)"]
+        ScriptRT["NAS 脚本运行时&lt;br/&gt;run_skill_script 单原语（白名单文件名）&lt;br/&gt;+ /mnt/skills:ro 热沙箱 + 分级校验"]
+        QueryEng["预计算查询与定时引擎&lt;br/&gt;POST /dashboards/{id}/query（零打源库）&lt;br/&gt;+ SchedulerRunner（T-1 增量 / 模式B复盘）"]
+        EvoEngine["极简两步文件自进化&lt;br/&gt;SKIP LOCKED + Advisory Lock&lt;br/&gt;格式/3000T/越权轻量校验 + 一键回滚"]
+    end
+
+    subgraph PG["agent/main (PostgreSQL 17 · 0024)"]
+        T1["dashboard_asset（定义）"]
+        T2["dashboard_dataset_point（timeseries_cube）"]
+        T3["dashboard_dataset_snapshot（snapshot_table）"]
+        T4["report_asset（复盘报告）"]
+        T5["skill_learned_version（版本库）"]
+        T6["skill_evolution_job（持久队列）"]
+    end
+
+    WebPages --&gt; WebEngine
+    SkillPkg --&gt;|"NAS /mnt/skills:ro"| ScriptRT
+    BizAdapters --&gt;|"静态注册"| ScriptRT
+    WebEngine --&gt;|"筛选/查询/发布"| QueryEng
+    WebEngine --&gt;|"对话构建"| ScriptRT
+    ScriptRT --&gt; T1
+    ScriptRT --&gt; T2
+    ScriptRT --&gt; T3
+    ScriptRT --&gt; T4
+    ScriptRT --&gt;|"Run 终态写信号"| T6
+    QueryEng --&gt;|"毫秒级聚合查询"| T2
+    QueryEng --&gt;|"截面过滤排序"| T3
+    QueryEng --&gt; T1
+    EvoEngine --&gt; T6
+    EvoEngine --&gt;|"原子提交/回滚"| T5
+    ScriptRT --&gt;|"加载 active learned/"| T5</pre>
+            </details>
+          </figure>
+
+          <h3>关键架构选型与减法收敛</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>选型主题</th>
+                  <th>最终方案</th>
+                  <th>精简掉的过度约束</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>脚本交付</td>
+                  <td>复用第 29 课 Ganesha NFSv4 <code>/exports/skills</code> (<code>RO</code>) → OpenSandbox <code>/mnt/skills:ro</code> 按代次目录直接执行</td>
+                  <td>移除“打进 Sandbox Docker 镜像 + 构建期 <code>manifest.sha256</code> + 运行前双哈希校验”</td>
+                </tr>
+                <tr>
+                  <td>看板数据存储</td>
+                  <td><code>dashboard_asset</code> 只存布局与绑定；结果拆为 <code>timeseries_cube</code>（按日增量）+ <code>snapshot_table</code>（最新截面）双形态预计算表</td>
+                  <td>移除易膨胀、不可筛选的单行大字段 <code>snapshot_json</code></td>
+                </tr>
+                <tr>
+                  <td>校验与发布</td>
+                  <td>仅致命结构/空看板/明显恒等式错误阻断；双轴、文数对照、配方偏好给 Warning，允许用户预览后自主发布</td>
+                  <td>移除强制 <code>[[ref:...]]</code> 语法拦截、2 轮失败隐藏发布按钮、宿主 SHA-256 防伪回执签名</td>
+                </tr>
+                <tr>
+                  <td>文件自进化</td>
+                  <td>L0 只读内核 × L1 <code>learned/</code> 隔离 + 格式/3000T/防越权轻量校验 + 版本历史与管理员一键回滚</td>
+                  <td>移除 Gate 3 进程内微回归、连续 3 次冲突自动熔断 <code>degraded</code> 与日配额 30 次硬限制</td>
+                </tr>
+                <tr>
+                  <td>刷新与容量</td>
+                  <td>每日 T-1 仅算 1 天 <code>UPSERT</code>；防 OOM 宽裕上限（输入 ≤2MiB / 输出 ≤1MiB），单数据集失败不连坐整板</td>
+                  <td>移除 128/256 KiB 与 500 点硬报错、移除单卡异常自动永久禁用定时计划</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. 数据结构与双形态预计算 -->
+        <section id="data-model" class="doc-section">
+          <h2><span data-icon="database" aria-hidden="true"></span>双形态数据模型与迁移约束</h2>
+          <p>全部持久化归属 <code>agent/main</code>（PostgreSQL 17，迁移 <code>0023 → 0024</code>），<code>web/main</code> <strong>零迁移</strong>。看板定义表几乎只读不改，将高频写入与查询彻底隔离到两张预计算结果表中，支持在同一张看板内自由混用。</p>
+
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>agent/main 0024 核心 6 表与既有调度表兼容扩展实体关系</figcaption>
+            <details>
+              <summary>查看图源</summary>
+              <pre data-mermaid>erDiagram
+    accTitle: 看板双形态预计算与自进化数据模型
+    dashboard_asset {
+        uuid id PK "看板定义主键"
+        uuid tenant_id "租户逻辑ID"
+        uuid workspace_id "工作区逻辑ID"
+        varchar category "栏目(overview/channels/inventory/custom)"
+        varchar status "状态(draft/published/archived)"
+        jsonb spec_json "12列栅格布局、卡片与全局筛选器定义"
+        jsonb bindings_json "数据集形态(cube/snapshot)、查询计划与比率公式"
+        jsonb summary_json "列表顶栏KPI摘要"
+        varchar refresh_health "healthy/partial_failed/refresh_failed"
+        timestamptz expires_at "草稿7天自动过期清理"
+    }
+
+    dashboard_dataset_point {
+        bigint id PK "预计算点位主键"
+        uuid dashboard_id FK "所属看板(级联删除)"
+        varchar dataset_id UK "数据集标识"
+        date stat_date UK "统计日期(T-1增量UPSERT)"
+        jsonb dims_json "维度键值(GIN索引支持多维过滤)"
+        char dims_hash UK "维度组合哈希"
+        jsonb metrics_json "可加原子度量(gmv/gross_profit/orders等)"
+    }
+
+    dashboard_dataset_snapshot {
+        uuid id PK "截面数据集主键"
+        uuid dashboard_id FK "所属看板(级联删除)"
+        varchar dataset_id UK "数据集标识"
+        date as_of_date UK "截面日期(默认保留最新1~N期)"
+        jsonb schema_json "异构宽表列定义"
+        jsonb rows_json "库存/TOP-N榜单/Cohort留存/漏斗行集"
+        int row_count "行数"
+    }
+
+    report_asset {
+        uuid id PK "复盘报告主键"
+        uuid dashboard_id FK "关联同库看板"
+        varchar status "draft/published/archived"
+        text markdown_body "深度复盘正文"
+        uuid learned_version_id "命中进化版本血缘"
+    }
+
+    skill_learned_version {
+        uuid id PK "进化版本主键"
+        uuid tenant_id UK "租户ID"
+        uuid workspace_id UK "工作区ID"
+        varchar skill_name UK "Skill标识"
+        varchar file_key UK "受控文件名"
+        int version_no UK "递增版本号"
+        boolean is_active "部分唯一索引保单文件唯一生效"
+        text content "进化文件正文(<=3000T)"
+        text diff_unified "与上一版本Unified Diff"
+    }
+
+    skill_evolution_job {
+        uuid id PK "进化队列主键"
+        uuid source_run_id UK "来源RunID"
+        char signal_hash UK "幂等去重哈希"
+        jsonb payload_json "经privacy.py脱敏的修订摘要"
+        varchar status "queued/running/succeeded/skipped/failed"
+        timestamptz lease_until "SKIP LOCKED租约截止"
+    }
+
+    agent_schedule {
+        uuid id PK "既有定时计划主键"
+        varchar target_kind "新增:agent_run或asset_refresh"
+        varchar target_asset_kind "新增:资产类型如dashboard"
+        uuid target_asset_id "新增:绑定资产逻辑ID"
+    }
+
+    dashboard_asset ||--o{ dashboard_dataset_point : "形态A:按日立方体"
+    dashboard_asset ||--o{ dashboard_dataset_snapshot : "形态B:最新截面宽表"
+    dashboard_asset ||--o{ report_asset : "关联复盘报告"
+    agent_schedule }o--o| dashboard_asset : "逻辑绑定每日T-1增量"</pre>
+            </details>
+          </figure>
+
+          <h3>双形态预计算如何覆盖多样化看板</h3>
+          <ul>
+            <li><strong>形态 A · <code>timeseries_cube</code>（<code>dashboard_dataset_point</code>）</strong>：按 <code>(dataset_id, stat_date, dims_hash)</code> 每日 T-1 增量 <code>UPSERT</code> 1 天，保留 90~365 天并按日滚动清理。存可加原子量（如 <code>gmv</code>、<code>gross_profit</code>、<code>orders</code>），查询聚合后再算毛利率/退货率等比率，天然支撑 90 天+ 趋势图、同比/环比与任意多维度毫秒级过滤。</li>
+            <li><strong>形态 B · <code>snapshot_table</code>（<code>dashboard_dataset_snapshot</code>）</strong>：每日定时覆盖刷新最新截面（保留最新 1~N 期，体积恒定），优雅承载时点存量（库存现状）、高基数明细榜单（TOP-N SKU）、非可加复杂结果（Cohort 留存矩阵、转化漏斗、去重 UV 与分位数）。</li>
+            <li><strong>发布与回退</strong>：升级前 <code>pg_dump</code> 备份 <code>0023</code>，执行 <code>0023 → 0024</code> 迁移并校验 SQL 与契约零漂移；不做破坏性 <code>downgrade</code>，回退通过恢复独立新库切换连接完成。</li>
+          </ul>
+        </section>
+
+        <!-- 3. 核心数据流 -->
+        <section id="data-flow" class="doc-section">
+          <h2><span data-icon="flow" aria-hidden="true"></span>核心数据流：构建、T-1 增量与零打源库查询</h2>
+          <p>首次构建完成历史回填，之后每日定时任务仅增量计算昨天 1 天并落盘，前端日常查看 90 天趋势与任意切换筛选器全部直查预计算表，彻底保护源业务库。</p>
+
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>主链路 1：对话构建（历史回填）→ NAS 只读脚本编译与分级校验 → 预览与一键发布</figcaption>
+            <details>
+              <summary>查看图源</summary>
+              <pre data-mermaid>sequenceDiagram
+    accTitle: 看板对话构建、NAS只读脚本执行与一键发布时序
+    participant U as 用户(Web)
+    participant BFF as Web BFF
+    participant RT as Agent Runtime
+    participant SB as OpenSandbox(/mnt/skills:ro)
+    participant DB as agent/main
+
+    U-&gt;&gt;BFF: 请求构建高管看板与复盘报告
+    BFF-&gt;&gt;RT: 创建 Run（带当前成员授权清单）
+    RT-&gt;&gt;DB: 读取 L0 内核 + 工作区 active learned/
+    RT-&gt;&gt;RT: 调用 query_metric / database_query 拉取历史区间（如近 90 天）
+    loop 最多 1 次编译 + 1~2 轮自修（仅致命错阻断）
+        RT-&gt;&gt;SB: run_skill_script(build_dashboard_bundle.py) 直接读 /mnt/skills:ro
+        SB--&gt;&gt;RT: spec_json + bindings_json + 双形态预计算数据(points / snapshots)
+        RT-&gt;&gt;RT: 撰写复盘报告
+        RT-&gt;&gt;SB: run_skill_script(validate_dashboard_and_report.py)
+        SB--&gt;&gt;RT: blocking 致命错（如有） + 非致命 warnings
+    end
+    RT-&gt;&gt;DB: 写入 draft 态 dashboard_asset + 批量落盘 point / snapshot + report_asset
+    RT--&gt;&gt;U: SSE 输出看板预览卡（展示 warnings 与单一“发布看板”按钮）
+    U-&gt;&gt;BFF: 点击发布（可选勾选每日 T-1 定时增量预计算）
+    BFF-&gt;&gt;DB: 校验归属与权限后置 published（按需创建 agent_schedule）
+    BFF--&gt;&gt;U: 点亮并跳转「看板」与「报告空间」</pre>
+            </details>
+          </figure>
+
+          <figure class="diagram-card" data-diagram>
+            <div class="diagram-output" tabindex="0" hidden></div>
+            <figcaption>主链路 2：每日 T-1 增量预计算、零打源库多维过滤查询与极简自进化闭环</figcaption>
+            <details>
+              <summary>查看图源</summary>
+              <pre data-mermaid>flowchart LR
+    accTitle: 每日T-1增量预计算、零打源库查询与轻量自进化
+    subgraph INC["每日定时 T-1 增量预计算（模式 A · 零 LLM 成本）"]
+        Trig["SchedulerRunner 到点投递&lt;br/&gt;/assets/dashboard/{id}/refresh"] --&gt; Split{"数据集形态"}
+        Split --&gt;|"timeseries_cube"| Q1["仅查 T-1 这 1 天源库&lt;br/&gt;NAS 脚本算原子量"]
+        Q1 --&gt; Up1["幂等 UPSERT&lt;br/&gt;dashboard_dataset_point&lt;br/&gt;滚动清理超 90/365 天行"]
+        Split --&gt;|"snapshot_table"| Q2["重算最新截面&lt;br/&gt;库存/榜单/留存/漏斗"]
+        Q2 --&gt; Up2["覆盖写入&lt;br/&gt;dashboard_dataset_snapshot"]
+        Q1 -.失败.-&gt; Keep["保留已有历史数据&lt;br/&gt;标 partial_failed（不禁用计划）"]
+    end
+
+    subgraph QRY["日常展示与多维过滤（完全不打源库）"]
+        Filter["前端切换 7/30/90 天&lt;br/&gt;与区域/渠道/品类筛选"] --&gt; API["POST /dashboards/{id}/query"]
+        API --&gt; Agg["查 point 表 GIN 过滤 + SUM()&lt;br/&gt;服务端按公式重算比率"]
+        API --&gt; SnapQ["查 snapshot 表过滤排序"]
+        Agg --&gt; UI["毫秒级渲染 ECharts SVG"]
+        SnapQ --&gt; UI
+    end
+
+    subgraph EVO["极简两步文件自进化（不阻塞主响应）"]
+        Sig["Run 终态写入&lt;br/&gt;skill_evolution_job"] --&gt; Lite["格式合法性 + ≤3000T&lt;br/&gt;+ 最小防越权过滤"]
+        Lite --&gt; Commit["pg_advisory_xact_lock&lt;br/&gt;原子提交新版本 + Diff"]
+        Commit -.不满意.-&gt; Rollback["管理员一键回滚旧版本"]
+    end</pre>
+            </details>
+          </figure>
+        </section>
+
+        <!-- 4. 模块抽象与接口 -->
+        <section id="modules" class="doc-section">
+          <h2><span data-icon="module" aria-hidden="true"></span>接口契约与最小必要权限</h2>
+          <p>通用平台层保持单一扁平工具原语与简洁内部 HTTP 契约，沿用既有权限目录（<code>module.analysis + module.boards/reports</code> 判写，仅看板/报告判只读），零权限版本升级。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>入口 / 路径</th>
+                  <th>职责</th>
+                  <th>最小必要控制</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>run_skill_script</code>（工具原语）</td>
+                  <td>按 <code>skill.yaml</code> 白名单调用 <code>/mnt/skills:ro</code> 内只读脚本（编译 / 分级校验）</td>
+                  <td>单段白名单文件名防路径穿越；静态注册保 Prefix Cache 恒定</td>
+                </tr>
+                <tr>
+                  <td><code>schedule_write</code>（兼容扩展）</td>
+                  <td>追加可选 <code>targetAssetId</code> 与 <code>refreshMode</code>（<code>data_only</code> / <code>agentic_report</code>）</td>
+                  <td>校验资产归属与写权限，旧调用零破坏</td>
+                </tr>
+                <tr>
+                  <td><code>POST /internal/v1/dashboards/publish</code></td>
+                  <td>草稿一键发布至「看板」与「报告空间」，可选创建 T-1 定时计划</td>
+                  <td>校验 <code>draft_id</code> 租户归属与写权限，按 <code>draft_id</code> 幂等</td>
+                </tr>
+                <tr>
+                  <td><code>POST /internal/v1/dashboards/{id}/query</code></td>
+                  <td><strong>核心展示接口</strong>：按 <code>date_range</code> 与多维 <code>filters</code> 查 <code>point</code> / <code>snapshot</code> 预计算表</td>
+                  <td>需 <code>module.boards</code>；<strong>完全不打源业务库</strong>，服务端重算比率</td>
+                </tr>
+                <tr>
+                  <td><code>POST /internal/v1/dashboards/{id}/refresh</code><br><code>POST /internal/v1/assets/{kind}/{id}/refresh</code></td>
+                  <td>用户手动刷新今日（T+0）与 <code>SchedulerRunner</code> 每日 T-1 增量预计算入口</td>
+                  <td>单数据集失败保留旧数据不连坐整板；内部接口按 <code>trigger_id</code> 幂等</td>
+                </tr>
+                <tr>
+                  <td><code>GET /internal/v1/dashboards</code> &amp; <code>/reports</code></td>
+                  <td>看板摘要投影列表与「报告空间」四视图统一检索</td>
+                  <td>需 <code>module.boards</code> / <code>module.reports</code>；仅返摘要列</td>
+                </tr>
+                <tr>
+                  <td><code>GET /internal/v1/skills/{name}/scripts</code><br><code>GET|PUT|POST .../learned</code></td>
+                  <td>查看只读脚本、工作区 <code>learned/</code> 版本历史/Diff、人工修订与一键回滚</td>
+                  <td>写与回滚仅限租户/平台管理员</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. 通道容量对比 -->
+        <section id="capacity" class="doc-section">
+          <h2><span data-icon="metrics" aria-hidden="true"></span>宽裕防 OOM 容量边界与保留策略</h2>
+          <p>移除容易误杀正常分析任务的严苛小阈值，仅保留宽裕的防 OOM 兜底上限；超长明细自动截断提示，不中断任务执行。</p>
+
+          <figure class="diagram-card" data-echarts='{"tooltip":{"trigger":"axis","axisPointer":{"type":"shadow"}},"legend":{"data":["既有 python_analysis 通道","新版 run_skill_script 通道 (防OOM兜底)"]},"xAxis":{"type":"category","data":["单次输入上限 (KiB)","单次输出上限 (KiB)"]},"yAxis":{"type":"value","name":"KiB"},"series":[{"name":"既有 python_analysis 通道","type":"bar","data":[128,64]},{"name":"新版 run_skill_script 通道 (防OOM兜底)","type":"bar","data":[2048,1024]}]}'>
+            <figcaption>OpenSandbox 两条通道的输入/输出防 OOM 上限对比（单位：KiB；未带 --skill 时原通道不变）</figcaption>
+            <details>
+              <summary>查看图表数据</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>配置项</th>
+                      <th>默认值</th>
+                      <th>说明</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>COMPASS_SKILL_SCRIPT_INPUT_MAX_BYTES</code></td>
+                      <td>2 MiB（2048 KiB）</td>
+                      <td>支撑 90 天多维度首次回填与多句柄输入，防止 OOM</td>
+                    </tr>
+                    <tr>
+                      <td><code>COMPASS_SKILL_SCRIPT_RESULT_MAX_BYTES</code></td>
+                      <td>1 MiB（1024 KiB）</td>
+                      <td>容纳完整 <code>spec_json</code> 与首批预计算结果，明细超长自动截断提示</td>
+                    </tr>
+                    <tr>
+                      <td><code>COMPASS_DASHBOARD_DEFAULT_RETENTION_DAYS</code></td>
+                      <td>90 天（可配至 365 天）</td>
+                      <td><code>dashboard_dataset_point</code> 按 <code>stat_date</code> 滚动清理</td>
+                    </tr>
+                    <tr>
+                      <td><code>COMPASS_SKILL_LEARNED_MAX_TOKENS</code></td>
+                      <td>3000 Token</td>
+                      <td>单份 <code>learned/</code> 文件防上下文膨胀宽裕上限</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </figure>
+        </section>
+
+        <!-- 6. 变更与核心代码 -->
+        <section id="code" class="doc-section">
+          <h2><span data-icon="code" aria-hidden="true"></span>变更文件与核心代码设计</h2>
+          <pre><code class="language-diff">+ apps/agent/migrations/versions/0024_dashboard_assets_and_skill_evolution.py   # 新增 6 张核心表与调度表兼容列
+! apps/agent/db/main/sql/{bootstrap.sql,upgrades/0023__0024.sql,manifest.json} # 受管完整/增量 SQL 与清单
++ deploy/sandbox/lib/dashboard_validator_core.py                               # 分级校验公共规则库（blocking / warning）
+! deploy/sandbox/{runner.py,collector.py}                                      # 复用 /mnt/skills:ro 执行脚本与 2MiB/1MiB 兜底
++ apps/agent/src/compass_agent/skills/executive_dashboard_and_report/          # skill.yaml、SKILL.md、assets/ 与双核心脚本
++ apps/agent/src/compass_agent/tools/builtin/run_skill_script/                 # 单一扁平脚本原语（指向 NAS 代次目录）
++ apps/agent/src/compass_agent/dashboards/{query_service.py,refresh_service.py}# 零打源库多维聚合查询与 T-1 增量刷新
++ apps/agent/src/compass_agent/skills/{evolution_worker.py,overlay_loader.py}  # 极简两步自进化与一键回滚
+! apps/agent/src/compass_agent/{tools/catalog.py,schemas.py,scheduler/client.py} # 注册原语、扩展 schedule_write 与契约同步
+! apps/web/src/lib/page-catalog.ts                                             # 点亮看板与报告空间共 7 个路由
++ apps/web/src/features/{boards,reports}/                                      # 顶栏时间/维度筛选器、CardRendererRegistry 与发布弹窗</code></pre>
+
+          <h3>关键路径拟议代码（切换标签查看）</h3>
+          <div class="code-panel" data-tabs>
+            <div class="code-head">
+              <div class="tab-group" role="tablist" aria-label="核心代码片段">
+                <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab-target="code-tab-a">NAS 脚本原语与分级校验</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="code-tab-b">90天+ 多维查询（零打源库）</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="code-tab-c">每日 T-1 增量预计算</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="code-tab-d">极简文件自进化提交</button>
+              </div>
+              <span>拟议代码（最小必要控制）</span>
+            </div>
+
+            <div id="code-tab-a">
+              <pre><code class="language-python"># 拟议代码：apps/agent/src/compass_agent/tools/builtin/run_skill_script/handler.py
+async def execute_run_skill_script(args: dict, ctx) -&gt; dict:
+    skill_name, script_name = args["skill_name"], args["script_name"]
+    script_spec = ctx.skill_registry.get_script_spec(skill_name, script_name)
+    if script_spec is None or "/" in script_name or ".." in script_name:
+        raise ActionableToolError(
+            code="skill_script_not_allowed", category="permission", field="script_name",
+            candidates=ctx.skill_registry.list_script_names(skill_name),
+            next_action="仅调用当前已激活 Skill 清单白名单内的单段只读脚本名。",
+        )
+
+    datasets = ctx.resolve_authorized_sources(args.get("source_query_ids") or [])
+    learned_payloads, learned_version_ids = await ctx.skill_learned_repo.load_active_files(
+        ctx.tenant_id, ctx.workspace_id, skill_name, script_spec.inject_learned_files
+    )
+
+    # 直接执行第 29 课已同步的 NAS 只读代次目录 /mnt/skills/builtin/&lt;gen&gt;/&lt;skill&gt;/scripts/&lt;script&gt;
+    sandbox_out = await ctx.sandbox_backend.execute_skill_script(
+        skill_name=skill_name,
+        generation_dir=ctx.skill_registry.current_generation_dir(skill_name),
+        script_name=script_name,
+        datasets=datasets, params=json.loads(args["params_json"]),
+        learned_files=learned_payloads, context=ctx,
+    )
+
+    if script_spec.mode == "validate":
+        blocking = [v for v in (sandbox_out.get("violations") or []) if v.get("severity") == "blocking"]
+        warnings = [v for v in (sandbox_out.get("violations") or []) if v.get("severity") != "blocking"]
+        if blocking:
+            raise ActionableToolError(
+                code="skill_validation_blocking", category="validation",
+                field=blocking[0].get("target_id", "artifact"),
+                candidates=[f"{v.get('target_id')}:{v.get('rule_code')}:{v.get('fix')}" for v in blocking[:8]],
+                next_action="请修复致命结构或恒等式错误后重试。",
+            )
+        if script_spec.artifact_kind:
+            handler = ctx.artifact_draft_registry.get(script_spec.artifact_kind)
+            return await handler.save_draft(
+                ctx=ctx, sandbox_out=sandbox_out, warnings=warnings, learned_version_ids=learned_version_ids
+            )
+    return sandbox_out</code></pre>
+            </div>
+
+            <div id="code-tab-b" hidden>
+              <pre><code class="language-python"># 拟议代码：apps/agent/src/compass_agent/dashboards/query_service.py
+async def query_timeseries_cube(
+    db, *, dashboard_id, dataset_id: str, start_date: date, end_date: date,
+    filters: dict[str, str], metric_keys: list[str], ratio_formulas: dict[str, tuple[str, str]],
+) -&gt; list[dict]:
+    # 查 agent/main 预计算表（日期索引 + GIN 维度索引），零打源业务库
+    rows = await db.execute(
+        text("""
+            SELECT stat_date, metrics_json
+            FROM dashboard_dataset_point
+            WHERE dashboard_id = :did AND dataset_id = :ds
+              AND stat_date BETWEEN :start_d AND :end_d
+              AND dims_json @&gt; CAST(:filters AS jsonb)
+            ORDER BY stat_date ASC
+        """),
+        {"did": dashboard_id, "ds": dataset_id, "start_d": start_date, "end_d": end_date, "filters": json.dumps(filters)},
+    )
+    by_date: dict[date, dict[str, float]] = {}
+    for stat_date, metrics in rows:
+        bucket = by_date.setdefault(stat_date, {k: 0.0 for k in metric_keys})
+        for k in metric_keys:
+            bucket[k] += float(metrics.get(k, 0.0))
+
+    # 汇总可加原子量后再算派生比率，保证多维过滤后毛利率/退货率等 100% 准确
+    series = []
+    for d in sorted(by_date):
+        point = {"stat_date": d.isoformat(), **by_date[d]}
+        for ratio_key, (num_k, den_k) in ratio_formulas.items():
+            den = point.get(den_k, 0.0)
+            point[ratio_key] = round(point.get(num_k, 0.0) / den, 6) if den else 0.0
+        series.append(point)
+    return series</code></pre>
+            </div>
+
+            <div id="code-tab-c" hidden>
+              <pre><code class="language-python"># 拟议代码：apps/agent/src/compass_agent/dashboards/refresh_service.py
+async def execute_incremental_dashboard_refresh(*, dashboard_id, owner_ctx, target_dates: list[date], deps) -&gt; dict:
+    asset = await deps.dashboard_repo.get_published(owner_ctx.tenant_id, owner_ctx.workspace_id, dashboard_id)
+    succeeded, failed = [], []
+
+    for ds_id, binding in asset.bindings_json["datasets"].items():
+        try:
+            if binding["kind"] == "timeseries_cube":
+                # 每日仅计算 T-1 这 1 天，幂等 UPSERT 并按保留期滚动清理
+                raw = await deps.semantic_executor.query_binding(owner_ctx, binding, target_dates[0], target_dates[-1])
+                points = await deps.sandbox_backend.run_dataset_compute(asset.skill_name, binding, raw, owner_ctx)
+                await deps.dashboard_repo.upsert_dataset_points(dashboard_id, ds_id, points)
+                await deps.dashboard_repo.prune_old_points(
+                    dashboard_id, ds_id, keep_days=binding.get("retention_days", deps.settings.default_retention_days)
+                )
+            else:
+                # snapshot_table：刷新最新截面（库存/排行/留存/漏斗等）
+                raw = await deps.semantic_executor.query_binding(owner_ctx, binding, target_dates[-1], target_dates[-1])
+                snap = await deps.sandbox_backend.run_dataset_compute(asset.skill_name, binding, raw, owner_ctx)
+                await deps.dashboard_repo.upsert_dataset_snapshot(dashboard_id, ds_id, target_dates[-1], snap)
+            succeeded.append(ds_id)
+        except Exception as exc:
+            # 单数据集失败不连坐整板，也不自动禁用定时计划
+            failed.append({"dataset_id": ds_id, "error": str(exc)[:200]})
+
+    health = "healthy" if not failed else ("partial_failed" if succeeded else "refresh_failed")
+    await deps.dashboard_repo.mark_refresh_result(dashboard_id, health=health, refreshed_at=deps.clock.now_utc())
+    return {"dashboard_id": str(dashboard_id), "health": health, "succeeded": succeeded, "failed": failed}</code></pre>
+            </div>
+
+            <div id="code-tab-d" hidden>
+              <pre><code class="language-python"># 拟议代码：apps/agent/src/compass_agent/skills/evolution_worker.py
+def commit_learned_version_atomic(
+    engine, *, tenant_id, workspace_id, skill_name: str, file_key: str,
+    new_content: str, content_sha256: str, token_count: int,
+    signal_source: str, source_run_id, actor_user_id,
+):
+    if token_count &gt; 3000:
+        raise ValueError("learned_file_exceeds_3000_tokens")
+    validate_basic_syntax_and_safety(file_key, new_content)  # 仅查格式合法性与最小防越权关键词
+
+    lock_key = f"skill-learned:{tenant_id}:{workspace_id}:{skill_name}:{file_key}"
+    with Session(engine) as tx, tx.begin():
+        tx.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": lock_key})
+        current = fetch_active_version(tx, tenant_id, workspace_id, skill_name, file_key)
+        if current and current.content_sha256 == content_sha256:
+            return current.id
+        if current:
+            current.is_active = False
+        created = SkillLearnedVersion(
+            tenant_id=tenant_id, workspace_id=workspace_id, skill_name=skill_name, file_key=file_key,
+            version_no=(current.version_no + 1) if current else 1,
+            parent_version_id=current.id if current else None,
+            is_active=True, content=new_content, content_sha256=content_sha256,
+            token_count=token_count,
+            diff_unified=build_unified_diff(current.content if current else "", new_content, file_key),
+            signal_source=signal_source, source_run_id=source_run_id, actor_user_id=actor_user_id,
+        )
+        tx.add(created)
+        tx.flush()
+        return created.id</code></pre>
+            </div>
+          </div>
+
+          <div class="gap-note">方案待补齐：第 29 课 <code>SkillRegistry</code> 合入主干后，需核对 <code>skills/overlay_loader.py</code> 读取 NAS 代次目录与合并 <code>learned/</code> 的最终函数签名。</div>
+        </section>
+
+        <!-- 7. 风险与方案小结 -->
+        <section id="summary" class="doc-section">
+          <h2><span data-icon="summary" aria-hidden="true"></span>风险缓解与方案小结</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>核心风险</th>
+                  <th>影响</th>
+                  <th>轻量缓解措施</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>首次回填 90 天多维度查询耗时较长</td>
+                  <td>对话首次构建等待时间偏久</td>
+                  <td>首次构建默认按低/中基数维度按天聚合，支持 SSE 进度反馈；日常定时仅增量算 T-1 一天</td>
+                </tr>
+                <tr>
+                  <td>高基数明细误配入 <code>timeseries_cube</code></td>
+                  <td>按日立方体行数膨胀</td>
+                  <td>在 <code>SKILL.md</code> 明确高基数明细/榜单归入 <code>snapshot_table</code>，按天立方体只存分析维度</td>
+                </tr>
+                <tr>
+                  <td><code>learned/</code> 自动进化规则偏离预期</td>
+                  <td>后续看板风格不符合偏好</td>
+                  <td>保留完整版本历史与 unified Diff，管理员通过 API 一键回滚至任意旧版本</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>方案小结</h3>
+          <p>新版方案全面拥抱“简单、流畅、可扩展”的工程思路：脚本交付直接复用第 29 课 NAS 只读挂载（<code>/mnt/skills:ro</code>），零镜像重建；校验与自进化去掉过度设卡的重门禁，以“致命错阻断 + 非致命 Warning + 版本一键回滚”保障交付成功率；看板数据升级为“每日 T-1 增量预计算 + 双形态物化表（<code>timeseries_cube</code> 与 <code>snapshot_table</code>）”，彻底解决单行 JSON 膨胀问题，同时让 90 天+ 趋势图、多维度自由过滤与库存/榜单/留存等异构看板全部毫秒级响应且零打源库。</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

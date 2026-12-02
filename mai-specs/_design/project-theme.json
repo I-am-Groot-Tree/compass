@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "generatedBy": "my-render-design-html",
+  "mode": "detected",
+  "brandName": "Compass",
+  "logoPath": null,
+  "defaultLayout": "sidebar",
+  "sources": [
+    "apps/web/src/app/ui-system.css",
+    "apps/web/src/app/globals.css"
+  ]
+}

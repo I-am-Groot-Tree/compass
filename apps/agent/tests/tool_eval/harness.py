@@ -84,7 +84,10 @@ def _entry(name, definition, governance, **kwargs) -> RegisteredTool:
 def build_pool(case: dict) -> dict[str, RegisteredTool]:
     context = CatalogContext(frozenset(), database=True, sandbox=True, workflow=True)
     entries = {
-        spec.name: _entry(spec.name, spec.definition(context), spec.governance) for spec in TOOLS
+        spec.name: _entry(spec.name, spec.definition(context), spec.governance)
+        for spec in TOOLS
+        # This frozen comparison uses a generation without an active script-capable package.
+        if spec.name != "run_skill_script"
     }
     if case["pool_size"] == 49:
         # A pre-discovered capacity fixture. Ordinary MCP discovery is tested elsewhere.

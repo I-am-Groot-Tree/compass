@@ -55,6 +55,7 @@ def normalizer(service):
                 "operation": "create",
                 "selection": command.get("selection", {"mode": "auto"}),
                 "timezone": timezone,
+                **{k: raw[k] for k in ("targetAssetId", "refreshMode") if k in raw},
                 **patch,
             }
 

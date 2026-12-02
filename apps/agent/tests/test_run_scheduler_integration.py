@@ -610,6 +610,10 @@ def test_advance_polling_and_old_committed_receipt_do_not_repeat_an_attempt(engi
     ],
 )
 def test_deterministic_recovery_failure_parks_without_reclaim_loop(engine, reason, distributed):
+    from unittest.mock import AsyncMock
+
+    from compass_agent.api.sessions import events
+
     async def scenario():
         async with runtime_service(
             engine, distributed=distributed, compass_context_runtime_enabled=False
@@ -621,6 +625,8 @@ def test_deterministic_recovery_failure_parks_without_reclaim_loop(engine, reaso
                 worker, AdvanceCommand(grant=grant, expectedCheckpoint=0)
             )
             await checkpoint(runtime, run_id, grant.epoch)
+            runtime.access.visibility = AsyncMock(return_value={"details": True})
+            active_stream = await events(run_id, owner(), runtime)
             await runtime.pause_interrupted(run_id, grant.epoch, reason)
             for _ in range(3):
                 await runtime.recover()
@@ -634,6 +640,18 @@ def test_deterministic_recovery_failure_parks_without_reclaim_loop(engine, reaso
                 )
                 assert job(engine, run_id).status == "parked"
                 assert job(engine, run_id).claim_count == 1
+            assert [frame async for frame in active_stream.body_iterator] == []
+            with pytest.raises(ModelError, match="history_reload_required"):
+                await events(run_id, owner(), runtime)
+            run = runtime.store.read_run(run_id)
+            snapshot = runtime.reader.messages(run.session_id, owner(), run_id=run_id)
+            state = next(p.event.payload for p in snapshot.packets if p.event.type == "run.upsert")
+            assert (state.status, state.recovery_status, state.version) == (
+                "paused",
+                "blocked",
+                run.version,
+            )
+            assert snapshot.cursors[0].seq == run.projected_seq
             # Parking the failed Run releases the slot for unrelated work.
             other = await submit(runtime, TENANT_B)
             await claim(runtime, worker, other)
@@ -1138,7 +1156,10 @@ def test_cancel_fences_tool_output_but_accepts_confirmed_cleanup(engine, receipt
     asyncio.run(scenario())
 
 
-def test_cancellation_finishes_after_sandbox_reconciliation(engine):
+@pytest.mark.parametrize("reused", [False, True])
+def test_cancellation_finishes_after_sandbox_reconciliation(engine, reused):
+    from compass_agent.tools.sandbox.shared_allocations import SharedAllocations
+
     async def scenario():
         async with runtime_service(engine) as runtime:
             run_id = await submit(runtime)
@@ -1149,24 +1170,67 @@ def test_cancellation_finishes_after_sandbox_reconciliation(engine):
             scope = owner().scope
             assert isinstance(scope, TenantScope)
             allocations = Allocations(engine, "cancel-test")
-            allocation = allocations.reserve(
-                (scope.tenant_id, scope.workspace_id, owner().actor_user_id),
-                run_id,
-                step_id,
-                "test-call",
-                uuid4(),
-                "fixture-digest",
-            )
+            identity = (scope.tenant_id, scope.workspace_id, owner().actor_user_id)
+            if reused:
+                shared = SharedAllocations(allocations)
+                acquired = shared.acquire(identity, run_id, step_id, "test-call", "fixture-digest")
+                assert acquired is not None
+                allocation, command, _ = acquired
+                allocations.attach(allocation, str(uuid4()))
+                identifier = command.id
+
+                def finished():
+                    shared.finish(command, confirmed=True)
+            else:
+                allocation = allocations.reserve(
+                    identity, run_id, step_id, "test-call", uuid4(), "fixture-digest"
+                )
+                identifier = allocation.id
+
+                def finished():
+                    allocations.confirmed(allocation)
+
             control(runtime.store, run_id, "cancel", control_command(runtime, run_id), owner())
-            journal.unknown(attempt_id, sandbox_execution_id=str(allocation.id))
+            journal.unknown(attempt_id, sandbox_execution_id=str(identifier))
             await runtime.recover_scheduled()
             assert runtime.store.read_run(run_id).reason_code == "cleanup_unconfirmed"
             assert job(engine, run_id).status == "reclaiming"
 
-            allocations.confirmed(allocation)
+            finished()
             await runtime.recover_scheduled()
             assert runtime.store.read_run(run_id).status == "canceled"
             assert job(engine, run_id).status == "done"
+
+    asyncio.run(scenario())
+
+
+def test_reclaim_follows_only_current_run_commands_in_reusable_sandbox(engine):
+    from compass_agent.tools.sandbox.shared_allocations import SharedAllocations
+
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            run_id = await submit(runtime)
+            await claim(runtime, ConsumerSlot("shared-worker", uuid4()), run_id)
+            scope = owner().scope
+            assert isinstance(scope, TenantScope)
+            identity = (scope.tenant_id, scope.workspace_id, owner().actor_user_id)
+            allocations = Allocations(engine, "shared-reclaim-test")
+            shared = SharedAllocations(allocations)
+            acquired = shared.acquire(identity, run_id, uuid4(), "call-a", "a")
+            assert acquired is not None
+            allocation, own_command, _ = acquired
+            allocations.attach(allocation, str(uuid4()))
+            foreign = shared.acquire(identity, uuid4(), uuid4(), "call-b", "b")
+            assert foreign is not None
+            expire_lease(engine, run_id)
+            await runtime.recover_scheduled()
+            assert runtime.store.read_run(run_id).reason_code == "cleanup_unconfirmed"
+            shared.finish(own_command, confirmed=True)
+            await runtime.recover_scheduled()
+            assert job(engine, run_id).status == "ready"
+            assert runtime.store.read_run(run_id).recovery_status == "ready"
+            assert foreign[1].id != own_command.id
+            shared.finish(foreign[1], confirmed=True)
 
     asyncio.run(scenario())
 
@@ -2042,3 +2106,196 @@ def test_due_triggers_keep_published_context_through_worker_takeover(engine, mon
     finally:
         editor.close()
         scan_engine.dispose()
+
+
+def test_refresh_retry_keeps_original_board_and_receipt_after_schedule_edit(engine, targets):
+    """Repoint a retrying plan while both dashboards and the business source are live."""
+    from compass_agent.dashboards.entities import DashboardSnapshot
+    from compass_agent.dashboards.service import DashboardAssets, save_draft
+    from compass_agent.data_connections.connections import DataConnections
+    from compass_agent.scheduler.admission import TriggerAdmissionService
+    from compass_agent.scheduler.entities import AgentSchedule, AgentScheduleTrigger
+    from compass_agent.scheduler.lease import SchedulerLeaseStore
+    from compass_agent.scheduler.repository import ScheduleRepository
+    from compass_agent.scheduler.service import ScheduleService
+    from compass_agent.schemas import (
+        DashboardPublish,
+        DataConnectionSave,
+        ScheduleCreate,
+        ScheduleUpdate,
+    )
+    from cryptography.fernet import Fernet
+    from sqlalchemy.engine import make_url
+
+    source, _ = targets("refresh_retry_source")
+    endpoint = make_url(source)
+    admin = make_url(os.environ["AGENT_TEST_ADMIN_URL"])
+    business = admin.set(database=endpoint.database, drivername="postgresql")
+    with psycopg.connect(business.render_as_string(hide_password=False)) as conn:
+        conn.execute("CREATE TABLE public.daily_total(amount integer)")
+        conn.execute("INSERT INTO public.daily_total VALUES (25)")
+        conn.execute("GRANT SELECT ON public.daily_total TO compass_agent_runtime")
+    scans_engine = create_engine(
+        admin.set(database=engine.url.database, drivername="postgresql+psycopg"),
+        connect_args={"options": "-c role=compass_agent_scheduler"},
+    )
+
+    async def scenario():
+        async with runtime_service(
+            engine,
+            compass_model_encryption_key=Fernet.generate_key().decode(),
+            compass_data_allowed_endpoints=f"{endpoint.host}:{endpoint.port}",
+        ) as runtime:
+            context = owner()
+            assert isinstance(context.scope, TenantScope)
+            grant = DataConnections(engine, runtime.settings).save_connection(
+                context.scope,
+                DataConnectionSave.model_validate(
+                    {
+                        "revision": 0,
+                        "name": "Retry source",
+                        "engine": "postgresql",
+                        "host": endpoint.host,
+                        "port": endpoint.port,
+                        "database_name": endpoint.database,
+                        "role": endpoint.username,
+                        "password": endpoint.password,
+                        "sslmode": "disable",
+                    }
+                ),
+                None,
+            )
+            source_plan = {
+                "query": {
+                    "kind": "sql_query",
+                    "sql": "SELECT amount FROM public.daily_total",
+                    "connection_id": str(grant.id),
+                    "revision": grant.revision,
+                },
+                "witness": {"kind": "transient"},
+            }
+            binding = {
+                "kind": "snapshot_table",
+                "source_query_id": "q",
+                "dimensions": [],
+                "metrics": ["amount"],
+            }
+            card = {"card_id": "daily", "dataset_id": "sales", "type": "ranking_table"}
+            boards = []
+            assets = DashboardAssets(runtime.store)
+            with runtime.store.transaction() as tx:
+                for name in ("Before edit", "After edit"):
+                    draft = save_draft(
+                        tx,
+                        run=SimpleNamespace(id=uuid4(), session_id=uuid4()),
+                        owner=(
+                            context.scope.tenant_id,
+                            context.scope.workspace_id,
+                            context.actor_user_id,
+                        ),
+                        skill_name="executive_dashboard_and_report",
+                        skill_version="1",
+                        learned_version_id=None,
+                        bundle={
+                            "title": name,
+                            "spec_json": {"cards": [card]},
+                            "bindings_json": {"datasets": {"sales": binding}},
+                        },
+                        sources={"q": source_plan},
+                    )
+                    asset_id = UUID(draft["draftId"])
+                    assets.publish(
+                        tx, context, DashboardPublish(draft_id=asset_id, daily_refresh=not boards)
+                    )
+                    boards.append(asset_id)
+                plan = tx.scalars(select(AgentSchedule)).one()
+                plan_id = plan.id
+                plan.next_fire_at = scheduler(runtime).clock(tx) - timedelta(days=1)
+            repo = ScheduleRepository(
+                scans_engine, runtime.settings.compass_runtime_state_key.get_secret_value()
+            )
+            leases = SchedulerLeaseStore(scans_engine)
+            lease = leases.acquire(uuid4())
+            assert lease is not None and repo.scan(lease) == 1
+            [first] = repo.claim(lease, reconciliation=False)
+            assert first.asset_id == boards[0]
+            repo.failure(lease, first, "upstream_unavailable", 0)
+            plans = ScheduleService(runtime.store, runtime.access, None, runtime.settings)
+            with runtime.store.transaction() as tx:
+                command = ScheduleUpdate.model_validate(
+                    {
+                        "requestId": uuid4(),
+                        "expectedRevision": 1,
+                        "patch": {"targetAssetId": boards[1]},
+                    }
+                )
+                assert plans.apply(tx, context, plan_id, command).revision == 2
+            leases.renew(lease)
+            [retry] = repo.claim(lease, reconciliation=False)
+            assert (retry.trigger_id, retry.attempt, retry.asset_id) == (
+                first.trigger_id,
+                2,
+                boards[0],
+            )
+            admission = TriggerAdmissionService(runtime)
+            with pytest.raises(ModelError) as mismatch:
+                await admission.submit(retry.trigger_id, retry.token, asset_id=boards[1])
+            assert mismatch.value.status == 409
+            accepted = await admission.submit(retry.trigger_id, retry.token, asset_id=boards[0])
+            assert accepted.asset_refresh_id == first.trigger_id and accepted.run_id is None
+            with psycopg.connect(business.render_as_string(hide_password=False)) as conn:
+                conn.execute("UPDATE public.daily_total SET amount=99")
+            assert (
+                await admission.submit(retry.trigger_id, retry.token, asset_id=boards[0])
+                == accepted
+            )
+            assert await admission.reconcile(retry.trigger_id, retry.token) == accepted
+            with runtime.store.transaction() as tx:
+                trigger = tx.scalars(select(AgentScheduleTrigger)).one()
+                assert (
+                    trigger.delivery_status == "submitted"
+                    and trigger.observed_run_status == "completed"
+                )
+                assert trigger.reason_code is None and trigger.schedule_revision == 1
+                only_snapshot = tx.scalars(select(DashboardSnapshot)).one()
+                assert only_snapshot.dashboard_id == boards[0] and only_snapshot.rows_json == [
+                    {"amount": 25}
+                ]
+                assert tx.scalar(select(func.count()).select_from(AgentRun)) == 0
+
+            # An HTTP-created plan checks its asset before SQLAlchemy inserts the new schedule.
+            for mode in ("agentic_report", "data_only"):
+                create = ScheduleCreate.model_validate(
+                    {
+                        "name": "经营复盘",
+                        "targetAssetId": boards[1],
+                        "refreshMode": mode,
+                        "requestId": uuid4(),
+                        "question": "阅读销售趋势",
+                        "selection": {"mode": "auto"},
+                        "timezone": "Asia/Shanghai",
+                        "cron": "0 6 * * *",
+                    }
+                )
+                with pytest.raises(ModelError) as forbidden:
+                    await plans.write(owner(TENANT_B), None, create)
+                assert forbidden.value.status in (403, 404)
+                created = await plans.write(context, None, create)
+                assert await plans.write(context, None, create) == created
+                with runtime.store.transaction() as tx:
+                    saved = tx.get(AgentSchedule, created.id)
+                    assert saved is not None and saved.target_asset_id == boards[1]
+                    payload = runtime.store.private.open(
+                        saved.id, "schedule", saved.input_ciphertext
+                    )
+                    if mode == "agentic_report":
+                        assert saved.target_kind == "agent_run"
+                        assert "public.daily_total" in payload["reportQuestion"]
+                        assert payload["reportQuestion"].endswith("阅读销售趋势")
+                    else:
+                        assert saved.target_kind == "asset_refresh"
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        scans_engine.dispose()

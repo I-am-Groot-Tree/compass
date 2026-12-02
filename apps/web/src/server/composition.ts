@@ -1,4 +1,5 @@
 import "server-only";
+import { requireAssetPermission } from "./modules/models/application/asset-authorization";
 import migration from "../../db/main/sql/manifest.json";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { withTransaction, type TransactionMode, type SqlClient } from "./platform/db";
@@ -163,7 +164,7 @@ export async function authorizeRuntime(
     } else if (context.purpose === "runtime_usage") {
       if (current.role !== "admin" || !current.memberId)
         throw new ApplicationError("forbidden", "当前权限不足。");
-    } else {
+    } else if (!requireAssetPermission(context.purpose, current, scope, actor.isPlatformAdmin)) {
       const schedule = ["schedule_manage", "schedule_owner", "schedule_run"].includes(
         context.purpose ?? "",
       );

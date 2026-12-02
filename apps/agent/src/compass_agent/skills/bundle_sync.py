@@ -25,6 +25,15 @@ def generation_dir_name(generation: int, manifest_digest: str) -> str:
     return f"g{generation}_{manifest_digest[:12]}"
 
 
+def bundle_digest(manifest_digest: str, items: tuple[tuple[str, str], ...]) -> str:
+    # Version numbers are local to a database. Shared NAS may also host restored/test databases.
+    if not any(path.endswith("/skill.yaml") for path, _ in items):
+        return manifest_digest
+    return hashlib.sha256(
+        json.dumps([manifest_digest, items], ensure_ascii=False).encode()
+    ).hexdigest()
+
+
 def _force_writable_remove(func: Any, path: str, _exc: BaseException) -> None:
     try:
         os.chmod(path, stat.S_IRWXU)
@@ -78,7 +87,13 @@ class SkillBundleSyncer:
         ``"local_gen_cache"`` otherwise.
         """
         info = PromptReader.describe(tx, generation)
-        dir_name = generation_dir_name(generation, info.manifest_digest)
+        published = PromptReader.published_paths(tx, generation)
+        skill_paths = tuple(sorted(p for p in published if p.startswith(SKILL_PREFIX)))
+        loaded = PromptReader.load_exact(tx, generation, skill_paths) if skill_paths else ()
+        directory_digest = bundle_digest(
+            info.manifest_digest, tuple((item.path, item.body) for item in loaded)
+        )
+        dir_name = generation_dir_name(generation, directory_digest)
         target = self.generations_root / dir_name
         source_kind = (
             "nas_ro_mount"
@@ -93,9 +108,6 @@ class SkillBundleSyncer:
             return target, source_kind
 
         self.generations_root.mkdir(parents=True, exist_ok=True)
-        published = PromptReader.published_paths(tx, generation)
-        skill_paths = tuple(sorted(p for p in published if p.startswith(SKILL_PREFIX)))
-        loaded = PromptReader.load_exact(tx, generation, skill_paths) if skill_paths else ()
 
         staging = (
             self.generations_root / f".staging_{dir_name}_{os.getpid()}_{uuid.uuid4().hex[:8]}"

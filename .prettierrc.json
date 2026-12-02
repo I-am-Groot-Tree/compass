@@ -8,5 +8,13 @@
   "trailingComma": "all",
   "arrowParens": "always",
   "endOfLine": "lf",
-  "proseWrap": "preserve"
+  "proseWrap": "preserve",
+  "overrides": [
+    {
+      "files": "apps/agent/src/compass_agent/prompts/skills/*/skill.yaml",
+      "options": {
+        "parser": "json"
+      }
+    }
+  ]
 }

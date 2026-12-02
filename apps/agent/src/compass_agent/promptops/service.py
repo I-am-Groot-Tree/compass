@@ -270,6 +270,10 @@ def save_draft(tx, pointer, actor, data):
         raise PromptError("asset_consolidated", f"此文件已合并，请编辑 {asset_path(path)}。")
     historical = isinstance(data, dto.PromptDraftFromVersion)
     body = version_row(tx, path, data.version).body if historical else data.body
+    from compass_agent.skills.script_manifest import PACKAGE_MEMBER
+
+    if PACKAGE_MEMBER.fullmatch(path) and body != catalog.bundled().get(path):
+        raise PromptError("skill_package_read_only", "脚本、清单与配套资源从随包版本导入。")
     catalog.validate_body(body, draft=True)
     if path.endswith(".json"):
         validate_template(path, body)
@@ -391,6 +395,10 @@ def import_package(tx, pointer, actor, data):
         body = item_choice.body if item_choice and choice == "merge" else local
         if choice == "merge" and body is None:
             raise PromptError("missing_merge", f"{path} 缺少合并稿。")
+        from compass_agent.skills.script_manifest import PACKAGE_MEMBER
+
+        if PACKAGE_MEMBER.fullmatch(path) and choice != "online" and body != local:
+            raise PromptError("skill_package_read_only", "脚本与清单须使用随包原文。")
         if choice != "online":
             catalog.validate_body(body, draft=True)
             if path.endswith(".json"):

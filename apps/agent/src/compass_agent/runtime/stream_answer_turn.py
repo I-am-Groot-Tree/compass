@@ -207,7 +207,9 @@ async def execute_stream_answer_turn(
             raise RunFailure("model_incomplete")
         if not await asyncio.to_thread(check_access, journal, trusted):
             raise RunFailure("internal_error", reason="answer_source_access_changed")
-        body = executor._final_answer(response.text)
+        return await completed_answer(step, executor._final_answer(response.text))
+
+    async def completed_answer(step, body):
         citations = (
             citations_for(journal.run_id, body, ordered)
             if mode == "evidence"
@@ -257,6 +259,25 @@ async def execute_stream_answer_turn(
         waiting = await state.tools.dispatch(step, request.tools)
         if waiting:
             return waiting
+        if len(step.tool_calls) == 1:
+            call = step.tool_calls[0]
+            entry = entries.get(call.function.name)
+            if entry and entry.can_deliver_asset and state.tools.last_results[0].status == "ok":
+
+                def delivery_receipt():
+                    with journal.store.transaction() as tx:
+                        return read_private(
+                            journal.store,
+                            tx,
+                            journal.run_id,
+                            f"skill/delivery/{path}/{step.id}/{call.id}",
+                        )
+
+                receipt = await asyncio.to_thread(delivery_receipt)
+                if receipt:
+                    if not await asyncio.to_thread(check_access, journal, trusted):
+                        raise RunFailure("internal_error", reason="answer_source_access_changed")
+                    return await completed_answer(step, receipt["message"])
         for call, result in zip(step.tool_calls, state.tools.last_results, strict=True):
             if call.function.name == "final_answer" and result.status == "ok":
                 if review_pending and not delivery_only:

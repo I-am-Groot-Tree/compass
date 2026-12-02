@@ -30,6 +30,7 @@ const reasons: Record<string, string> = {
   process_interrupted: "执行进程已重启，可从已保存的位置继续。",
   stream_data_lost: "增量记录不可用，请保留当前会话并联系管理员。",
   execution_unknown: "上次调用结果待核对，暂停后续执行。",
+  workflow_replay_mismatch: "恢复时的步骤输入与已保存的记录不一致，任务已暂停。",
   approval_expired: "确认已过期，已保留只读分析。",
   approval_rejected: "已拒绝执行，已保留只读分析。",
   cleanup_unconfirmed: "执行资源正在核对，确认完成前无法继续。",

@@ -1,6 +1,6 @@
 # Web / BFF
 
-Next.js App Router + React + TypeScript。UI 与 BFF 在一个 Node 服务中部署。当前交付 [Feature 995](../../mai-specs/995-web-management-foundation/README.md)：本地账号、数据库会话、租户与工作区、直接成员、固定模板和个人权限、个人设置、通知与审计，以及原型完整导航框架。Feature 993 增加平台模型路由管理、测试与分析 Chat 模型选择；Feature 989 将 Chat 接入同步 Agent Run，展示通用工具过程、最终回答和产物，并支持终止。决策模型仍仅在管理端测试。通用文件上传、报告、看板、插件、定时及其余 Agent/Memory 管理保持待接入状态。
+Next.js App Router + React + TypeScript。UI 与 BFF 在一个 Node 服务中部署。当前交付 [Feature 995](../../mai-specs/995-web-management-foundation/README.md)：本地账号、数据库会话、租户与工作区、直接成员、固定模板和个人权限、个人设置、通知与审计，以及原型完整导航框架。Feature 993 增加平台模型路由管理、测试与分析 Chat 模型选择；Feature 989 将 Chat 接入同步 Agent Run，展示通用工具过程、最终回答和产物，并支持终止。决策模型仍仅在管理端测试。通用文件上传及部分 Agent/Memory 管理入口仍待接入。
 
 ## 启动与账号
 
@@ -194,3 +194,9 @@ Chat 输入框的「工具与扩展」浮层提供长任务、工作流、Python
 工具选择器通过 `/api/web/v1/mcp/connections` 读取和检查 MCP 连接，与已有 `/api/mcp/connections` 共用处理器及身份、权限和 CSRF 校验。
 
 ContextOps 节点详情的「工具装配」可折叠查看授权池、常驻/手动/场景来源、未挂载项、裁剪原因与声明开销。历史记录显示未保存装配明细提示。PromptOps 工具编辑器只读显示通道与治理标签，描述与示例仍通过服务端契约校验。回答继续使用 Markdown 排版，`^[1]^` 和 `[1]` 均可打开引用详情。浏览器验收位于 `tests/e2e/lesson27-tools.spec.ts`。
+
+### 第 30 课看板与报告空间
+
+分析会话中生成的看板可以预览、发布，并在发布时开启每日更新。工作区的 `/boards` 侧栏按名称列出当前成员可访问的已发布看板，分类以标签展示。每个看板都有独立链接，可按日期、渠道等维度筛选预计算数据和手动更新。报告空间可打开报告、图表和数据明细，按当前授权导出 CSV。工作区 Skill 的脚本、进化历史、人工修订与回滚通过服务端鉴权接口提供。
+
+浏览器用例 `tests/e2e/dashboard-assets.spec.ts` 覆盖预览、发布、报表、日期和维度筛选、权限变化与下载；三个不同复杂度的真实看板用例在 `tests/e2e/dashboard-generated.spec.ts`，测试数据和复跑参数见[看板业务验收](../../mai-specs/966-lesson-30-self-evolving-dashboard-skill/test/TEST_PLAN.md)。

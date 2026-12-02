@@ -42,6 +42,7 @@ Runtime 默认工具集为空。产品入口 compass_definition() 装配 todo、
 - todo_write：模型登记和维护任务计划。
 - database_query：模型只传 `sql`，通过 `information_schema` 探查获准表列，再按完整 `schema.table` 路由到唯一授权连接。多连接元信息聚合；列名错误返回授权候选，SAVEPOINT 保持事务可继续。结果同时返回 `resultId` / `sourceQueryId`。账号权限与 RLS 继续约束数据，MySQL 当前提供连接配置与探测。
 - python_analysis：沙箱可用时执行通用分析代码；输入必须是当前 owner、租户和 Run 授权的数据引用。当前产物通道保留 PNG。同用户、租户与工作区复用一个 Sandbox，默认并行 2 个独立进程；每次调用的当前目录、`output_dir`、`chart_path` 独立，`shared_dir=/workspace/shared` 共享文件。图表写 `chart_path` 或相对 `chart.png`，共享同名文件由调用者协调。空闲 600 秒且无活动命令后回收容器和工作卷；已交付产物沿 ArtifactStore 保留。跨 Run 复用会复核全部输入来源权限，命令按独立 ID 取消和恢复。可变共享文件使代码/input 指纹不足以复用结果，因此 Python 调用不参与 Goal 结果去重。
+- run_skill_script 接受已激活的 skill_name、清单中的 script_name、params_json 和本轮授权查询的 source_query_ids。固定脚本代次通过只读挂载提供给沙箱。构建回执返回 bundle_ref，校验通过后返回资产草稿和非阻断提示。普通 Chat 仅手选该 Skill 时，校验脚本可用清单的 `completion_message` 声明交付正文，宿主在该次单工具调用落库并复核授权后结束会话本轮。多步任务可传 `params_json.continue_after_save=true` 继续工作。原始行、查询绑定和工作区规范保存在服务端。本工具默认输入上限 2 MiB、输出上限 1 MiB。
 - create_workflow：用本次参数试跑模型生成的编排，成功后提出保存邀请。脚本入口支持异步函数体及 `async function (args) { … }` 包装，编译失败返回 `invalid_workflow_script`。
 - goal：propose 经本人审批创建或修订会话目标；record 写入进度账本，complete 执行完成核验，block 停止自动推进并说明所需决定。仅主任务、受控自主模式和调度消费者可用。
 - sub_agent：接收 tasks 委派契约（最多 4 项、并行 2 项），也兼容 prompt。每项使用独立进程与 3–8 步预算，按父任务工具、连接和输入范围运行；report_to_parent 以 summary、evidenceIds、gaps、status 回传并按 childRunId 单次持久交付；旧协议保留 progress/final。新答案协议按注册元数据继承当前可见只读能力；变更、固定审批、递归编排和完成能力留给父级，动态确认事项交回父级。父子共享预算，子级只返回内部结果与证据，父级统一交付。旧 Run 保留原数据库委派边界。

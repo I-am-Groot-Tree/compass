@@ -30,10 +30,10 @@ group("contextops", "ContextOps", "workspace", "module.analysis", [
   ["contextops", "ContextOps", "contextops", "implemented"],
 ]);
 group("reports", "报告空间", "workspace", "module.reports", [
-  ["reports-all", "全部产物", "reports"],
-  ["reports-documents", "分析报告", "reports/reports"],
-  ["reports-charts", "图表与视图", "reports/charts"],
-  ["reports-data", "数据结果", "reports/data"],
+  ["reports-all", "全部产物", "reports", "implemented"],
+  ["reports-documents", "分析报告", "reports/reports", "implemented"],
+  ["reports-charts", "图表与视图", "reports/charts", "implemented"],
+  ["reports-data", "数据结果", "reports/data", "implemented"],
 ]);
 group("plugins", "插件", "workspace", "module.plugins", [
   ["plugins-all", "全部插件", "plugins", "implemented"],
@@ -41,8 +41,6 @@ group("plugins", "插件", "workspace", "module.plugins", [
   ["plugins-prompts", "Prompt", "plugins/prompts"],
   ["plugins-agents", "Agent", "plugins/agents"],
   ["plugins-workflows", "Workflow", "plugins/workflows", "implemented"],
-  ["plugins-templates", "报告模板", "plugins/report-templates"],
-  ["plugins-datasets", "数据集", "plugins/datasets"],
 ]);
 group("automations", "定时任务", "workspace", "module.automations", [
   ["automations-all", "全部任务", "automations", "implemented"],
@@ -50,9 +48,7 @@ group("automations", "定时任务", "workspace", "module.automations", [
   ["automations-history", "执行记录", "automations/history", "implemented"],
 ]);
 group("boards", "看板", "workspace", "module.boards", [
-  ["boards-overview", "经营总览", "boards/overview"],
-  ["boards-channels", "渠道表现", "boards/channels"],
-  ["boards-inventory", "库存健康", "boards/inventory"],
+  ["boards-all", "已发布看板", "boards", "implemented"],
 ]);
 group("admin-overview", "控制总览", "tenant", "module.admin.overview", [
   ["admin-overview", "控制总览", "admin/overview", "implemented"],
@@ -177,9 +173,11 @@ export function matchPage(path: string): { page: PageSpec; scope: PageScope } | 
       : {};
   const kind = workspace ? "workspace" : tenant ? "tenant" : undefined;
   const route = workspace?.[3] ?? tenant?.[2] ?? path.slice(1);
+  // Published links from the previous category navigation still resolve to the board library.
+  const canonicalRoute = /^boards\/(overview|channels|inventory)$/.test(route) ? "boards" : route;
   const page = pages.find(
     (p) =>
-      p.path === route &&
+      p.path === canonicalRoute &&
       (kind ? p.scopeKind === kind : p.scopeKind === "self" || p.scopeKind === "platform"),
   );
   return page ? { page, scope } : null;

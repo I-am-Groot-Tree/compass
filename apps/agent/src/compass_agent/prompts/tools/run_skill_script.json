@@ -1,0 +1,33 @@
+{
+  "type": "function",
+  "function": {
+    "name": "run_skill_script",
+    "description": "- 执行当前已激活技能清单中的内置脚本。按技能规程传入本轮授权查询句柄或上一步构建引用，生成和校验结构化资产。",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skill_name": {
+          "type": "string",
+          "description": "当前已激活的内置 Skill 短名。"
+        },
+        "script_name": {
+          "type": "string",
+          "description": "技能规程中声明的单段 Python 脚本文件名。"
+        },
+        "source_query_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "本轮查询的 resultId 列表，校验已有构建时省略。"
+        },
+        "params_json": {
+          "type": "string",
+          "description": "JSON 对象字符串。构建时填主题与布局，校验时填构建引用与报告。"
+        }
+      },
+      "required": ["skill_name", "script_name", "params_json"]
+    }
+  }
+}

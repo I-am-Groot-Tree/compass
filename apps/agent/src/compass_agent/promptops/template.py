@@ -32,6 +32,14 @@ def parts(body):
 
 def validate_template(path, body, allowed=None):
     validate_body(body)
+    from compass_agent.skills.script_manifest import PACKAGE_MEMBER
+
+    if PACKAGE_MEMBER.fullmatch(path):
+        if path.endswith((".json", ".yaml")):
+            from compass_agent.promptops.structured import parse
+
+            parse(body)
+        return []
     if path.endswith(".json"):
         from compass_agent.promptops.structured import validate_members
 

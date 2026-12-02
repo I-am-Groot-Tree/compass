@@ -183,6 +183,8 @@ def test_bundled_anomaly_attribution_manifest_and_benchmark_isolation() -> None:
     assert "query_metric" in spec.recommended_tools
     assert "python_analysis" in spec.recommended_tools
     for path, content in skill_files.items():
+        if not path.endswith(".md"):
+            continue  # Script source and data assets never enter the L3 prompt.
         if not path.endswith("SKILL.md"):
             assert estimate_tokens(content) <= L3_FILE_TOKEN_LIMIT
         assert "{{" not in content and "}}" not in content

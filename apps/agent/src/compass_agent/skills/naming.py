@@ -8,7 +8,7 @@ from compass_agent.tools.errors import ActionableToolError, ActionableToolReject
 
 MAX_QUALIFIED_ID_LENGTH = 80
 SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{2,39}$")
-SLASH_COMMAND_RE = re.compile(r"^/[a-z][a-z0-9-]{1,23}$")
+SLASH_COMMAND_RE = re.compile(r"^/[a-z][a-z0-9-]{1,39}$")
 SUBPATH_DOC_RE = re.compile(r"^(references|templates)/[a-z0-9_]+\.md$")
 SUBPATH_WITH_SCRIPTS_RE = re.compile(r"^(references|templates|scripts)/[a-z0-9_]+\.(md|py)$")
 
@@ -52,7 +52,7 @@ def validate_builtin_slug(slug: str) -> str | None:
 def validate_slash_command(command: str) -> str | None:
     """Validate built-in level-1 slash command grammar and reserved command blacklist."""
     if not SLASH_COMMAND_RE.fullmatch(command):
-        return f"slash_command '{command}' 须匹配 ^/[a-z][a-z0-9-]{{1,23}}$。"
+        return f"slash_command '{command}' 须匹配 ^/[a-z][a-z0-9-]{{1,39}}$。"
     if command in RESERVED_SLASH_COMMANDS:
         return f"slash_command '{command}' 为系统保留命令，请更换其他名称。"
     return None

@@ -2,9 +2,9 @@ id: compass
 title: Compass 电商经营分析 Agent
 status: active
 version: 0.0.1
-updated: 2026-11-25
+updated: 2026-12-02
 scope: cross-course-learner-project
-implementation_stage: lesson-26-context-ops
+implementation_stage: lesson-30-dashboard-skill
 repository_url: https://github.com/shanggqm/compass
 scaffold_release: v0.0.1
 course_submodule_path: learner-kit/code/compass
@@ -22,6 +22,8 @@ canonical:
   agentic_search: mai-specs/973-lesson-23-agentic-search/design/TECH_DESIGN.md
   knowledge_library: mai-specs/973-lesson-23-agentic-search/design/VECTOR_SEARCH.md
   agentic_search_classroom: examples/showcases/lesson-23-agentic-search/README.md
+  dashboard_skill: apps/agent/src/compass_agent/prompts/skills/executive_dashboard_and_report/SKILL.md
+  dashboard_acceptance: mai-specs/966-lesson-30-self-evolving-dashboard-skill/test/TEST_PLAN.md
   tool_catalog: apps/agent/src/compass_agent/tools/README.md
   showcase_policy: examples/showcases/README.md
   tool_execution: docs/lesson-18-tool-runtime.md

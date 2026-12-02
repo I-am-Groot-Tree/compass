@@ -2,6 +2,8 @@
 import type { PagePayload } from "@/contracts/page";
 import { OrganizationPages } from "@/features/organization/pages";
 import { PersonalPages, GovernancePages } from "@/features/personal/pages";
+import { BoardsPage } from "@/features/boards/page";
+import { ReportsPage } from "@/features/reports/page";
 import { AnalysisComposer } from "./analysis-composer";
 import { AnalysisWorkflows } from "./analysis-workflows";
 import { UiGuide } from "./ui/guide";
@@ -43,6 +45,10 @@ export function ProductContent({ payload }: { payload: PagePayload }) {
       <ContextOpsPage payload={payload} scope={{ tenantId, workspaceId }} />
     ) : page.id === "plugins-all" && tenantId && workspaceId ? (
       <PluginsPage payload={payload} scope={{ tenantId, workspaceId }} />
+    ) : page.section === "boards" && tenantId && workspaceId ? (
+      <BoardsPage key={payload.viewKey} payload={payload} scope={{ tenantId, workspaceId }} />
+    ) : page.section === "reports" && tenantId && workspaceId ? (
+      <ReportsPage key={payload.viewKey} payload={payload} scope={{ tenantId, workspaceId }} />
     ) : page.section === "analysis" ? (
       <AnalysisComposer payload={payload} workflow={workflowSelection(payload.viewKey)} />
     ) : page.section === "automations" && tenantId && workspaceId ? (

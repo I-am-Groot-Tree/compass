@@ -137,25 +137,17 @@ export class DocumentSession {
     this.reloading = true;
     location.replace(destination);
   }
-  private current(generation: number) {
-    return (
-      generation === this.generation &&
-      locationKey() === this.payload.viewKey &&
-      this.phase === "active"
-    );
-  }
   private assertCurrent(generation: number) {
-    if (this.disposed || generation !== this.generation)
+    // History updates the URL before React installs the destination session. An old
+    // request can finish in that interval; discard it like any disposed page's request.
+    if (this.disposed || generation !== this.generation || locationKey() !== this.payload.viewKey)
       throw new DOMException("页面已切换。", "AbortError");
     if (this.phase === "boot") throw new ApiError(409, "页面正在加载，请稍候。");
     if (this.retainsContent && Date.now() >= Date.parse(this.payload.session.expiresAt)) {
       this.retire("登录已过期，请重新登录。", "/login");
       throw new ApiError(401, "登录已过期，请重新登录。");
     }
-    if (!this.current(generation)) {
-      this.retire("页面授权校验已失效，请重新加载。");
-      throw new ApiError(401, "页面已关闭，请重新加载。");
-    }
+    if (this.phase === "retired") throw new ApiError(401, "页面已关闭，请重新加载。");
   }
   private isRetired() {
     return this.phase === "retired";

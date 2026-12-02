@@ -495,6 +495,7 @@ class RunService(RuntimeTurn):
             capabilities = capabilities | {"context_results"}
         tool_searcher = None
         skill_loader = None
+        skill_script = None
         if modern:
             from compass_agent.context_runtime.tool_assembly import execute_tool_search
             from compass_agent.skills.runtime import execute_load_skill
@@ -507,6 +508,19 @@ class RunService(RuntimeTurn):
             async def _load_skill(parsed, exec_ctx):
                 return await execute_load_skill(journal, parsed, exec_ctx)
 
+            if (journal.context_binding or {}).get("skillScripts") and getattr(
+                self.tool_loader.sandbox, "skills_volume", None
+            ):
+                from compass_agent.skills.artifacts import draft_handlers
+                from compass_agent.skills.script_runtime import execute_script
+
+                async def _run_script(args, exec_ctx):
+                    return await execute_script(
+                        journal, self.tool_loader.sandbox, draft_handlers(), args, exec_ctx
+                    )
+
+                skill_script = _run_script
+                capabilities |= {"skill_script"}
             tool_searcher = _search
             skill_loader = _load_skill
             capabilities = capabilities | {"tool_search", "skill_loader"}
@@ -526,6 +540,7 @@ class RunService(RuntimeTurn):
             result_reader=result_reader.read if result_reader else None,
             tool_searcher=tool_searcher,
             skill_loader=skill_loader,
+            skill_script=skill_script,
             documents=documents,
             semantics=semantic,
             sandbox=self.tool_loader.sandbox is not None,

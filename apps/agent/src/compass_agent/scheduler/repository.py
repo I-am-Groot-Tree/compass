@@ -21,6 +21,7 @@ DELIVERY_WINDOW = timedelta(minutes=30)
 TOKEN_TTL = timedelta(seconds=10)
 BATCH_SIZE = 32
 MAX_INFLIGHT = 4
+REFRESH_DELIVERY_TTL = timedelta(minutes=3)
 logger = logging.getLogger(__name__)
 
 
@@ -30,6 +31,7 @@ class DeliveryClaim:
     token: UUID
     attempt: int
     reconciliation: bool
+    asset_id: UUID | None = None
 
 
 def exhausted(trigger, now):
@@ -67,7 +69,8 @@ class ScheduleRepository:
                     trigger.delivery_status IN (
                         'pending','dispatching','retry_wait','reconcile_pending'
                     )
-                    OR (trigger.delivery_status = 'submitted' AND run.finished_at IS NULL)
+                    OR (trigger.delivery_status = 'submitted' AND trigger.asset_refresh_id IS NULL
+                        AND run.finished_at IS NULL)
                 ) LIMIT 1
             """),
                 {"id": schedule_id},
@@ -97,6 +100,8 @@ class ScheduleRepository:
                 snapshot = None
                 if not skipped:
                     payload = self.private.open(plan.id, "schedule", plan.input_ciphertext)
+                    if plan.target_asset_id:
+                        payload["scheduleTimezone"] = plan.timezone
                     snapshot = self.private.seal(identifier, "schedule_trigger", payload)
                 detected = require_live(tx, role, lease)
                 inserted = tx.scalar(
@@ -218,10 +223,35 @@ class ScheduleRepository:
                 row.delivery_token = token
                 row.delivery_generation = role.generation
                 assert role.expires_at is not None
-                row.delivery_expires_at = min(role.expires_at, now + TOKEN_TTL)
+                target_id = plan.target_asset_id if plan.target_kind == "asset_refresh" else None
+                if row.schedule_revision != plan.revision and not reconciliation:
+                    assert row.input_ciphertext is not None
+                    frozen = self.private.open(row.id, "schedule_trigger", row.input_ciphertext)
+                    target_id = (
+                        UUID(frozen["targetAssetId"])
+                        if frozen.get("targetAssetId")
+                        and frozen.get("refreshMode", "data_only") == "data_only"
+                        else None
+                    )
+                if target_id and not reconciliation:
+                    # Check the scheduler generation separately, so a refresh may span heartbeats.
+                    assert row.delivery_deadline_at is not None
+                    row.delivery_expires_at = min(
+                        row.delivery_deadline_at, now + REFRESH_DELIVERY_TTL
+                    )
+                else:
+                    row.delivery_expires_at = min(role.expires_at, now + TOKEN_TTL)
                 if reconciliation:
                     row.next_attempt_at = row.delivery_expires_at
-                claims.append(DeliveryClaim(row.id, token, row.delivery_attempts, reconciliation))
+                claims.append(
+                    DeliveryClaim(
+                        row.id,
+                        token,
+                        row.delivery_attempts,
+                        reconciliation,
+                        target_id,
+                    )
+                )
             return claims
 
     def failure(self, lease, claim, reason, delay, *, permanent=False):

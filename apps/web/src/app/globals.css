@@ -1,5 +1,6 @@
 @import "tailwindcss" source("../");
 @import "./ui-system.css";
+@import "../features/boards/assets.css";
 :root {
   --rail: 60px;
   --secondary: 260px;

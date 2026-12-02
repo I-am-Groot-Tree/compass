@@ -1,5 +1,6 @@
 """Submit a private answer candidate through the ordinary tool dispatcher."""
 
+import asyncio
 from dataclasses import replace
 
 from pydantic import ValidationError
@@ -55,8 +56,37 @@ async def complete(args, context):
     await guard_final_answer_skill_completion(journal, context)
     if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") != 3:
         return await submit(args, context)
+    path = execution_path.get().split("/model:", 1)[0]
+    artifact_format = args.get("artifactFormat")
+    if artifact_format:
+        from compass_agent.context_runtime.source_access import read_private
+
+        store = getattr(journal, "store", None)
+
+        def fulfilled(store):
+            with store.transaction() as tx:
+                return read_private(
+                    store, tx, context.run_id, f"skill/fulfilled/{path}/{artifact_format}"
+                )
+
+        if store and await asyncio.to_thread(fulfilled, store):
+            args = {key: value for key, value in args.items() if key != "artifactFormat"}
+        elif any(
+            ref.get("kind") == "transient"
+            for item in getattr(journal, "answer_evidence", {}).get(path, {}).values()
+            for ref in item.get("sourceRefs", [])
+        ):
+            raise ActionableToolRejected(
+                ActionableToolError(
+                    "artifact_source_transient",
+                    "fix_arguments",
+                    "部分查询结果仅支持在当前会话查看。",
+                    field="artifactFormat",
+                    next_action="省略 artifactFormat，在聊天中交付已有结果。",
+                )
+            )
     if args.get("artifactFormat") in {"csv", "dashboard"}:
-        evidence = getattr(journal, "answer_evidence", {}).get(execution_path.get(), {})
+        evidence = getattr(journal, "answer_evidence", {}).get(path, {})
         if not any(item["kind"] == "query" for item in evidence.values()):
             raise ActionableToolRejected(
                 ActionableToolError(

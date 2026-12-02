@@ -1312,3 +1312,31 @@ def test_0023_skill_observability_upgrade_backfills_legacy_rows_and_preserves_gr
         assert conn.execute(
             "SELECT trace_id FROM context_decision_summary WHERE id=%s", (row_id,)
         ).fetchone() == ("trace-legacy",)
+
+
+@pytest.mark.parametrize("mode", ["native", "sql"])
+def test_0024_existing_schedules_and_immutable_version_history(targets, mode):
+    runtime, migration = targets("asset_0024_" + mode)
+    assert db.migrate(target="0023") == "applied"
+    identifier = uuid4()
+    with psycopg.connect(db.dsn(runtime)) as conn:
+        conn.execute(
+            """INSERT INTO agent_schedule(id,tenant_id,workspace_id,owner_user_id,name,cron,
+            timezone,input_ciphertext,status,revision,next_fire_at,created_at,updated_at)
+            VALUES(%s,%s,%s,%s,'Existing','0 6 * * *','UTC',%s,'enabled',1,now(),now(),now())""",
+            (identifier, uuid4(), uuid4(), uuid4(), b"legacy"),
+        )
+    assert db.migrate(mode=mode, start="0023") == "applied"
+    assert db.migrate(mode=mode) == "already_applied"
+    with psycopg.connect(db.dsn(runtime)) as conn:
+        assert conn.execute(
+            "SELECT target_kind,target_asset_id,input_ciphertext FROM agent_schedule WHERE id=%s",
+            (identifier,),
+        ).fetchone() == ("agent_run", None, b"legacy")
+        assert conn.execute(
+            "SELECT has_column_privilege('skill_learned_version','is_active','UPDATE'),"
+            "has_column_privilege('skill_learned_version','content','UPDATE'),"
+            "has_table_privilege('dashboard_dataset_point','DELETE')"
+        ).fetchone() == (True, False, True)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+            conn.execute("ALTER TABLE dashboard_asset ADD COLUMN forbidden integer")

@@ -96,9 +96,35 @@ def tool(name, op, capability, args_type):
                         return True
 
                     result = {**result, "sourceQueryId": result["resultId"]}
-                    execution.sources[result["resultId"]] = AuthorizedInput(
-                        execution.run_id, execution.owner, result, revalidate_source
+                    from compass_agent.skills.script_sources import enabled, retain
+
+                    binding = None
+                    if enabled(service.journal):
+                        saved = await asyncio.to_thread(service.get, result["resultId"], "result")
+                        binding = {
+                            "query": {
+                                "kind": "metric_query",
+                                **{
+                                    k: saved["plan"][k]
+                                    for k in ("asset_id", "version_id", "binding_id")
+                                },
+                                "connection_id": saved["source"]["connection"],
+                                "revision": saved["source"]["revision"],
+                                "parameters": saved["parameters"],
+                            },
+                            "witness": saved["source"],
+                            "search_snapshot": getattr(service.journal, "search_snapshot", None),
+                        }
+                    source = AuthorizedInput(
+                        execution.run_id,
+                        execution.owner,
+                        result,
+                        revalidate_source,
+                        binding=binding,
                     )
+                    execution.sources[result["resultId"]] = source
+                    if binding:
+                        await asyncio.to_thread(retain, service.journal, result["resultId"], source)
                 return ExecutionReceipt(execution.call_id, "ok", "confirmed", result)
             except SourceUnavailable as exc:
                 if not getattr(getattr(service, "journal", None), "search_snapshot", None):

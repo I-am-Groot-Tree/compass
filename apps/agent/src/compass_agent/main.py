@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from compass_agent.api.contextops import router as contextops_router
+from compass_agent.api.dashboards import router as dashboards_router
 from compass_agent.api.goals import router as goal_router
 from compass_agent.api.mcp import router as mcp_router
 from compass_agent.api.models import ModelBoundaryMiddleware, create_model_service, error_response
@@ -25,6 +26,7 @@ from compass_agent.api.schedules import router as schedules_router
 from compass_agent.api.semantic import router as semantic_router
 from compass_agent.api.sessions import internal_router
 from compass_agent.api.sessions import router as session_router
+from compass_agent.api.skill_overlays import router as overlays_router
 from compass_agent.api.skills import router as skills_router
 from compass_agent.api.workflows import router as workflow_asset_router
 from compass_agent.context_ops.mcp_server import router as contextops_mcp_router
@@ -42,6 +44,7 @@ from compass_agent.runtime.durable_service import DurableRuntime
 from compass_agent.runtime.session_management import process_titles
 from compass_agent.schemas import DemoOverview, Health
 from compass_agent.settings import get_settings
+from compass_agent.skills.evolution import consume as consume_evolution
 from compass_agent.tools.contracts import ToolBatchPolicy
 from compass_agent.tools.loader import ToolLoader
 from compass_agent.tools.mcp.client import EndpointPolicy
@@ -147,9 +150,15 @@ async def lifespan(app):
         if runtime
         else None
     )
+    evolution_worker = (
+        asyncio.create_task(consume_evolution(runtime.store.engine, closing)) if runtime else None
+    )
     try:
         yield
     finally:
+        closing.set()
+        if evolution_worker:
+            await evolution_worker
         if title_worker:
             title_worker.cancel()
             await asyncio.gather(title_worker, return_exceptions=True)
@@ -251,9 +260,11 @@ app.include_router(starter_router)
 app.include_router(mcp_router)
 app.include_router(plugins_router)
 app.include_router(skills_router)
+app.include_router(overlays_router)
 app.include_router(run_router)
 app.include_router(session_router)
 app.include_router(goal_router)
+app.include_router(dashboards_router)
 
 app.include_router(internal_router)
 app.include_router(semantic_router)
@@ -282,6 +293,7 @@ async def request_validation_handler(request, error):
             "/v1/plugins/",
             "/v1/internal/analysis/",
             "/internal/runtime/",
+            "/internal/v1/",
         )
     ):
         return error_response(ModelError("validation_failed"))

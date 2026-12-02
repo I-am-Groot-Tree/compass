@@ -364,7 +364,7 @@ test("prototype frame and mobile navigation remain usable at five viewport width
     }
     await page.screenshot({ path: testInfo.outputPath(`members-${width}.png`), fullPage: true });
   }
-  for (const suffix of ["analysis", "reports", "boards/overview"]) {
+  for (const suffix of ["analysis", "reports", "boards"]) {
     await active(page, `/t/${tenantId}/w/${workspaceId}/${suffix}`);
     await page.screenshot({
       path: testInfo.outputPath(`${suffix.replaceAll("/", "-")}-mobile.png`),

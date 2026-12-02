@@ -666,22 +666,30 @@ class RunScheduler:
 
     def settle_canceled_sandbox_attempts(self, tx, run_id, unresolved):
         from compass_agent.runtime.entities import AgentAttempt
-        from compass_agent.tools.sandbox.entities import SandboxAllocation
+        from compass_agent.tools.sandbox.entities import SandboxAllocation, SandboxExecution
 
         for attempt in tx.scalars(
             unresolved.where(AgentAttempt.receipt["sandboxExecutionId"].as_string().is_not(None))
         ):
             identifier = attempt.receipt["sandboxExecutionId"]
             try:
-                allocation = tx.get(SandboxAllocation, UUID(identifier))
+                execution_id = UUID(identifier)
             except (ValueError, TypeError):
                 continue
-            if (
-                allocation
-                and allocation.run_id == run_id
-                and allocation.state in {"retained", "released"}
-                and not attempt.receipt.get("actionId")
-            ):
+            if attempt.receipt.get("actionId"):
+                continue
+            command = tx.get(SandboxExecution, execution_id)
+            if command is not None:
+                confirmed = command.run_id == run_id and command.state == "finished"
+            else:
+                allocation = tx.get(SandboxAllocation, execution_id)
+                confirmed = (
+                    allocation
+                    and not allocation.shared
+                    and allocation.run_id == run_id
+                    and allocation.state in {"retained", "released"}
+                )
+            if confirmed:
                 attempt.status, attempt.finished_at = "canceled", self.clock(tx)
                 attempt.error_code = "user_canceled"
         tx.flush()
@@ -694,7 +702,7 @@ class RunScheduler:
             AgentWait,
         )
         from compass_agent.runtime.store import canceled_execution
-        from compass_agent.tools.sandbox.entities import SandboxAllocation
+        from compass_agent.tools.sandbox.entities import SandboxAllocation, SandboxExecution
 
         with self.store.transaction() as tx:
             session, run = self.store.lock(tx, run_id)
@@ -719,12 +727,19 @@ class RunScheduler:
             # mismatch. Preserve the execution failure and park it for intervention.
             if run.reason_code in NON_RETRYABLE_RECOVERY:
                 recovery_error = recovery_error or run.reason_code
-            allocation = tx.scalar(
+            exclusive_allocation = tx.scalar(
                 select(SandboxAllocation.id)
                 .where(
                     SandboxAllocation.run_id == run_id,
+                    SandboxAllocation.shared.is_(False),
                     SandboxAllocation.state.not_in(("released", "retained")),
                 )
+                .limit(1)
+            )
+            # A shared container survives many Runs. Only this Run's own command can block reclaim.
+            resource_pending = exclusive_allocation or tx.scalar(
+                select(SandboxExecution.id)
+                .where(SandboxExecution.run_id == run_id, SandboxExecution.state != "finished")
                 .limit(1)
             )
             unresolved = (
@@ -743,18 +758,20 @@ class RunScheduler:
             )
             if run.status == "cancelling":
                 self.settle_canceled_model_attempts(tx, run_id, unresolved)
-                if not allocation:
+                if not resource_pending:
                     self.settle_canceled_sandbox_attempts(tx, run_id, unresolved)
             unknown_tool = tx.scalar(
                 unresolved.where(AgentStep.kind.in_(("tool", "mcp", "sandbox"))).limit(1)
             )
-            if allocation or effect or unknown_tool or run.cleanup_status == "unconfirmed":
+            if resource_pending or effect or unknown_tool or run.cleanup_status == "unconfirmed":
                 if run.recovery_status != "blocked" or run.reason_code != "cleanup_unconfirmed":
                     run.recovery_status, run.reason_code = "blocked", "cleanup_unconfirmed"
                     self.store.outbox(
                         tx, session, run, [self.event(run, job, "cleanup_unconfirmed")]
                     )
                 return
+            if run.reason_code == "cleanup_unconfirmed" and run.recovery_status == "blocked":
+                run.recovery_status = "required"
             unknown = tx.scalar(unresolved.limit(1))
             if parked_cancel and unknown:
                 return

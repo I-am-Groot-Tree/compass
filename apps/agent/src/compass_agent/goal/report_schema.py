@@ -6,7 +6,9 @@ SCHEMA = {
     "properties": {
         "summary": {
             "type": "string",
-            "description": "面向父任务的结构化调查结论与关键数值摘要。",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "用 1–1000 个字符概括调查结论和关键数值，将依据放在 evidenceIds 中。",
         },
         "evidenceIds": {
             "type": "array",

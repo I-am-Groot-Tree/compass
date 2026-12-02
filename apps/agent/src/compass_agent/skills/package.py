@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
@@ -13,12 +13,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from compass_agent.promptops.reader import PromptReader
-from compass_agent.skills.bundle_sync import SKILL_PREFIX, generation_dir_name
+from compass_agent.skills.bundle_sync import SKILL_PREFIX, bundle_digest, generation_dir_name
 from compass_agent.skills.naming import (
     validate_builtin_slug,
     validate_skill_subpath,
     validate_slash_command,
 )
+from compass_agent.skills.script_manifest import PACKAGE_MEMBER, SkillScript, parse_script_manifest
 
 L1_SUMMARY_TOKEN_LIMIT = 100
 L2_BODY_TOKEN_LIMIT = 2200
@@ -144,6 +145,8 @@ class SkillManifest:
     reference_files: tuple[dict[str, object], ...]
     files_by_relpath: dict[str, str]
     generation_dir: str = ""
+    scripts: dict[str, SkillScript] = field(default_factory=dict)
+    learned_files: tuple[str, ...] = ()
 
 
 def _extract_heading_title(body: str, fallback: str) -> str:
@@ -194,7 +197,7 @@ def build_skill_manifests(
             continue
         rel_after_skills = full_path.removeprefix(SKILL_PREFIX)
         parts = rel_after_skills.split("/", 1)
-        if DOUBLE_BRACE_RE.search(content):
+        if not PACKAGE_MEMBER.fullmatch(full_path) and DOUBLE_BRACE_RE.search(content):
             errors.append(
                 f"{full_path} · 技能文档与模板禁止包含未声明的 '{{{{' 或 '}}}}' 双花括号占位符。"
             )
@@ -224,6 +227,8 @@ def build_skill_manifests(
         for inner_path, body in sorted(pkg_files.items()):
             if inner_path == "SKILL.md":
                 continue
+            if PACKAGE_MEMBER.fullmatch(f"skills/{slug}/{inner_path}"):
+                continue
             sub_err = validate_skill_subpath(inner_path, allow_scripts=False)
             if sub_err:
                 errors.append(f"skills/{slug}/{inner_path} · {sub_err}")
@@ -245,6 +250,7 @@ def build_skill_manifests(
             )
 
         try:
+            script_manifest = parse_script_manifest(pkg_files)
             raw_fm, md_body = parse_controlled_frontmatter(pkg_files["SKILL.md"])
             fm = SkillFrontmatterModel.model_validate(raw_fm)
         except (ValueError, ValidationError) as exc:
@@ -306,7 +312,12 @@ def build_skill_manifests(
             l1_tokens=l1_tokens,
             l2_tokens=l2_tokens,
             reference_files=tuple(subfile_meta),
-            files_by_relpath=subfiles,
+            scripts=script_manifest.scripts,
+            learned_files=script_manifest.learned_files,
+            files_by_relpath={
+                **subfiles,
+                **{k: v for k, v in pkg_files.items() if k.startswith("scripts/")},
+            },
             generation_dir=generation_dir,
         )
 
@@ -325,7 +336,7 @@ def _cached_generation_manifests(
     manifest_digest: str,
     frozen_items: tuple[tuple[str, str], ...],
 ) -> dict[str, SkillManifest]:
-    gen_dir = generation_dir_name(generation, manifest_digest)
+    gen_dir = generation_dir_name(generation, bundle_digest(manifest_digest, frozen_items))
     manifests, errors = build_skill_manifests(dict(frozen_items), generation_dir=gen_dir)
     if errors:
         raise ValueError("; ".join(errors[:4]))

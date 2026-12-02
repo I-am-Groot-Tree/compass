@@ -152,6 +152,8 @@ export async function main(args) {
     ]);
     await run("pnpm", ["sandbox", "up"]);
     Object.assign(env, readEnv("work/sandbox/local.env"));
+    env.COMPASS_SANDBOX_SKILLS_VOLUME ||= "compass-skills-ro";
+    background("uv", ["run", "--locked", "python", "deploy/sandbox/sync_local_bundles.py"]);
     if (langfuse) {
       if (!existsSync(path.join(root, "work/observability/stack.env")))
         await run("pnpm", ["observability", "init"]);

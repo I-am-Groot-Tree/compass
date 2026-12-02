@@ -1,6 +1,7 @@
 """Accepted execution results and explicit recovery boundaries, independent of HTTP."""
 
 import asyncio
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
@@ -12,7 +13,8 @@ from pydantic import TypeAdapter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from compass_agent.execution_context import execution_scope
+from compass_agent.execution_context import execution_path, execution_scope
+from compass_agent.llm.continuation import canonical
 from compass_agent.models.errors import ModelError
 from compass_agent.runtime.entities import (
     AgentAction,
@@ -27,7 +29,8 @@ from compass_agent.runtime.entities import (
 from compass_agent.runtime.private_state import digest
 from compass_agent.runtime.store import now
 from compass_agent.runtime.text_buffer import TextBuffer
-from compass_agent.tools.contracts import PhaseCanceled
+from compass_agent.schemas import RUN_STREAM_LIMITS
+from compass_agent.tools.contracts import PhaseCanceled, json_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -484,6 +487,70 @@ class ExecutionJournal:
         finally:
             if token is not None:
                 self.parent.reset(token)
+
+    def restore_child_observations(self, next_model_id, observations: dict[str, str]):
+        """Reuse historical wire text only for key-order differences in this child's batch."""
+        key = f"{execution_path.get()}/model:{next_model_id}"
+        with Session(self.store.engine) as tx:
+            attempt = tx.scalar(
+                select(AgentAttempt)
+                .join(AgentStep, AgentAttempt.step_id == AgentStep.id)
+                .where(
+                    AgentStep.run_id == self.run_id,
+                    AgentStep.node_key == key,
+                    AgentStep.kind == "model",
+                )
+                .order_by(AgentAttempt.number.desc())
+                .limit(1)
+            )
+            if attempt is None:
+                return observations
+            saved = self.store.private.open(self.run_id, "attempt-input", attempt.input_content)
+            refs = [
+                UUID(ref) for ref in saved["inputMessageRefs"][-RUN_STREAM_LIMITS["toolsPerStep"] :]
+            ]
+            # The next child request ends with the batch's tool replies. Older
+            # calls may use the same provider-generated tool call identifiers.
+            rows = tx.scalars(
+                select(AgentMessage).where(
+                    AgentMessage.run_id == self.run_id,
+                    AgentMessage.id.in_(refs),
+                    AgentMessage.channel == "context",
+                )
+            )
+            by_id = {row.id: row for row in rows}
+            restored = dict(observations)
+            for ref in reversed(refs):
+                row = by_id.get(ref)
+                if row is None:
+                    raise ModelError("checkpoint_corrupt", 409)
+                if row.role != "tool":
+                    break
+                if row.private_content is None:
+                    raise ModelError("checkpoint_corrupt", 409)
+                msg = self.store.private.open(self.run_id, "context-message", row.private_content)
+                if uuid5(self.run_id, "context:" + digest(msg)) != ref:
+                    raise ModelError("checkpoint_corrupt", 409)
+                call_id = msg["tool_call_id"]
+                old = msg["content"]
+                if call_id not in observations or observations[call_id] == old:
+                    continue
+                if self._same_child_observation(old, observations[call_id]):
+                    restored[call_id] = old
+            return restored
+
+    @staticmethod
+    def _same_child_observation(old: str, canonical_observation: str) -> bool:
+        try:
+            value = json.loads(old)
+            # Both checks are byte-level: disallow duplicates, alternate numeric
+            # encodings and non-finite values as well as changes to any JSON value.
+            return (
+                json_bytes(value).decode() == old
+                and canonical(value).decode() == canonical_observation
+            )
+        except (ValueError, RecursionError):
+            return False
 
     async def host_begin(self, workflow, number, inputs):
         return await asyncio.to_thread(

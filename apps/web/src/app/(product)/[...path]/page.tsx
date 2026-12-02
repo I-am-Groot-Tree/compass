@@ -39,7 +39,9 @@ export default async function Page({
             workspaceId: root[2],
           }),
         );
-        destination = view.value.navigation.find((p) => p.path.startsWith(`${root[3]}/`))?.href;
+        destination = view.value.navigation.find(
+          (entry) => entry.path === root[3] || entry.path.startsWith(`${root[3]}/`),
+        )?.href;
         if (!destination) throw new ApplicationError("forbidden", "当前账号无权访问此模块。");
       } else notFound();
     } else {
@@ -70,6 +72,10 @@ export default async function Page({
           if (search[key]) uuid.parse(search[key]);
         }
       }
+      if (pageId === "boards-all") {
+        allowed.add("boardId");
+        if (search.boardId !== undefined) uuid.parse(search.boardId);
+      }
       if (pageId === "data-metrics") {
         allowed.add("asset");
         if (search.asset !== undefined) uuid.parse(search.asset);
@@ -77,6 +83,12 @@ export default async function Page({
       if (pageId === "analysis-new") {
         allowed.add("session");
         allowed.add("workflow");
+        allowed.add("boardTopic");
+        if (
+          search.boardTopic &&
+          !["overview", "channels", "inventory", "custom"].includes(String(search.boardTopic))
+        )
+          throw new ApplicationError("validation_failed", "看板主题无效。");
         if (search.session) uuid.parse(search.session);
         if (typeof search.workflow === "string" && search.workflow.length > 1024)
           throw new ApplicationError("validation_failed", "工作流参数无效。");
@@ -140,7 +152,11 @@ export default async function Page({
     if (canonical && canonical !== path) redirect(canonical + payload.viewKey.slice(path.length));
     return <ProductPage payload={payload} />;
   }
-  if (login) redirect(`/login?returnPath=${encodeURIComponent(path)}`);
+  if (login) {
+    const boardId = matchPage(path)?.page.section === "boards" && uuid.safeParse(search.boardId);
+    const returnPath = boardId && boardId.success ? `${path}?boardId=${boardId.data}` : path;
+    redirect(`/login?returnPath=${encodeURIComponent(returnPath)}`);
+  }
   if (destination) redirect(destination);
   notFound();
 }

@@ -68,6 +68,20 @@ def _tool_observation(result):
     return json_bytes(payload).decode()
 
 
+def _verified_observation(receipt, observed):
+    from compass_agent.context_runtime.evidence import model_observation
+
+    payload = receipt["payload"]
+    if payload is not None and "observation_json" in receipt:
+        # Record references can point into repeated values. Traverse the payload in
+        # its original wire order even after the encrypted receipt sorted its keys.
+        original = json.loads(receipt["observation_json"])
+        if canonical(original) != canonical(payload):
+            raise ModelError("checkpoint_corrupt", 409)
+        payload = original
+    return canonical(model_observation(payload, observed)).decode()
+
+
 @dataclass
 class ChildSession:
     returned: ChildReturn | None = None
@@ -491,7 +505,7 @@ class SubAgent:
         )
         journal = current_execution.get()
         if (getattr(journal, "context_binding", None) or {}).get("answerProtocol") in {2, 3}:
-            from compass_agent.context_runtime.evidence import after_tool_batch, model_observation
+            from compass_agent.context_runtime.evidence import after_tool_batch
 
             step.tool_calls = calls
             receipts = [
@@ -501,11 +515,19 @@ class SubAgent:
             observations = await asyncio.to_thread(
                 after_tool_batch, journal, step, receipts, runtime.registry, context.trusted
             )
-            for item, observed in zip(results, observations, strict=True):
-                if observed["evidence"] or observed.get("feedback"):
-                    item["observation_json"] = json_bytes(
-                        model_observation(item["payload"], observed)
-                    ).decode()
+            verified = {
+                item["call_id"]: _verified_observation(item, observed)
+                for item, observed in zip(results, observations, strict=True)
+                if observed["evidence"] or observed.get("feedback")
+            }
+            if verified:
+                next_model_id = uuid5(context.step_id, f"{context.call_id}:model:{step.index + 1}")
+                verified = await asyncio.to_thread(
+                    journal.restore_child_observations, next_model_id, verified
+                )
+                for item in results:
+                    if item["call_id"] in verified:
+                        item["observation_json"] = verified[item["call_id"]]
         for item in results:
             if item["cleanup"] == "unconfirmed":
                 raise ResourceUnconfirmed()

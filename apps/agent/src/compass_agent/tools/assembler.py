@@ -52,6 +52,7 @@ class AssemblyInput:
     runtime_skill_tools: tuple[str, ...] = ()  # Mid-run load_skill unlocked tools (tail-appended)
     has_selected_skills: bool = False
     has_eligible_skills: bool = False
+    has_script_skills: bool = False
     required_tools: frozenset[str] = frozenset()
 
 
@@ -337,14 +338,14 @@ def assemble_step(
                 filtered_always_on.append(entry)
         always_on_list = filtered_always_on
 
-    if not ctx.has_eligible_skills:
-        skill_filtered_on: list[RegisteredTool] = []
-        for entry in always_on_list:
-            if entry.name == "load_skill":
-                excluded.append(("load_skill", "no_eligible_skills"))
-            else:
-                skill_filtered_on.append(entry)
-        always_on_list = skill_filtered_on
+    available_skill_tools = {
+        "load_skill": ctx.has_eligible_skills,
+        "run_skill_script": ctx.has_script_skills,
+    }
+    for name, available in available_skill_tools.items():
+        if not available and name in authorized:
+            always_on_list = [entry for entry in always_on_list if entry.name != name]
+            excluded.append((name, "no_eligible_skills"))
 
     user_ext_sorted = sorted(
         workflow_ext_list + eager_mcp_list + auto_workflow_fallback, key=lambda e: e.name

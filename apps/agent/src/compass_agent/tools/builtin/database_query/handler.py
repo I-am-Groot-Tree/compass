@@ -296,8 +296,35 @@ def registration(
             )
         payload["sourceQueryId"] = payload["resultId"]
         context.sources[payload["resultId"]] = AuthorizedInput(
-            context.run_id, context.owner, payload, revalidate
+            context.run_id,
+            context.owner,
+            payload,
+            revalidate,
+            binding=(
+                {
+                    "query": {
+                        "kind": "sql_query",
+                        "sql": action.sql,
+                        "connection_id": str(binding.connection_id or binding.workspace_id),
+                        "revision": binding.revision,
+                        "role": binding.role,
+                    },
+                    "witness": witness,
+                    "search_snapshot": getattr(journal, "search_snapshot", None),
+                }
+                if isinstance(action, ReadSql)
+                else None
+            ),
+            original=result.context_result,
         )
+        from compass_agent.skills.script_sources import enabled, retain
+
+        if enabled(journal) and isinstance(action, ReadSql):
+            await finish_bookkeeping(
+                asyncio.to_thread(
+                    retain, journal, payload["resultId"], context.sources[payload["resultId"]]
+                )
+            )
         manifest = result.context_result
         if manifest is not None and journal and journal.context_results:
             payload = journal.context_results.files.receipt(manifest, metadata=payload)

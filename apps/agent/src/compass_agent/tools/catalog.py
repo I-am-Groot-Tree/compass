@@ -7,6 +7,7 @@ from compass_agent.tools.builtin.goal import SPEC as GOAL
 from compass_agent.tools.builtin.load_skill import SPEC as LOAD_SKILL
 from compass_agent.tools.builtin.python_analysis import SPEC as PYTHON_ANALYSIS
 from compass_agent.tools.builtin.read_tool_result import SPEC as READ_TOOL_RESULT
+from compass_agent.tools.builtin.run_skill_script import SPEC as RUN_SKILL_SCRIPT
 from compass_agent.tools.builtin.schedule_read import SPEC as SCHEDULE_READ
 from compass_agent.tools.builtin.schedule_write import SPEC as SCHEDULE_WRITE
 from compass_agent.tools.builtin.sub_agent import SPEC as SUB_AGENT
@@ -33,6 +34,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     READ_TOOL_RESULT,
     TOOL_SEARCH,
     LOAD_SKILL,
+    RUN_SKILL_SCRIPT,
     PYTHON_ANALYSIS,
     SUB_AGENT,
     CREATE_WORKFLOW,

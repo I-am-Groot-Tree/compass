@@ -196,4 +196,14 @@ Context spans 使用 `compass.context.retrieve` / `compass.context.guardrail` / 
 
 Agent/main 0021 后，生产入口 `tools/sandbox/shared.py` 按 tenant/workspace/actor 复用环境，两个 worker 共用 PostgreSQL 租约和 OpenSandbox ID。环境空闲 600 秒回收；各次命令最多 20 秒、并发默认 2，独立取消。`python_analysis` 的输入字段和 `data`/`result` 保持；PNG 用 `chart_path` 或相对 `chart.png`，跨 Run 文件用 `shared_dir`。工作目录是有期限上下文，下载产物使用原 ArtifactStore。
 
+脚本型 Skill 随 PromptOps 代次发布。宿主开发入口 `pnpm start` 在启用 Sandbox 时，将已完成的本地代次同步到 NFS 的 `/exports/skills/builtin/`；Compose Agent 直接将代次写入 NAS 共享卷。沙箱使用 `COMPASS_SANDBOX_SKILLS_VOLUME` 指定的只读卷读取对应脚本，默认名为 `compass-skills-ro`。
+
 镜像提供 matplotlib、NumPy、pandas。修改镜像后按 `deploy/compose/sandbox.yaml` 重建 python-image；重建前已有环境仍使用旧镜像，发布时排空活动调用并完成回收。历史 unknown 无 ID 记录经远端空列表和最大存活期限核对后收敛，清理不消耗计算配额；控制面不可达时保持隔离，不手工清表释放卷。
+
+### 看板、定时刷新和复盘报告
+
+在普通分析会话中选择“高管经营看板与深度复盘报告构建”并描述经营问题、周期与筛选维度。Agent 将本轮授权查询结果交给 Skill 包的构建和校验脚本，保存可以预览的草稿。发布时可同时保存报告、开启每日更新。看板显示最新预计算值，报告保留发布时的正文。
+
+日计划按自己的时区刷新前一日。销量等流量指标按日和维度保存，毛利率由分子、分母分别汇总后相除，日均使用有观测值的日期数。库存、期末余额和排名可以单独保存最新截面。读取与筛选查询 Agent 自有表。数据源授权复核可能读取源端权限元数据。部分数据集更新失败时保留该数据集已有值，其余数据集可以继续更新。
+
+工作区可将可复用的修订保存在 Skill 的 `learned/` 白名单文件中。正常完成的 Run 才会提交修订。管理员可读取差异、修改与回滚，历史版本保留。[Skill 使用说明](src/compass_agent/prompts/skills/executive_dashboard_and_report/SKILL.md) · [0024 迁移](db/main/README.md) · [业务验收](../../mai-specs/966-lesson-30-self-evolving-dashboard-skill/test/TEST_PLAN.md)

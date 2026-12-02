@@ -1,4 +1,9 @@
 "use client";
+import {
+  BoardDirectoryContext,
+  BoardSidebar,
+  useBoardDirectory,
+} from "@/features/boards/directory";
 import { ConversationList } from "./conversation-list";
 import { AppLink } from "./app-link";
 import {
@@ -35,7 +40,6 @@ const serverCompact = () => false;
 const descriptions: Record<string, string> = {
   reports: "沉淀每一次分析的成果",
   plugins: "把好方法，带进每一次分析",
-  boards: "同一份口径，持续观察经营",
   automations: "按计划刷新，持续追踪变化",
   admin: "配置、运行与治理",
 };
@@ -82,6 +86,10 @@ export function AppShell({
       (page.id === "contextops" && session.isPlatformAdmin),
     currentSection = isAdmin ? "admin" : page.section,
     section = preview ?? currentSection;
+  const boards = useBoardDirectory(
+    payload,
+    !busy && (section === "boards" || currentSection === "boards"),
+  );
   const navigation = session.navigation;
   const primary = PRIMARY_SECTIONS.flatMap((key) => {
     if (key === "contextops" && session.isPlatformAdmin) return [];
@@ -353,7 +361,16 @@ export function AppShell({
           {descriptions[section] && (
             <p className="secondary-description">{descriptions[section]}</p>
           )}
-          {section !== "analysis" && (
+          {section === "boards" && (
+            <BoardSidebar
+              directory={boards}
+              onSelectCurrent={() => {
+                setMobile(false);
+                setPreview(null);
+              }}
+            />
+          )}
+          {section !== "analysis" && section !== "boards" && (
             <nav
               className={`secondary-links ${section === "admin" || section === "automations" ? "secondary-links-roomy" : ""}`}
               aria-label="二级导航"
@@ -399,14 +416,7 @@ export function AppShell({
               />
             </>
           )}
-          {section === "reports" && (
-            <p className="sidebar-note">
-              最近产物
-              <br />
-              <small>暂无已生成的报告。</small>
-            </p>
-          )}
-          {section !== "analysis" && <div className="sidebar-spacer" />}
+          {section !== "analysis" && section !== "boards" && <div className="sidebar-spacer" />}
           <AppLink className="nav-item" href="/workspaces">
             <NavigationIcon name="grid" />
             <span>切换工作空间</span>
@@ -533,7 +543,7 @@ export function AppShell({
                 ))}
             </nav>
           )}
-          {children}
+          <BoardDirectoryContext.Provider value={boards}>{children}</BoardDirectoryContext.Provider>
         </main>
       </div>
       <Dialog.Root open={mobile} onOpenChange={setMobile}>

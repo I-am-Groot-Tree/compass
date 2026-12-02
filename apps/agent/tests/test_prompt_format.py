@@ -8,6 +8,7 @@ from uuid import uuid4
 from compass_agent.context_runtime.contracts import ContextRequest
 from compass_agent.context_runtime.pipeline import prepare_input
 from compass_agent.context_runtime.profiles import PHASES, Task
+from compass_agent.goal.contracts import ChildReturn
 from compass_agent.harness.context import AgentDefinition, build_messages
 from compass_agent.prompt_assets import factory_text
 from compass_agent.promptops import catalog
@@ -29,6 +30,14 @@ from sqlalchemy.orm import Session
 
 from .test_promptops import first_release
 from .test_promptops import system as system
+
+
+def test_subagent_report_summary_declares_the_accepted_length():
+    declaration = json.loads(factory_text("support/subagent/report-to-parent.json"))
+    exposed = declaration["function"]["parameters"]["properties"]["summary"]
+    accepted = ChildReturn.model_json_schema()["properties"]["summary"]
+    for bound in ("minLength", "maxLength"):
+        assert exposed[bound] == accepted[bound]
 
 
 def assert_list_body(body):

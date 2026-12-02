@@ -57,17 +57,23 @@ class RunAdmissionClient:
 
     async def deliver(self, claim):
         operation = "reconcile" if claim.reconciliation else "submit"
+        path = f"/internal/scheduler/triggers/{claim.trigger_id}/{operation}"
+        body = {"deliveryToken": str(claim.token)}
+        if claim.asset_id and not claim.reconciliation:
+            path = f"/internal/v1/assets/dashboard/{claim.asset_id}/refresh"
+            body["triggerId"] = str(claim.trigger_id)
         delay = wait_seconds(claim.attempt, None)
         try:
             response = await self.http.post(
-                f"/internal/scheduler/triggers/{claim.trigger_id}/{operation}",
-                json={"deliveryToken": str(claim.token)},
+                path,
+                json=body,
+                timeout=170 if claim.asset_id and not claim.reconciliation else 4,
             )
             if response.status_code == (200 if claim.reconciliation else 202):
                 result = TriggerAdmission.model_validate_json(response.content)
-                if (result.outcome == "accepted" and result.run_id) or (
-                    claim.reconciliation and result.outcome in {"closed", "ready"}
-                ):
+                if (
+                    result.outcome == "accepted" and (result.run_id or result.asset_refresh_id)
+                ) or (claim.reconciliation and result.outcome in {"closed", "ready"}):
                     return DeliveryResponse(state=result.outcome)
             if response.status_code == 429:
                 try:

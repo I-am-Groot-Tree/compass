@@ -53,6 +53,9 @@ class AgentSchedule(Base):
     tenant_id: Mapped[UUID] = mapped_column(Uuid)
     workspace_id: Mapped[UUID] = mapped_column(Uuid)
     owner_user_id: Mapped[UUID] = mapped_column(Uuid)
+    target_kind: Mapped[str] = mapped_column(String(24), server_default="agent_run")
+    target_asset_kind: Mapped[str | None] = mapped_column(String(32))
+    target_asset_id: Mapped[UUID | None] = mapped_column(Uuid)
     name: Mapped[str] = mapped_column(String(120))
     cron: Mapped[str] = mapped_column(String(120))
     timezone: Mapped[str] = mapped_column(String(128))
@@ -68,12 +71,15 @@ class AgentScheduleTrigger(Base):
     __tablename__ = "agent_schedule_trigger"
     __table_args__ = (
         UniqueConstraint("schedule_id", "scheduled_at", name="uq_agent_trigger_slot"),
+        UniqueConstraint("asset_refresh_id", name="uq_agent_trigger_asset_refresh"),
         UniqueConstraint("run_id", name="uq_agent_trigger_run"),
         CheckConstraint(
             "delivery_status IN ('pending','dispatching','retry_wait','reconcile_pending',"
             "'submitted','delivery_failed','skipped') AND delivery_attempts BETWEEN 0 AND 8 "
-            "AND ((delivery_status = 'submitted') = (run_id IS NOT NULL)) "
-            "AND ((run_id IS NOT NULL) = (accepted_at IS NOT NULL))",
+            "AND ((delivery_status = 'submitted') = (run_id IS NOT NULL "
+            "OR asset_refresh_id IS NOT NULL)) "
+            "AND (run_id IS NULL OR asset_refresh_id IS NULL) "
+            "AND ((delivery_status = 'submitted') = (accepted_at IS NOT NULL))",
             name="ck_agent_trigger_state",
         ),
         Index("ix_agent_trigger_history", "schedule_id", "scheduled_at", "id"),
@@ -117,6 +123,7 @@ class AgentScheduleTrigger(Base):
     delivery_token: Mapped[UUID | None] = mapped_column(Uuid)
     delivery_generation: Mapped[int | None] = mapped_column(BigInteger)
     delivery_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    asset_refresh_id: Mapped[UUID | None] = mapped_column(Uuid)
     run_id: Mapped[UUID | None] = mapped_column(ForeignKey("agent_run.id"))
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     observed_run_status: Mapped[str | None] = mapped_column(String(16))

@@ -1,0 +1,15 @@
+{
+  "measures": {
+    "gross_profit": ["gross_profit", "gross_profit_amount", "毛利额", "毛利润", "毛利"],
+    "revenue": ["gmv", "sales", "revenue", "sales_amount", "销售额", "成交额", "营业收入"],
+    "orders": ["orders", "order_count", "订单数", "订单量"]
+  },
+  "ratios": {
+    "gross_margin": {
+      "label": "毛利率",
+      "aliases": ["毛利率", "gross margin", "gross_margin"],
+      "numerator": "gross_profit",
+      "denominator": "revenue"
+    }
+  }
+}

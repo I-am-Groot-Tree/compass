@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 
 from compass_agent.models.errors import ModelError
 from compass_agent.runtime.entities import AgentMessage, AgentRun, AgentSession
-from compass_agent.runtime.store import TERMINAL, message_snapshot, owner_filter, session_item
+from compass_agent.runtime.store import (
+    TERMINAL,
+    message_snapshot,
+    owner_filter,
+    projected_run,
+    session_item,
+)
 from compass_agent.schemas import AgentResponse, SessionList
 
 
@@ -135,7 +141,7 @@ class MessageReader:
             packets, cursors, size = [], [], 0
             consumed = []
             for run in runs[:limit]:
-                events = [{"type": "run.upsert", "payload": run.public_view["run"]}]
+                events = [{"type": "run.upsert", "payload": projected_run(run)}]
                 events += [
                     {"type": "message.upsert", "payload": message_snapshot(m)}
                     for m in tx.scalars(

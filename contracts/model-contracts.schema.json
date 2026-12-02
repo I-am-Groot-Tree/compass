@@ -4130,6 +4130,212 @@
       "title": "ControlReceipt",
       "type": "object"
     },
+    "DashboardCard": {
+      "additionalProperties": true,
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "dataset_id": {
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "kpi_card",
+            "dual_axis_combo",
+            "trend_line",
+            "stacked_composition",
+            "ranking_table"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "type",
+        "dataset_id"
+      ],
+      "title": "DashboardCard",
+      "type": "object"
+    },
+    "DashboardDataset": {
+      "additionalProperties": false,
+      "properties": {
+        "daily_averages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Daily Averages",
+          "type": "object"
+        },
+        "kind": {
+          "enum": [
+            "timeseries_cube",
+            "snapshot_table"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "restricted": {
+          "title": "Restricted",
+          "type": "boolean"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "totals": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Totals",
+          "type": "object"
+        },
+        "truncated": {
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "rows",
+        "totals",
+        "restricted",
+        "truncated"
+      ],
+      "title": "DashboardDataset",
+      "type": "object"
+    },
+    "DashboardDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "refresh_health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Refresh Health",
+          "type": "string"
+        },
+        "refreshed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refreshed At"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Report Id"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "spec_json": {
+          "$ref": "#/$defs/DashboardSpec"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary_json": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Summary Json",
+          "type": "object"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "validation_warnings": {
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Validation Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "status",
+        "summary_json",
+        "refresh_health",
+        "source_session_id",
+        "source_run_id",
+        "report_id",
+        "published_at",
+        "refreshed_at",
+        "spec_json",
+        "validation_warnings"
+      ],
+      "title": "DashboardDetail",
+      "type": "object"
+    },
     "DashboardDocumentV1": {
       "additionalProperties": false,
       "properties": {
@@ -4174,6 +4380,406 @@
         "widgets"
       ],
       "title": "DashboardDocumentV1",
+      "type": "object"
+    },
+    "DashboardItem": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "refresh_health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Refresh Health",
+          "type": "string"
+        },
+        "refreshed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refreshed At"
+        },
+        "report_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Report Id"
+        },
+        "source_run_id": {
+          "format": "uuid",
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary_json": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Summary Json",
+          "type": "object"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "status",
+        "summary_json",
+        "refresh_health",
+        "source_session_id",
+        "source_run_id",
+        "report_id",
+        "published_at",
+        "refreshed_at"
+      ],
+      "title": "DashboardItem",
+      "type": "object"
+    },
+    "DashboardList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DashboardItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "DashboardList",
+      "type": "object"
+    },
+    "DashboardPublish": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "overview",
+                "channels",
+                "inventory",
+                "custom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "daily_refresh": {
+          "default": false,
+          "title": "Daily Refresh",
+          "type": "boolean"
+        },
+        "draft_id": {
+          "format": "uuid",
+          "title": "Draft Id",
+          "type": "string"
+        },
+        "include_report": {
+          "default": true,
+          "title": "Include Report",
+          "type": "boolean"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "draft_id"
+      ],
+      "title": "DashboardPublish",
+      "type": "object"
+    },
+    "DashboardQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "filters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Filters",
+          "type": "object"
+        },
+        "grain": {
+          "default": "day",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "total"
+          ],
+          "title": "Grain",
+          "type": "string"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group By"
+        }
+      },
+      "title": "DashboardQuery",
+      "type": "object"
+    },
+    "DashboardQueryResult": {
+      "additionalProperties": false,
+      "properties": {
+        "datasets": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DashboardDataset"
+          },
+          "title": "Datasets",
+          "type": "object"
+        },
+        "filter_options": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Filter Options",
+          "type": "object"
+        }
+      },
+      "required": [
+        "datasets",
+        "filter_options"
+      ],
+      "title": "DashboardQueryResult",
+      "type": "object"
+    },
+    "DashboardRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "format": "date",
+          "title": "End",
+          "type": "string"
+        },
+        "start": {
+          "format": "date",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "DashboardRange",
+      "type": "object"
+    },
+    "DashboardRefresh": {
+      "additionalProperties": false,
+      "properties": {
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "DashboardRefresh",
+      "type": "object"
+    },
+    "DashboardRefreshResult": {
+      "additionalProperties": false,
+      "properties": {
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "failed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Failed",
+          "type": "array"
+        },
+        "failure_reasons": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Failure Reasons",
+          "type": "object"
+        },
+        "health": {
+          "enum": [
+            "healthy",
+            "partial_failed",
+            "refresh_failed"
+          ],
+          "title": "Health",
+          "type": "string"
+        },
+        "succeeded": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Succeeded",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dashboard_id",
+        "health",
+        "succeeded",
+        "failed"
+      ],
+      "title": "DashboardRefreshResult",
+      "type": "object"
+    },
+    "DashboardSpec": {
+      "additionalProperties": true,
+      "properties": {
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/DashboardCard"
+          },
+          "minItems": 1,
+          "title": "Cards",
+          "type": "array"
+        },
+        "default_window_days": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Window Days"
+        },
+        "filters": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/JsonValue"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "title": "Filters",
+          "type": "array"
+        },
+        "spec_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Spec Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "title": "DashboardSpec",
       "type": "object"
     },
     "DashboardWidget": {
@@ -7354,6 +7960,19 @@
     "ModelUsage": {
       "additionalProperties": false,
       "properties": {
+        "cached_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cached Tokens"
+        },
         "input_tokens": {
           "anyOf": [
             {
@@ -10844,6 +11463,236 @@
       ],
       "type": "string"
     },
+    "ReportDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardCard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "daily_averages": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Daily Averages",
+          "type": "object"
+        },
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "item_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Key"
+        },
+        "kind": {
+          "enum": [
+            "dashboard",
+            "report",
+            "chart",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "markdown_body": {
+          "default": "",
+          "title": "Markdown Body",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "totals": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Totals",
+          "type": "object"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "dashboard_id",
+        "excerpt",
+        "source_session_id",
+        "category",
+        "published_at"
+      ],
+      "title": "ReportDetail",
+      "type": "object"
+    },
+    "ReportItem": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "overview",
+            "channels",
+            "inventory",
+            "custom"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "dashboard_id": {
+          "format": "uuid",
+          "title": "Dashboard Id",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "item_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Key"
+        },
+        "kind": {
+          "enum": [
+            "dashboard",
+            "report",
+            "chart",
+            "data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "source_session_id": {
+          "format": "uuid",
+          "title": "Source Session Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind",
+        "dashboard_id",
+        "excerpt",
+        "source_session_id",
+        "category",
+        "published_at"
+      ],
+      "title": "ReportItem",
+      "type": "object"
+    },
+    "ReportList": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ReportItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ReportList",
+      "type": "object"
+    },
     "RetailConnectionFields": {
       "additionalProperties": false,
       "properties": {
@@ -13295,6 +14144,15 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "requestId": {
           "format": "uuid",
           "title": "Requestid",
@@ -13302,6 +14160,19 @@
         },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "maxLength": 128,
@@ -13390,8 +14261,30 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "maxLength": 128,
@@ -13441,8 +14334,30 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "selection": {
           "$ref": "#/$defs/MainModelSelection"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "workflowAssetRef": {
           "anyOf": [
@@ -13560,6 +14475,22 @@
           "default": null,
           "title": "Question"
         },
+        "refreshMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "data_only",
+                "agentic_report"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refreshmode"
+        },
         "selection": {
           "anyOf": [
             {
@@ -13570,6 +14501,19 @@
             }
           ],
           "default": null
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "anyOf": [
@@ -13756,6 +14700,15 @@
           "title": "Question",
           "type": "string"
         },
+        "refreshMode": {
+          "default": "data_only",
+          "enum": [
+            "data_only",
+            "agentic_report"
+          ],
+          "title": "Refreshmode",
+          "type": "string"
+        },
         "revision": {
           "title": "Revision",
           "type": "integer"
@@ -13771,6 +14724,19 @@
           ],
           "title": "Status",
           "type": "string"
+        },
+        "targetAssetId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Targetassetid"
         },
         "timezone": {
           "title": "Timezone",
@@ -13850,6 +14816,27 @@
         "nextFireAt"
       ],
       "title": "ScheduleWriteReceipt",
+      "type": "object"
+    },
+    "ScheduledAssetDelivery": {
+      "additionalProperties": false,
+      "properties": {
+        "deliveryToken": {
+          "format": "uuid",
+          "title": "Deliverytoken",
+          "type": "string"
+        },
+        "triggerId": {
+          "format": "uuid",
+          "title": "Triggerid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliveryToken",
+        "triggerId"
+      ],
+      "title": "ScheduledAssetDelivery",
       "type": "object"
     },
     "SchedulingPublic": {
@@ -14831,6 +15818,182 @@
       "title": "SkillExcludedItemView",
       "type": "object"
     },
+    "SkillLearnedEdit": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 16384,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "expected_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Version"
+        },
+        "file_key": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "File Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_key",
+        "content"
+      ],
+      "title": "SkillLearnedEdit",
+      "type": "object"
+    },
+    "SkillLearnedPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SkillLearnedView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SkillLearnedPage",
+      "type": "object"
+    },
+    "SkillLearnedRollback": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Version"
+        },
+        "version_id": {
+          "format": "uuid",
+          "title": "Version Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_id"
+      ],
+      "title": "SkillLearnedRollback",
+      "type": "object"
+    },
+    "SkillLearnedView": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actor User Id"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "diff_unified": {
+          "title": "Diff Unified",
+          "type": "string"
+        },
+        "file_key": {
+          "title": "File Key",
+          "type": "string"
+        },
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "is_active": {
+          "title": "Is Active",
+          "type": "boolean"
+        },
+        "parent_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Version Id"
+        },
+        "signal_source": {
+          "title": "Signal Source",
+          "type": "string"
+        },
+        "source_run_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Run Id"
+        },
+        "token_count": {
+          "title": "Token Count",
+          "type": "integer"
+        },
+        "version_no": {
+          "title": "Version No",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_run_id",
+        "actor_user_id",
+        "parent_version_id",
+        "token_count",
+        "id",
+        "file_key",
+        "version_no",
+        "is_active",
+        "content",
+        "diff_unified",
+        "signal_source",
+        "created_at"
+      ],
+      "title": "SkillLearnedView",
+      "type": "object"
+    },
     "SkillMetricRow": {
       "additionalProperties": false,
       "properties": {
@@ -14909,6 +16072,42 @@
         "l3_read_runs"
       ],
       "title": "SkillMetricRow",
+      "type": "object"
+    },
+    "SkillScriptPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/SkillScriptView"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "SkillScriptPage",
+      "type": "object"
+    },
+    "SkillScriptView": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "title": "SkillScriptView",
       "type": "object"
     },
     "StartEvent": {
@@ -16353,6 +17552,19 @@
     "TriggerAdmission": {
       "additionalProperties": false,
       "properties": {
+        "assetRefreshId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assetrefreshid"
+        },
         "outcome": {
           "enum": [
             "accepted",
@@ -16429,6 +17641,19 @@
     "TriggerView": {
       "additionalProperties": false,
       "properties": {
+        "assetRefreshId": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assetrefreshid"
+        },
         "coalescedFromAt": {
           "anyOf": [
             {
@@ -16628,6 +17853,11 @@
             "runtime_usage",
             "contextops_read",
             "contextops_admin",
+            "dashboard_refresh",
+            "dashboard_read",
+            "dashboard_write",
+            "report_read",
+            "plugin_learned_admin",
             "schedule_manage",
             "schedule_owner",
             "schedule_run",

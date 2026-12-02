@@ -68,6 +68,11 @@ class TrustedContext(StrictModel):
         "runtime_usage",
         "contextops_read",
         "contextops_admin",
+        "dashboard_refresh",
+        "dashboard_read",
+        "dashboard_write",
+        "report_read",
+        "plugin_learned_admin",
         "schedule_manage",
         "schedule_owner",
         "schedule_run",
@@ -2247,6 +2252,10 @@ DeliveryStatus = Literal[
 
 
 class ScheduleInput(RunContractModel):
+    target_asset_id: UUID | None = Field(default=None, alias="targetAssetId", strict=False)
+    refresh_mode: Literal["data_only", "agentic_report"] = Field(
+        default="data_only", alias="refreshMode"
+    )
     question: str = Field(min_length=1, max_length=8000)
     selection: MainModelSelection
     workflow_asset_ref: WorkflowAssetRef | None = Field(default=None, alias="workflowAssetRef")
@@ -2265,6 +2274,10 @@ class ScheduleCreate(ScheduleFields):
 
 
 class SchedulePatch(RunContractModel):
+    target_asset_id: UUID | None = Field(default=None, alias="targetAssetId", strict=False)
+    refresh_mode: Literal["data_only", "agentic_report"] | None = Field(
+        default=None, alias="refreshMode"
+    )
     name: str | None = Field(default=None, min_length=1, max_length=120)
     question: str | None = Field(default=None, min_length=1, max_length=8000)
     selection: MainModelSelection | None = None
@@ -2278,7 +2291,8 @@ class SchedulePatch(RunContractModel):
     def validate_patch(self):
         if not self.model_fields_set or any(
             getattr(self, field) is None
-            for field in self.model_fields_set - {"workflow_asset_ref", "constraints"}
+            for field in self.model_fields_set
+            - {"workflow_asset_ref", "constraints", "target_asset_id"}
         ):
             raise ValueError("Provide at least one valid editable field")
         return self
@@ -2320,6 +2334,7 @@ class ScheduleWriteReceipt(RunContractModel):
 
 
 class TriggerView(RunContractModel):
+    asset_refresh_id: UUID | None = Field(default=None, alias="assetRefreshId")
     id: UUID
     schedule_id: UUID = Field(alias="scheduleId")
     schedule_revision: int = Field(alias="scheduleRevision")
@@ -2360,7 +2375,12 @@ class TriggerDelivery(RunContractModel):
     delivery_token: UUID = Field(alias="deliveryToken", strict=False)
 
 
+class ScheduledAssetDelivery(TriggerDelivery):
+    trigger_id: UUID = Field(alias="triggerId", strict=False)
+
+
 class TriggerAdmission(RunContractModel):
+    asset_refresh_id: UUID | None = Field(default=None, alias="assetRefreshId")
     outcome: Literal["accepted", "closed", "ready"]
     run_id: UUID | None = Field(default=None, alias="runId")
 
@@ -3274,3 +3294,188 @@ class PluginConnectionProbeResponse(StrictModel):
     check: PluginCheckResult
     tools: list[PluginDiscoveredToolSummary]
     last_sync_warning: str | None = Field(default=None, alias="lastSyncWarning")
+
+
+class SkillScriptView(StrictModel):
+    name: str
+    source: str
+
+
+class SkillScriptPage(StrictModel):
+    items: list[SkillScriptView]
+
+
+class SkillLearnedEdit(StrictModel):
+    file_key: str = Field(min_length=1, max_length=64)
+    content: str = Field(min_length=1, max_length=16384)
+    expected_version: int | None = Field(default=None, ge=0)
+
+
+class SkillLearnedRollback(StrictModel):
+    version_id: UUID
+    expected_version: int | None = Field(default=None, ge=0)
+
+
+class SkillLearnedView(StrictModel):
+    source_run_id: UUID | None
+    actor_user_id: UUID | None
+    parent_version_id: UUID | None
+    token_count: int
+    id: UUID
+    file_key: str
+    version_no: int
+    is_active: bool
+    content: str
+    diff_unified: str
+    signal_source: str
+    created_at: datetime
+
+
+class SkillLearnedPage(StrictModel):
+    items: list[SkillLearnedView]
+
+
+DashboardCategory = Literal["overview", "channels", "inventory", "custom"]
+DashboardHealth = Literal["healthy", "partial_failed", "refresh_failed"]
+
+
+class DashboardRange(StrictModel):
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.end < self.start:
+            raise ValueError("date range must be ordered")
+        return self
+
+
+class DashboardQuery(StrictModel):
+    date_range: DashboardRange | None = None
+    filters: dict[str, str] = Field(default_factory=dict)
+    grain: Literal["day", "week", "month", "total"] = "day"
+    group_by: str | None = None
+
+
+class DashboardRefresh(StrictModel):
+    date_range: DashboardRange | None = None
+
+
+class DashboardPublish(StrictModel):
+    draft_id: UUID
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    category: DashboardCategory | None = None
+    include_report: bool = True
+    daily_refresh: bool = False
+
+
+def _browser_numbers(value):
+    if isinstance(value, int) and abs(value) > 2**53 - 1:
+        return str(value)
+    if isinstance(value, list):
+        return [_browser_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _browser_numbers(item) for key, item in value.items()}
+    return value
+
+
+class DashboardItem(StrictModel):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    id: UUID
+    title: str
+    category: DashboardCategory
+    status: Literal["draft", "published"]
+    summary_json: dict[str, JsonValue]
+    refresh_health: DashboardHealth
+    source_session_id: UUID
+    source_run_id: UUID
+    report_id: UUID | None
+    published_at: datetime | None
+    refreshed_at: datetime | None
+
+
+class DashboardList(StrictModel):
+    items: list[DashboardItem]
+
+
+class DashboardCard(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    card_id: str
+    type: Literal[
+        "kpi_card", "dual_axis_combo", "trend_line", "stacked_composition", "ranking_table"
+    ]
+    dataset_id: str
+
+
+class DashboardSpec(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    spec_version: Literal["1.0"] = "1.0"
+    cards: list[DashboardCard] = Field(min_length=1)
+    filters: list[str | dict[str, JsonValue]] = Field(default_factory=list)
+    default_window_days: int | None = Field(default=None, ge=1)
+
+
+class DashboardDetail(DashboardItem):
+    spec_json: DashboardSpec
+    validation_warnings: list[JsonValue]
+
+
+class DashboardDataset(StrictModel):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    kind: Literal["timeseries_cube", "snapshot_table"]
+    rows: list[dict[str, JsonValue]]
+    totals: dict[str, JsonValue]
+    daily_averages: dict[str, JsonValue] = Field(default_factory=dict)
+    restricted: bool
+    truncated: bool
+
+
+class DashboardQueryResult(StrictModel):
+    datasets: dict[str, DashboardDataset]
+    filter_options: dict[str, list[str]]
+
+
+class DashboardRefreshResult(StrictModel):
+    dashboard_id: UUID
+    health: DashboardHealth
+    succeeded: list[str]
+    failed: list[str]
+    failure_reasons: dict[str, str] = Field(default_factory=dict)
+
+
+class ReportItem(StrictModel):
+    id: UUID
+    title: str
+    kind: Literal["dashboard", "report", "chart", "data"]
+    dashboard_id: UUID
+    item_key: str | None = None
+    excerpt: str
+    source_session_id: UUID
+    category: DashboardCategory
+    published_at: datetime | None
+
+
+class ReportList(StrictModel):
+    items: list[ReportItem]
+
+
+class ReportDetail(ReportItem):
+    @model_validator(mode="before")
+    @classmethod
+    def exact_counts(cls, data):
+        return _browser_numbers(data)
+
+    totals: dict[str, JsonValue] = Field(default_factory=dict)
+    daily_averages: dict[str, JsonValue] = Field(default_factory=dict)
+    markdown_body: str = ""
+    card: DashboardCard | None = None
+    rows: list[dict[str, JsonValue]] = Field(default_factory=list)
+    truncated: bool = False

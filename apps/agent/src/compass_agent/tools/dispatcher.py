@@ -285,8 +285,7 @@ class ToolDispatcher:
                 and prepared.tool.binding.orchestrates
             )
             light = (
-                isinstance(prepared.tool.binding, InProcessBinding)
-                and prepared.tool.parallel_safe
+                isinstance(prepared.tool.binding, InProcessBinding) and prepared.tool.parallel_safe
             )
             async with (
                 nullcontext(None) if orchestration else self.slots.acquire(context, light=light)

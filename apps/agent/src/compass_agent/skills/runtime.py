@@ -60,6 +60,9 @@ def resolve_eligible_skills(
     excluded: list[tuple[str, str]] = []
 
     for canonical_id, spec in sorted(manifests.items()):
+        if spec.scripts and "skill_scripts" not in capability_grants:
+            excluded.append((canonical_id, "sandbox"))
+            continue
         needs_db = bool(
             set(spec.recommended_tools) & {"database_query", "query_metric", "resolve_semantics"}
         )
@@ -126,6 +129,8 @@ def derive_capability_grants(journal: Any, grants: dict[str, Any] | None = None)
         caps.add("database_read")
     if any(name in entries for name in ("search_documents", "read_document")):
         caps.add("documents_read")
+    if "run_skill_script" in entries:
+        caps.add("skill_scripts")
     if "python_analysis" in entries:
         caps.add("python_sandbox")
     if grants and grants.get("analysis") is True and not entries:
@@ -201,11 +206,22 @@ def freeze_skill_work_entry(
         "generation": generation,
         "sync_source": sync_source,
         "eligible_ids": list(resolved.eligible.keys()),
+        "has_script_skills": any(s.scripts for s in resolved.eligible.values()),
         "excluded": [[k, r] for k, r in resolved.excluded],
         "slash_preloaded": list(resolved.slash_preloaded),
         "scene_hinted": list(resolved.scene_hinted),
         "l1_catalog_markdown": resolved.l1_catalog_markdown,
-        "slash_preload_markdown": resolved.slash_preload_markdown,
+        "slash_preload_markdown": "\n\n".join(
+            p
+            for p in [
+                resolved.slash_preload_markdown,
+                *(
+                    _learned_text(journal, tx, run, resolved.eligible[cid])
+                    for cid in resolved.slash_preloaded
+                ),
+            ]
+            if p
+        ),
         "l1_tokens": resolved.l1_tokens,
         "slash_recommended_tools": slash_tools,
     }
@@ -258,6 +274,15 @@ def read_skill_runtime_state(
         mem_act
         or {"activated": [], "trigger_modes": {}, "read_refs": {}, "completion_retried": False},
     )
+
+
+def _learned_text(journal, tx, run, spec):
+    if not spec.learned_files:
+        return ""
+    from compass_agent.skills.script_runtime import pinned_overlay
+
+    files = pinned_overlay(journal, tx, run, spec)
+    return "\n\n".join(f"工作区规则 learned/{key}\n{v['content']}" for key, v in files.items())
 
 
 def execute_load_skill_sync(
@@ -345,14 +370,11 @@ def execute_load_skill_sync(
             "slug": spec.slug,
             "title": spec.title,
             "generation": generation,
-            "body": spec.body_markdown,
+            "body": (spec.body_markdown + "\n\n" + _learned_text(journal, tx, run, spec)).rstrip(),
             "availableFiles": list(spec.reference_files),
             "sandboxMountPath": f"/mnt/skills/builtin/{spec.generation_dir}/{spec.slug}",
             "unlockedTools": effective_unlocked,
-            "nextAction": (
-                "请先执行第 1 步锁定指标口径与基线，再调用 "
-                "load_skill(skill_id, path='references/...') 选读唯一匹配的分解手册。"
-            ),
+            "nextAction": "按当前技能主干规程推进，需要时从 availableFiles 选择参考手册。",
         }
 
     # Mode 2: Provide `path` -> L3 sub-resource read with strict whitelist & run-level dedup

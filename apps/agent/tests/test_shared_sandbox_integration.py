@@ -408,3 +408,109 @@ result={'done':True}
     assert checked.status == "ok" and checked.payload == {"orphan": False}, checked
     await asyncio.sleep(15)
     await drain(service, engine)
+
+
+def test_packaged_skill_runs_from_readonly_nas(tmp_path):
+    """Use the production runner/collector and a private generation on the local NFS export."""
+    import json
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    name = "executive_dashboard_and_report"
+    package = root / "apps/agent/src/compass_agent/prompts/skills" / name
+    generation = f"g0_{uuid4().hex[:12]}"
+    target = "/exports/skills/builtin/" + generation
+    compose = [
+        "docker",
+        "compose",
+        "--env-file",
+        str(root / "work/sandbox/local.env"),
+        "-f",
+        str(root / "deploy/compose/sandbox.yaml"),
+    ]
+    nas = [*compose, "exec", "-T", "nas"]
+    # Verify the 1 MiB channel with a result above the legacy 64 KiB truncation point.
+    records = [[f"sku-{i:04}", "西", i + 1] for i in range(2200)]
+    payload = {
+        "datasets": {"q": {"columns": ["sku", "region", "stock"], "rows": records}},
+        "params": {"category": "inventory"},
+        "as_of_date": "2026-10-31",
+    }
+    workspace = tmp_path / "workspace"
+    workspace.mkdir(mode=0o777)
+    workspace.chmod(0o777)
+    (workspace / "input.json").write_text(json.dumps(payload))
+    docker = [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        f"{workspace}:/workspace",
+        "-v",
+        "compass-skills-ro:/mnt/skills:ro",
+        "--entrypoint",
+        "python",
+        "compass-sandbox-python:lesson18",
+        "-I",
+    ]
+    subprocess.run([*nas, "mkdir", target], check=True)
+    try:
+        subprocess.run([*compose, "cp", str(package), "nas:" + target + "/"], check=True)
+        check_mount = (
+            "import errno,os\n"
+            f"p='/mnt/skills/builtin/{generation}/{name}/scripts/build_dashboard_bundle.py'\n"
+            "try: os.open(p,os.O_WRONLY|os.O_APPEND)\n"
+            "except OSError as e: assert e.errno == errno.EROFS\n"
+            "else: raise AssertionError('NFS script is writable')"
+        )
+        subprocess.run([*docker, "-c", check_mount], check=True)
+        subprocess.run(
+            [
+                *docker,
+                "/opt/compass/runner.py",
+                "--skill",
+                name,
+                "--generation",
+                generation,
+                "--script",
+                "build_dashboard_bundle.py",
+            ],
+            check=True,
+        )
+        assert (workspace / "result.json").stat().st_size > 64 * 1024
+        # Collector invocation normally carries a 32-digit command ID under /workspace/executions.
+        invocation = uuid4().hex
+        command = workspace / "executions" / invocation
+        command.mkdir(parents=True)
+        (workspace / "result.json").rename(command / "result.json")
+        output = subprocess.check_output(
+            [*docker, "/opt/compass/collector.py", invocation, "--skill"]
+        )
+        bundle = json.loads(output)["result"]["bundle"]
+        assert len(bundle["snapshots"][0]["rows"]) == 2200
+        assert bundle["snapshots"][0]["rows"][-1]["stock"] == 2200
+        validation = {
+            "params": {"report_markdown": "库存快照按仓库筛选。"},
+            "bundle": bundle,
+            "learned": {},
+        }
+        (workspace / "input.json").write_text(json.dumps(validation, ensure_ascii=False))
+        subprocess.run(
+            [
+                *docker,
+                "/opt/compass/runner.py",
+                "--skill",
+                name,
+                "--generation",
+                generation,
+                "--script",
+                "validate_dashboard_and_report.py",
+            ],
+            check=True,
+        )
+        assert json.loads((workspace / "result.json").read_text())["violations"] == []
+    finally:
+        subprocess.run([*nas, "rm", "-rf", target], check=True)

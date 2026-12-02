@@ -1,0 +1,15 @@
+{
+  "scripts": {
+    "build_dashboard_bundle.py": {
+      "mode": "build",
+      "artifact_kind": "dashboard_bundle"
+    },
+    "validate_dashboard_and_report.py": {
+      "mode": "validate",
+      "artifact_kind": "dashboard_bundle",
+      "self_heal_file": "data_pitfalls.md",
+      "completion_message": "看板草稿已生成。请在预览中查看看板与复盘，发布时可启用每日数据更新。"
+    }
+  },
+  "learned_files": ["dashboard_recipes.json", "chart_and_narrative_rules.md", "data_pitfalls.md"]
+}

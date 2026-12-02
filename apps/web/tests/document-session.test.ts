@@ -104,6 +104,19 @@ describe("quiet background authorization", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("discards requests from the previous URL during a history transition", async () => {
+    await start();
+    let finish!: (response: Response) => void;
+    fetcher.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const oldRead = session.request("me");
+    location.search = "?page=2";
+    finish(sessionResponse());
+    await expect(oldRead).rejects.toMatchObject({ name: "AbortError" });
+    await expect(session.request("me", "PATCH", {})).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(session.phase).toBe("active");
+  });
+
   it("continues streaming and accepts the final result while the page is in the background", async () => {
     await start();
     let stream!: ReadableStreamDefaultController<Uint8Array>;

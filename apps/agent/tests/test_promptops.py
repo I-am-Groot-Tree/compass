@@ -134,6 +134,40 @@ def test_grouped_showcases_follow_publication_and_snapshot_restore(system):
         )
 
 
+def test_lesson30_publishes_original_dashboard_questions_in_course_order(system, monkeypatch):
+    client, engine = system
+    title = "第 30 课 · 高管经营看板与复盘报告"
+    # Digests of the user messages in the three completed dashboard runs, in teaching order.
+    accepted = {
+        "overview": "3a7091663d3d138d1a1c70afe4af438178101bfb1e62d0073d3eac1ef2c70162",
+        "channels": "5130a2ec57a720cd410171260423d8403878f4af09f37abd964b9e544cc175d4",
+        "inventory": "8852c160d77dfa0c4a272a4f56a02e5221d299e3a141bbd784d8f44e0c4afa71",
+    }
+    paths = {f"support/starters/analysis/lesson30-{case}.md" for case in accepted}
+    previous = {k: v for k, v in catalog.bundled().items() if k not in paths}
+    earlier_groups = [g for g in starter_catalog.ANALYSIS_SHOWCASES if g["title"] != title]
+    with monkeypatch.context() as prior:
+        prior.setattr(catalog, "bundled", lambda: previous)
+        prior.setattr(starter_catalog, "ANALYSIS_SHOWCASES", earlier_groups)
+        first_release(client)
+
+    def suggestions():
+        with Session(engine) as tx:
+            groups = starter_catalog.starter_cards(tx, CHAT).analysis
+            return [item for group in groups if group.title == title for item in group.suggestions]
+
+    import_bundled(client)
+    assert suggestions() == []
+    publish(client, "all")
+    visible = suggestions()
+    assert [catalog.digest_text(item.question) for item in visible] == list(accepted.values())
+    for item in visible:
+        assert item.constraints is not None and item.constraints.tool_selection is not None
+        assert item.constraints.tool_selection.skill_ids == [
+            "builtin:executive_dashboard_and_report"
+        ]
+
+
 def test_published_generations_scope_template_and_restore(system):
     client, engine = system
     with Session(engine) as tx, pytest.raises(PromptError, match="baseline_unavailable"):

@@ -9,9 +9,9 @@ from fastapi import APIRouter, Depends, Header
 from compass_agent.api.sessions import Runtime
 from compass_agent.models.errors import ModelError
 from compass_agent.scheduler.admission import TriggerAdmissionService
-from compass_agent.schemas import TriggerAdmission, TriggerDelivery
+from compass_agent.schemas import ScheduledAssetDelivery, TriggerAdmission, TriggerDelivery
 
-router = APIRouter(prefix="/internal/scheduler/triggers", tags=["scheduler-delivery"])
+router = APIRouter(tags=["scheduler-delivery"])
 
 
 def delivery_service(runtime: Runtime, authorization: Annotated[str | None, Header()] = None):
@@ -29,11 +29,26 @@ def delivery_service(runtime: Runtime, authorization: Annotated[str | None, Head
 Delivery = Annotated[TriggerAdmissionService, Depends(delivery_service)]
 
 
-@router.post("/{trigger_id}/submit", status_code=202, response_model=TriggerAdmission)
+@router.post(
+    "/internal/scheduler/triggers/{trigger_id}/submit",
+    status_code=202,
+    response_model=TriggerAdmission,
+)
 async def submit_trigger(trigger_id: UUID, command: TriggerDelivery, service: Delivery):
     return await service.submit(trigger_id, command.delivery_token)
 
 
-@router.post("/{trigger_id}/reconcile", response_model=TriggerAdmission)
+@router.post("/internal/scheduler/triggers/{trigger_id}/reconcile", response_model=TriggerAdmission)
 async def reconcile_trigger(trigger_id: UUID, command: TriggerDelivery, service: Delivery):
     return await service.reconcile(trigger_id, command.delivery_token)
+
+
+@router.post(
+    "/internal/v1/assets/dashboard/{asset_id}/refresh",
+    status_code=202,
+    response_model=TriggerAdmission,
+)
+async def refresh_scheduled_dashboard(
+    asset_id: UUID, command: ScheduledAssetDelivery, service: Delivery
+):
+    return await service.submit(command.trigger_id, command.delivery_token, asset_id=asset_id)

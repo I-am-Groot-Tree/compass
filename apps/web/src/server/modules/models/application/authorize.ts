@@ -1,5 +1,6 @@
 import type { IdentityStore } from "../../identity/public";
 import { requirePermission, type AccessStore } from "../../access/public";
+import { requireAssetPermission, type AssetPurpose } from "./asset-authorization";
 import { reject } from "../../../platform/errors";
 
 export type ModelScope =
@@ -11,6 +12,7 @@ export type ModelScope =
         | "module_read"
         | "knowledge_manage"
         | "data_manage"
+        | AssetPurpose
         | "mcp_manage"
         | "plugin_use"
         | "plugin_review"
@@ -57,8 +59,6 @@ export function createModelAuthorizer(ctx: ModelAccessContext) {
       requirePermission(access, "models.invoke", scope);
     } else if (request.purpose === "mcp_manage") {
       requirePermission(access, "module.analysis", scope);
-    } else if (request.purpose === "plugin_use") {
-      requirePermission(access, "module.plugins", scope);
     } else if (request.purpose === "plugin_review") {
       requirePermission(access, "module.plugins", scope);
       if (access.role !== "admin" && !actor.isPlatformAdmin) reject("forbidden");
@@ -68,7 +68,9 @@ export function createModelAuthorizer(ctx: ModelAccessContext) {
     } else if (request.purpose === "data_manage") {
       if (!actor.isPlatformAdmin) reject("forbidden");
       requirePermission(access, "module.admin.data", scope);
-    } else requirePermission(access, "module.admin.capabilities", scope);
+    } else if (!requireAssetPermission(request.purpose, access, scope, actor.isPlatformAdmin)) {
+      requirePermission(access, "module.admin.capabilities", scope);
+    }
     return {
       actor_user_id: actor.userId,
       scope: { kind: "tenant", tenant_id: request.tenantId, workspace_id: request.workspaceId },

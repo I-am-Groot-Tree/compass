@@ -216,6 +216,7 @@ def assemble(journal, tx, ctx, draft, grants, *, requires_plan=False):
         runtime_skill_tools=tuple(runtime_skill_tools),
         has_selected_skills=bool(slash_preloaded_set or selection.get("skillIds")),
         has_eligible_skills=has_eligible,
+        has_script_skills=bool(skill_entry.get("has_script_skills")),
         has_active_plan=bool(frozen.get("has_active_plan")),
         has_active_goal=bool(frozen.get("has_active_goal")),
         has_semantic_draft=bool(frozen.get("has_semantic_draft")),

@@ -169,7 +169,7 @@ export class DurableAnalysisFixture {
   private expiredDrafts = new Set<string>();
   private mode: Scenario = "normal";
   private held = false;
-  private loseNextStream = false;
+  private streamBlock?: "stream_data_lost" | "workflow_replay_mismatch";
   private current?: Run;
   private notifications = new Set<() => void>();
 
@@ -195,8 +195,8 @@ export class DurableAnalysisFixture {
       payload: { kind: "execution.node", objectId: value.id, revision: value.revision, value },
     });
   }
-  loseFirstStream() {
-    this.loseNextStream = true;
+  loseFirstStream(reason: "stream_data_lost" | "workflow_replay_mismatch" = "stream_data_lost") {
+    this.streamBlock = reason;
   }
   release() {
     if (this.current) this.completeNormal(this.current);
@@ -724,8 +724,9 @@ export class DurableAnalysisFixture {
     }
     if (parts[2] === "events") {
       this.streamRequests++;
-      if (this.loseNextStream) {
-        this.loseNextStream = false;
+      if (this.streamBlock) {
+        const reason = this.streamBlock;
+        this.streamBlock = undefined;
         for (const event of normalResult().events.slice(0, 5))
           this.progress(run, event as Progress);
         const assistant = run.messages.find((message) => message.role === "assistant")!;
@@ -737,13 +738,16 @@ export class DurableAnalysisFixture {
             content: { text: "已核对 POS 渠道，后续商品分析尚未完成。", artifactIds: [] },
           },
         });
-        this.status(run, "paused", "stream_data_lost", "none", "blocked");
+        this.status(run, "paused", reason, "none", "blocked");
         this.lostStreamResponses++;
         return json(
           {
-            error: { code: "stream_data_lost", message: "增量记录不可用，请重新加载会话。" },
+            error: {
+              code: reason === "stream_data_lost" ? reason : "history_reload_required",
+              message: "请重新加载会话。",
+            },
           },
-          410,
+          reason === "stream_data_lost" ? 410 : 409,
         );
       }
       if (run.scenario === "normal" && !run.held) this.completeNormal(run);

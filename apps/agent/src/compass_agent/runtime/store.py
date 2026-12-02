@@ -56,6 +56,14 @@ def public_run(run: AgentRun) -> dict:
     ).model_dump(mode="json", by_alias=True)
 
 
+def projected_run(run: AgentRun) -> dict:
+    # A blocked run has no Redis successor. Expose its control state at the
+    # last confirmed cursor, without applying any unconfirmed outbox payload.
+    if run.recovery_status == "blocked":
+        return public_run(run)
+    return run.public_view["run"]
+
+
 def session_item(session: AgentSession, run: AgentRun | None) -> dict:
     return SessionListItem.model_validate(
         {
@@ -67,7 +75,7 @@ def session_item(session: AgentSession, run: AgentRun | None) -> dict:
             "version": session.version,
             "updatedAt": session.updated_at.astimezone(UTC).isoformat(),
             "latestRunId": str(run.id) if run else None,
-            "executionStatus": run.public_view["run"]["status"] if run else None,
+            "executionStatus": projected_run(run)["status"] if run else None,
         }
     ).model_dump(mode="json", by_alias=True)
 
@@ -494,6 +502,12 @@ class RuntimeStore:
             config["contextRuntime"]["answerProtocol"] = 3
             config["contextRuntime"]["completionReview"] = 1
             config["contextRuntime"]["toolRequirements"] = 1
+            from compass_agent.promptops.reader import PromptReader
+
+            if "tools/run_skill_script.json" in PromptReader.published_paths(
+                tx, config["contextRuntime"]["generation"]
+            ):
+                config["contextRuntime"]["skillScripts"] = 1
             exact(
                 tx,
                 config["contextRuntime"],

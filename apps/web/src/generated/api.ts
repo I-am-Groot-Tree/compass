@@ -55,6 +55,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/v1/assets/dashboard/{asset_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Scheduled Dashboard */
+        post: operations["refresh_scheduled_dashboard_internal_v1_assets_dashboard__asset_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dashboards */
+        get: operations["list_dashboards_internal_v1_dashboards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Dashboard */
+        post: operations["publish_dashboard_internal_v1_dashboards_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard Detail */
+        get: operations["dashboard_detail_internal_v1_dashboards__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query Dashboard */
+        post: operations["query_dashboard_internal_v1_dashboards__asset_id__query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/dashboards/{asset_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Dashboard */
+        post: operations["refresh_dashboard_internal_v1_dashboards__asset_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_internal_v1_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/reports/{identifier}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Report */
+        get: operations["read_report_internal_v1_reports__identifier__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_internal_v1_skills__name__learned_get"];
+        /** Edit File */
+        put: operations["edit_file_internal_v1_skills__name__learned_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/learned/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rollback File */
+        post: operations["rollback_file_internal_v1_skills__name__learned_rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/skills/{name}/scripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scripts */
+        get: operations["list_scripts_internal_v1_skills__name__scripts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/readyz": {
         parameters: {
             query?: never;
@@ -3299,6 +3487,92 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** DashboardCard */
+        DashboardCard: {
+            /** Card Id */
+            card_id: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "kpi_card" | "dual_axis_combo" | "trend_line" | "stacked_composition" | "ranking_table";
+        } & {
+            [key: string]: unknown;
+        };
+        /** DashboardDataset */
+        DashboardDataset: {
+            /** Daily Averages */
+            daily_averages?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timeseries_cube" | "snapshot_table";
+            /** Restricted */
+            restricted: boolean;
+            /** Rows */
+            rows: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** DashboardDetail */
+        DashboardDetail: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Refresh Health
+             * @enum {string}
+             */
+            refresh_health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /**
+             * Source Run Id
+             * Format: uuid
+             */
+            source_run_id: string;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            spec_json: components["schemas"]["DashboardSpec"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            /** Summary Json */
+            summary_json: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Title */
+            title: string;
+            /** Validation Warnings */
+            validation_warnings: components["schemas"]["JsonValue"][];
+        };
         /** DashboardDocumentV1 */
         DashboardDocumentV1: {
             /** Asof */
@@ -3314,6 +3588,176 @@ export interface components {
             title: string;
             /** Widgets */
             widgets: components["schemas"]["DashboardWidget"][];
+        };
+        /** DashboardItem */
+        DashboardItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Refresh Health
+             * @enum {string}
+             */
+            refresh_health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Refreshed At */
+            refreshed_at: string | null;
+            /** Report Id */
+            report_id: string | null;
+            /**
+             * Source Run Id
+             * Format: uuid
+             */
+            source_run_id: string;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published";
+            /** Summary Json */
+            summary_json: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Title */
+            title: string;
+        };
+        /** DashboardList */
+        DashboardList: {
+            /** Items */
+            items: components["schemas"]["DashboardItem"][];
+        };
+        /** DashboardPublish */
+        DashboardPublish: {
+            /**
+             * Category
+             * @default null
+             */
+            category: ("overview" | "channels" | "inventory" | "custom") | null;
+            /**
+             * Daily Refresh
+             * @default false
+             */
+            daily_refresh: boolean;
+            /**
+             * Draft Id
+             * Format: uuid
+             */
+            draft_id: string;
+            /**
+             * Include Report
+             * @default true
+             */
+            include_report: boolean;
+            /**
+             * Title
+             * @default null
+             */
+            title: string | null;
+        };
+        /** DashboardQuery */
+        DashboardQuery: {
+            /** @default null */
+            date_range: components["schemas"]["DashboardRange"] | null;
+            /** Filters */
+            filters?: {
+                [key: string]: string;
+            };
+            /**
+             * Grain
+             * @default day
+             * @enum {string}
+             */
+            grain: "day" | "week" | "month" | "total";
+            /**
+             * Group By
+             * @default null
+             */
+            group_by: string | null;
+        };
+        /** DashboardQueryResult */
+        DashboardQueryResult: {
+            /** Datasets */
+            datasets: {
+                [key: string]: components["schemas"]["DashboardDataset"];
+            };
+            /** Filter Options */
+            filter_options: {
+                [key: string]: string[];
+            };
+        };
+        /** DashboardRange */
+        DashboardRange: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
+        /** DashboardRefresh */
+        DashboardRefresh: {
+            /** @default null */
+            date_range: components["schemas"]["DashboardRange"] | null;
+        };
+        /** DashboardRefreshResult */
+        DashboardRefreshResult: {
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Failed */
+            failed: string[];
+            /** Failure Reasons */
+            failure_reasons?: {
+                [key: string]: string;
+            };
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "healthy" | "partial_failed" | "refresh_failed";
+            /** Succeeded */
+            succeeded: string[];
+        };
+        /** DashboardSpec */
+        DashboardSpec: {
+            /** Cards */
+            cards: components["schemas"]["DashboardCard"][];
+            /**
+             * Default Window Days
+             * @default null
+             */
+            default_window_days: number | null;
+            /** Filters */
+            filters?: (string | {
+                [key: string]: components["schemas"]["JsonValue"];
+            })[];
+            /**
+             * Spec Version
+             * @default 1.0
+             * @constant
+             */
+            spec_version: "1.0";
+        } & {
+            [key: string]: unknown;
         };
         /** DashboardWidget */
         DashboardWidget: {
@@ -4538,6 +4982,11 @@ export interface components {
         };
         /** ModelUsage */
         ModelUsage: {
+            /**
+             * Cached Tokens
+             * @default null
+             */
+            cached_tokens: number | null;
             /**
              * Input Tokens
              * @default null
@@ -5868,6 +6317,113 @@ export interface components {
         };
         /** @enum {string} */
         ReliabilityScenario: "success" | "rate_limit" | "unavailable" | "exhausted" | "authentication" | "timeout" | "interrupted" | "schema_invalid" | "cancel" | "concurrency" | "cleanup_failed";
+        /** ReportDetail */
+        ReportDetail: {
+            /** @default null */
+            card: components["schemas"]["DashboardCard"] | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /** Daily Averages */
+            daily_averages?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Key
+             * @default null
+             */
+            item_key: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dashboard" | "report" | "chart" | "data";
+            /**
+             * Markdown Body
+             * @default
+             */
+            markdown_body: string;
+            /** Published At */
+            published_at: string | null;
+            /** Rows */
+            rows?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            }[];
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /** Title */
+            title: string;
+            /** Totals */
+            totals?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+        };
+        /** ReportItem */
+        ReportItem: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "overview" | "channels" | "inventory" | "custom";
+            /**
+             * Dashboard Id
+             * Format: uuid
+             */
+            dashboard_id: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Key
+             * @default null
+             */
+            item_key: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dashboard" | "report" | "chart" | "data";
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Source Session Id
+             * Format: uuid
+             */
+            source_session_id: string;
+            /** Title */
+            title: string;
+        };
+        /** ReportList */
+        ReportList: {
+            /** Items */
+            items: components["schemas"]["ReportItem"][];
+        };
         /** RetailConnectionFields */
         RetailConnectionFields: {
             /** Database Name */
@@ -6689,11 +7245,22 @@ export interface components {
             /** Question */
             question: string;
             /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
+            /**
              * Requestid
              * Format: uuid
              */
             requestId: string;
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /** @default null */
@@ -6724,7 +7291,18 @@ export interface components {
             name: string;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /** @default null */
@@ -6736,7 +7314,18 @@ export interface components {
             constraints: components["schemas"]["RunConstraints"] | null;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             selection: components["schemas"]["MainModelSelection"];
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** @default null */
             workflowAssetRef: components["schemas"]["WorkflowAssetRef"] | null;
         };
@@ -6771,8 +7360,18 @@ export interface components {
              * @default null
              */
             question: string | null;
+            /**
+             * Refreshmode
+             * @default null
+             */
+            refreshMode: ("data_only" | "agentic_report") | null;
             /** @default null */
             selection: components["schemas"]["MainModelSelection"] | null;
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /**
              * Timezone
              * @default null
@@ -6831,6 +7430,12 @@ export interface components {
             nextFireAt: string | null;
             /** Question */
             question: string;
+            /**
+             * Refreshmode
+             * @default data_only
+             * @enum {string}
+             */
+            refreshMode: "data_only" | "agentic_report";
             /** Revision */
             revision: number;
             selection: components["schemas"]["MainModelSelection"];
@@ -6839,6 +7444,11 @@ export interface components {
              * @enum {string}
              */
             status: "enabled" | "disabled" | "deleted";
+            /**
+             * Targetassetid
+             * @default null
+             */
+            targetAssetId: string | null;
             /** Timezone */
             timezone: string;
             /**
@@ -6865,6 +7475,19 @@ export interface components {
              * @enum {string}
              */
             status: "enabled" | "disabled" | "deleted";
+        };
+        /** ScheduledAssetDelivery */
+        ScheduledAssetDelivery: {
+            /**
+             * Deliverytoken
+             * Format: uuid
+             */
+            deliveryToken: string;
+            /**
+             * Triggerid
+             * Format: uuid
+             */
+            triggerId: string;
         };
         /** SchedulingPublic */
         SchedulingPublic: {
@@ -7286,6 +7909,69 @@ export interface components {
             /** Skill Id */
             skill_id: string;
         };
+        /** SkillLearnedEdit */
+        SkillLearnedEdit: {
+            /** Content */
+            content: string;
+            /**
+             * Expected Version
+             * @default null
+             */
+            expected_version: number | null;
+            /** File Key */
+            file_key: string;
+        };
+        /** SkillLearnedPage */
+        SkillLearnedPage: {
+            /** Items */
+            items: components["schemas"]["SkillLearnedView"][];
+        };
+        /** SkillLearnedRollback */
+        SkillLearnedRollback: {
+            /**
+             * Expected Version
+             * @default null
+             */
+            expected_version: number | null;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+        };
+        /** SkillLearnedView */
+        SkillLearnedView: {
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diff Unified */
+            diff_unified: string;
+            /** File Key */
+            file_key: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Parent Version Id */
+            parent_version_id: string | null;
+            /** Signal Source */
+            signal_source: string;
+            /** Source Run Id */
+            source_run_id: string | null;
+            /** Token Count */
+            token_count: number;
+            /** Version No */
+            version_no: number;
+        };
         /** SkillMetricRow */
         SkillMetricRow: {
             /** Activated Runs */
@@ -7331,6 +8017,18 @@ export interface components {
             skill_id: string;
             /** Title */
             title: string;
+        };
+        /** SkillScriptPage */
+        SkillScriptPage: {
+            /** Items */
+            items: components["schemas"]["SkillScriptView"][];
+        };
+        /** SkillScriptView */
+        SkillScriptView: {
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
         };
         /** StartEvent */
         StartEvent: {
@@ -7887,6 +8585,11 @@ export interface components {
         /** TriggerAdmission */
         TriggerAdmission: {
             /**
+             * Assetrefreshid
+             * @default null
+             */
+            assetRefreshId: string | null;
+            /**
              * Outcome
              * @enum {string}
              */
@@ -7914,6 +8617,11 @@ export interface components {
         };
         /** TriggerView */
         TriggerView: {
+            /**
+             * Assetrefreshid
+             * @default null
+             */
+            assetRefreshId: string | null;
             /** Coalescedfromat */
             coalescedFromAt: string | null;
             /** Deliveryattempts */
@@ -7973,7 +8681,7 @@ export interface components {
              * Purpose
              * @enum {string}
              */
-            purpose: "manage" | "test" | "chat" | "module_read" | "knowledge_manage" | "data_manage" | "mcp_manage" | "runtime_diagnostics" | "runtime_usage" | "contextops_read" | "contextops_admin" | "schedule_manage" | "schedule_owner" | "schedule_run" | "promptops_manage" | "plugin_use" | "plugin_review" | "plugin_review_platform";
+            purpose: "manage" | "test" | "chat" | "module_read" | "knowledge_manage" | "data_manage" | "mcp_manage" | "runtime_diagnostics" | "runtime_usage" | "contextops_read" | "contextops_admin" | "dashboard_refresh" | "dashboard_read" | "dashboard_write" | "report_read" | "plugin_learned_admin" | "schedule_manage" | "schedule_owner" | "schedule_run" | "promptops_manage" | "plugin_use" | "plugin_review" | "plugin_review_platform";
             /** Scope */
             scope: components["schemas"]["PlatformScope"] | components["schemas"]["TenantScope"];
         };
@@ -8293,6 +9001,444 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TriggerAdmission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_scheduled_dashboard_internal_v1_assets_dashboard__asset_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduledAssetDelivery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriggerAdmission"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dashboards_internal_v1_dashboards_get: {
+        parameters: {
+            query?: {
+                category?: ("overview" | "channels" | "inventory" | "custom") | null;
+                status?: "published" | "draft";
+                source_run_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_dashboard_internal_v1_dashboards_publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardPublish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_detail_internal_v1_dashboards__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_dashboard_internal_v1_dashboards__asset_id__query_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardQueryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_dashboard_internal_v1_dashboards__asset_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DashboardRefresh"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRefreshResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_internal_v1_reports_get: {
+        parameters: {
+            query?: {
+                view?: "all" | "reports" | "charts" | "data";
+                q?: string;
+                category?: ("overview" | "channels" | "inventory" | "custom") | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_report_internal_v1_reports__identifier__get: {
+        parameters: {
+            query?: {
+                kind?: "report" | "dashboard" | "chart" | "data";
+                item_key?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                identifier: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_internal_v1_skills__name__learned_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_file_internal_v1_skills__name__learned_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillLearnedEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_file_internal_v1_skills__name__learned_rollback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillLearnedRollback"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillLearnedView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scripts_internal_v1_skills__name__scripts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-compass-context"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillScriptPage"];
                 };
             };
             /** @description Validation Error */

@@ -182,6 +182,7 @@ function entryText(entry: ExecutionEntry) {
 function entryStatus(entry: ExecutionEntry) {
   if (entry.deliveryStatus === "partial") return "部分完成";
   if (entry.deliveryStatus === "blocked") return "受阻";
+  if (entry.kind === "model" && entry.status === "incomplete") return "未完成";
   return statuses[entry.status];
 }
 

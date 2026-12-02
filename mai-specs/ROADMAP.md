@@ -19,7 +19,6 @@
 | 969 | [第 28 课｜轻量插件市场、云端 MCP 接入与 Tool Search](969-lesson-28-custom-plugins-marketplace/BRIEF.md) | standard | P1 | 点亮 Web「插件 → 全部插件」，交付云端/内网 Streamable HTTP MCP 轻量插件市场、个人接入默认装载、极简准入上架骨架与参考 Claude Code 的 Tool Search 延迟发现机制。 |
 | 968 | [意图分类体系极简重构与全局动态装配](968-intent-taxonomy-global-assembly/BRIEF.md) | standard | P1 | 废弃 40 场景扁平字典与双轨意图模型，建立极简正交的任务意图、业务域与复杂度三维度分类体系，打通 PromptOps、语义检索、工具与 Skill 装配、Context Runtime、契约与 ContextOps 可观测全链路（不兼容历史数据，零历史债）。 |
 | 967 | [第 29 课｜DataAgent 场景 Skill（上）：渐进式加载体系与无脚本核心 Skill 落地调优](967-lesson-29-skill-loader-attribution-skill/BRIEF.md) | standard | P1 | 深化内置 Skill 三级渐进式加载与 PromptOps/NAS/Sandbox 不可变代次同步发布机制，支持场景路由、租户归属、输入框 `/` 指定与 AI 自发挂载，打通多类型归因产物持久化展示、ContextOps 专属观测与 12 Case 三轮量化调优闭环（不含插件-Skill 管理页）。 |
-| 966 | [第 30 课｜DataAgent 场景 Skill（下）：脚本协同、文件自进化与高管看板报告构建](966-lesson-30-self-evolving-dashboard-skill/BRIEF.md) | standard | P1 | 点亮 Web「看板」与「报告空间」，搭建声明式 DashboardSpec 看板报告资产引擎，升级 Skill 运行时支持沙箱只读挂载 scripts/ 硬校验与工作区 learned/ 受控文件自进化，交付「高管经营看板与深度复盘报告构建 Skill」。 |
 | 965 | [第 31 课｜企业级 MCP 工具网关、默认数据场景接入与 MCP App 实战](965-lesson-31-enterprise-mcp-gateway/BRIEF.md) | standard | P1 | 新增独立应用 `apps/mcp-gateway` 统一面向 Agent 的工具能力出口，提供全局权限、审计、动态工具注册检索、质量评估治理与生命周期管理；默认接入两个数据场景 MCP Server，并在 Compass Chat 实现交互式数据探索/指标下钻 MCP App。 |
 
 ## 进行中
@@ -39,6 +38,7 @@
 
 | 需求 | 标题                                                                                        | 规格     | 优先级 | 说明                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 966 | [第 30 课｜DataAgent 场景 Skill（下）：脚本协同、文件自进化与高管看板报告构建](966-lesson-30-self-evolving-dashboard-skill/BRIEF.md) | standard | P1 | 点亮 Web「看板」与「报告空间」，搭建声明式 DashboardSpec 看板报告资产引擎，升级 Skill 运行时支持沙箱只读挂载 scripts/ 硬校验与工作区 learned/ 受控文件自进化，交付「高管经营看板与深度复盘报告构建 Skill」。 |
 | 983  | [第 25 课｜长任务上下文治理：让数小时运行和多 Agent 协作不丢目标、不重做、不漂移](983-lesson-25-long-task-context/BRIEF.md)    | standard | P1     | 目标与账本、自动续轮、并发交接、授权下钻已实现；数据库、真实模型及端到端验收通过。 |
 | 978 | [Showcase 隔离与 Agent 通用能力收敛](978-showcase-isolation/BRIEF.md) | simple | P1 | 通用工具收敛、Showcase 隔离与长期规范完成；静态检查、构建、真实模型与数据库、Sandbox、审批恢复及浏览器验收通过 |
 | 979 | [Agent 工具目录与统一注册](979-tool-catalog/BRIEF.md) | simple | P1 | 16 个工具独立目录、统一清单、Todo/Python 去耦完成；375 项 Agent 测试及静态检查、构建通过 |

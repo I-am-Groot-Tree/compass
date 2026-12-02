@@ -674,9 +674,7 @@ class Analytics:
                 )
                 if selected_tokens
                 else None,
-                cache_hit_rate=min(1.0, cached_hits / cached_base)
-                if cached_base
-                else None,
+                cache_hit_rate=min(1.0, cached_hits / cached_base) if cached_base else None,
                 anomaly_count=len(flagged) if views else None,
                 empty_result_count=sum(value[2] for value in inspected.values()) if views else None,
                 short_session_rate=sum(1 <= n <= 3 for n in session_turns.values())

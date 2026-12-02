@@ -29,7 +29,14 @@ from compass_agent.schemas import (
 PlanCommand = ScheduleCreate | ScheduleUpdate | ScheduleDelete
 OPEN_DELIVERIES = ("pending", "dispatching", "retry_wait", "reconcile_pending")
 PAGE_SIZE = 20
-EXECUTION_FIELDS = {"question", "selection", "workflow_asset_ref", "constraints"}
+EXECUTION_FIELDS = {
+    "question",
+    "selection",
+    "workflow_asset_ref",
+    "constraints",
+    "target_asset_id",
+    "refresh_mode",
+}
 
 
 def ownership(context):
@@ -43,7 +50,10 @@ def ownership(context):
 
 
 def plan_input(store, plan):
-    return store.private.open(plan.id, "schedule", plan.input_ciphertext)
+    payload = store.private.open(plan.id, "schedule", plan.input_ciphertext)
+    payload.pop("reportSources", None)
+    payload.pop("reportQuestion", None)
+    return payload
 
 
 def plan_receipt(plan):
@@ -85,6 +95,7 @@ def trigger_view(trigger, session_id=None):
     return TriggerView(
         id=trigger.id,
         scheduleId=trigger.schedule_id,
+        assetRefreshId=trigger.asset_refresh_id,
         scheduleRevision=trigger.schedule_revision,
         scheduledAt=trigger.scheduled_at,
         detectedAt=trigger.detected_at,
@@ -273,6 +284,8 @@ class ScheduleService:
             )
 
     async def validate_model(self, fields):
+        if fields.target_asset_id and fields.refresh_mode == "data_only":
+            return True
         if fields.workflow_asset_ref is not None:
             raise ModelError("workflow_unavailable", 422)
         return await self.validate_selection(fields.selection)
@@ -403,20 +416,37 @@ class ScheduleService:
                     created_at=clock,
                     revision=0,
                 )
-                tx.add(plan)
+            payload = fields.model_dump(
+                mode="json", by_alias=True, include=set(ScheduleInput.model_fields)
+            )
+            if fields.target_asset_id and (
+                fields.enabled or plan.target_asset_id != fields.target_asset_id
+            ):
+                from compass_agent.scheduler.asset_targets import (
+                    report_question,
+                    report_sources,
+                    require_target,
+                )
+
+                asset = require_target(tx, self.store, context, fields.target_asset_id)
+                if fields.refresh_mode == "agentic_report":
+                    locators = report_sources(asset)
+                    payload["reportQuestion"] = report_question(asset.id, locators, fields.question)
+            plan.target_asset_id = fields.target_asset_id
+            plan.target_asset_kind = "dashboard" if fields.target_asset_id else None
+            plan.target_kind = (
+                "asset_refresh"
+                if fields.target_asset_id and fields.refresh_mode == "data_only"
+                else "agent_run"
+            )
             plan.name, plan.cron, plan.timezone = fields.name, fields.cron, fields.timezone
             plan.status = "enabled" if fields.enabled else "disabled"
             if not fields.enabled:
                 plan.next_fire_at = None
             elif reschedule:
                 plan.next_fire_at = next_fire
-            plan.input_ciphertext = self.store.private.seal(
-                plan.id,
-                "schedule",
-                fields.model_dump(
-                    mode="json", by_alias=True, include=set(ScheduleInput.model_fields)
-                ),
-            )
+            plan.input_ciphertext = self.store.private.seal(plan.id, "schedule", payload)
+            tx.add(plan)
         plan.revision += 1
         plan.updated_at = clock
         tx.flush()

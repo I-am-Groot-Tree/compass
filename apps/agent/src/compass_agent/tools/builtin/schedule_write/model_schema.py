@@ -23,6 +23,15 @@ SCHEMA = {
                 "'weekly MON 09:00' 或标准五段 Cron（新建时必填）。"
             ),
         },
+        "targetAssetId": {
+            "type": "string",
+            "description": "已发布看板的 ID，用于创建定时刷新或复盘计划。",
+        },
+        "refreshMode": {
+            "type": "string",
+            "enum": ["data_only", "agentic_report"],
+            "description": "看板任务默认 data_only 更新昨日数据，agentic_report 启动分析复盘。",
+        },
         "status": {
             "type": "string",
             "enum": ["enabled", "paused", "deleted"],

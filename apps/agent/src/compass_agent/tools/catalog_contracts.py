@@ -34,6 +34,7 @@ class CatalogContext:
     result_reader: Callable | None = None
     tool_searcher: Callable | None = None
     skill_loader: Callable | None = None
+    skill_script: Callable | None = None
     goals: object | None = None
 
 

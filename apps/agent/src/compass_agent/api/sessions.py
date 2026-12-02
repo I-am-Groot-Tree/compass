@@ -221,6 +221,8 @@ async def delete_session(
 async def events(run_id: UUID, context: RunContext, service: Runtime, after: str = "0-0"):
     visibility = await service.access.visibility(context)
     run = await asyncio.to_thread(service.store.read_run, run_id, context)
+    if run.recovery_status == "blocked":
+        raise ModelError("history_reload_required", 409)
     live_since = (
         datetime.now(UTC).isoformat()
         if run.config_snapshot.get("contextRuntime") and run.status not in TERMINAL
@@ -247,6 +249,8 @@ async def events(run_id: UUID, context: RunContext, service: Runtime, after: str
                     return
                 checked = clock
             run = await asyncio.to_thread(service.store.read_run, run_id, context)
+            if run.recovery_status == "blocked":
+                return
             await service.streams.validate(run, cursor)
             rows = await service.streams.rows(run_id, cursor, limit=16)
             visible = []

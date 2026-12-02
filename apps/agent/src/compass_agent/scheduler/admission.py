@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from compass_agent.models.errors import ModelError
+from compass_agent.scheduler.asset_targets import RefreshTarget, deliver_refresh, target_for
 from compass_agent.scheduler.entities import AgentSchedule, AgentScheduleTrigger
 from compass_agent.scheduler.lease import lock_role
 from compass_agent.scheduler.repository import exhausted, verify_delivery
@@ -41,18 +42,50 @@ class TriggerAdmissionService:
                 purpose="chat",
             )
             payload = store.private.open(trigger.id, "schedule_trigger", trigger.input_ciphertext)
+            target = target_for(payload, trigger, schedule)
+            if target:
+                return context, target, trigger.asset_refresh_id, None
+            payload = dict(payload)
+            asset_id = payload.pop("targetAssetId", None)
+            payload.pop("refreshMode", None)
+            payload.pop("scheduleTimezone", None)
+            locators = payload.pop("reportSources", [])
+            frozen_question = payload.pop("reportQuestion", None)
+            if asset_id and frozen_question is not None:
+                payload["question"] = frozen_question
+            elif asset_id:
+                # Existing trigger snapshots must reproduce the original submitted command.
+                sources = "、".join(locators)[:1100]
+                note = f"\n请为看板 {asset_id} 生成复盘报告。通过当前授权工具重新取数。"
+                if sources:
+                    note += f"看板使用的数据源：{sources}。"
+                payload["question"] += note[: 8000 - len(payload["question"])]
             return (
                 context,
                 SessionSubmit.model_validate_json(
                     json.dumps({"requestId": str(trigger.id), **payload})
                 ),
                 trigger.run_id,
+                asset_id,
             )
 
-    async def submit(self, trigger_id, token):
-        context, command, accepted = await asyncio.to_thread(self.source, trigger_id)
+    async def submit(self, trigger_id, token, *, asset_id=None):
+        context, command, accepted, report_id = await asyncio.to_thread(self.source, trigger_id)
+        if asset_id is not None and (
+            not isinstance(command, RefreshTarget) or asset_id != command.asset_id
+        ):
+            raise ModelError("scheduler_delivery_stale", 409)
+        if isinstance(command, RefreshTarget):
+            if accepted is None:
+                await self.runtime.access.check(context, purpose="dashboard_refresh")
+            return await asyncio.to_thread(
+                deliver_refresh, self.runtime.store, trigger_id, token, context, command
+            )
         environment = None
         if accepted is None:
+            if report_id:
+                await self.runtime.access.check(context, purpose="dashboard_read")
+                await asyncio.to_thread(self.verify_report_target, context, report_id)
             environment = await self.runtime.access.check(
                 context, purpose="schedule_run", run_environment=True
             )
@@ -60,8 +93,24 @@ class TriggerAdmissionService:
             self.apply, trigger_id, token, context, command, run_environment=environment
         )
 
+    def verify_report_target(self, context, asset_id):
+        from compass_agent.scheduler.asset_targets import require_target
+
+        with self.runtime.store.transaction() as tx:
+            require_target(tx, self.runtime.store, context, asset_id)
+
     async def reconcile(self, trigger_id, token):
-        context, command, _ = await asyncio.to_thread(self.source, trigger_id)
+        context, command, _, _ = await asyncio.to_thread(self.source, trigger_id)
+        if isinstance(command, RefreshTarget):
+            return await asyncio.to_thread(
+                deliver_refresh,
+                self.runtime.store,
+                trigger_id,
+                token,
+                context,
+                command,
+                reconciliation=True,
+            )
         return await asyncio.to_thread(
             self.apply, trigger_id, token, context, command, reconciliation=True
         )

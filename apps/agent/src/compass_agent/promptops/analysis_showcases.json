@@ -80,5 +80,37 @@
         "path": "analysis/lesson29-nov-volume-margin-divergence.md"
       }
     ]
+  },
+  {
+    "title": "第 30 课 · 高管经营看板与复盘报告",
+    "suggestions": [
+      {
+        "label": "近 7 天经营总览",
+        "path": "analysis/lesson30-overview.md",
+        "constraints": {
+          "toolSelection": {
+            "skillIds": ["builtin:executive_dashboard_and_report"]
+          }
+        }
+      },
+      {
+        "label": "近 30 天渠道销售与毛利率",
+        "path": "analysis/lesson30-channels.md",
+        "constraints": {
+          "toolSelection": {
+            "skillIds": ["builtin:executive_dashboard_and_report"]
+          }
+        }
+      },
+      {
+        "label": "库存健康与 90 天销售趋势",
+        "path": "analysis/lesson30-inventory.md",
+        "constraints": {
+          "toolSelection": {
+            "skillIds": ["builtin:executive_dashboard_and_report"]
+          }
+        }
+      }
+    ]
   }
 ]

@@ -29,6 +29,7 @@ import { requestDurableControl, useDurableConversation } from "@/client/durable-
 import type { components } from "@/generated/api";
 import type { PagePayload } from "@/contracts/page";
 import { RUN_STREAM_LIMITS } from "@/generated/run-stream-limits";
+import { categories } from "@/features/boards/client";
 import type { AvailableModels } from "@/features/models/types";
 import { AnalysisAttachments, type ComposerAttachment } from "./analysis-attachments";
 import { useAnalysisGoal } from "@/client/analysis-goal";
@@ -96,7 +97,15 @@ export function AnalysisComposer({
   const [navigating, setNavigating] = useState(false);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState("");
-  const [question, setQuestion] = useState("");
+  const entryQuery = new URL(payload.viewKey, "https://compass.local").searchParams;
+  const boardTopic = entryQuery.has("session") ? null : entryQuery.get("boardTopic");
+  const boardSkillPrefilled = useRef(false);
+  const [question, setQuestion] = useState(() => {
+    if (!boardTopic || !payload.session.navigation.some((item) => item.id === "boards-all"))
+      return "";
+    const topic = boardTopic === "custom" ? "" : (categories[boardTopic] ?? "");
+    return `请使用已授权数据生成${topic}看板和复盘报告，支持维度筛选及每日更新。`;
+  });
   const [goalMode, setGoalMode] = useState(false);
   const [commandDismissed, setCommandDismissed] = useState(false);
   const [composing, setComposing] = useState(false);
@@ -325,8 +334,22 @@ export function AnalysisComposer({
           { retainOnNotFound: true, retainOnForbidden: true },
         )
         .then((result) => {
-          if (live)
-            setSkillsState({ scopeKey: scopeIdentity, items: result.items ?? EMPTY_SKILLS });
+          if (!live) return;
+          setSkillsState({ scopeKey: scopeIdentity, items: result.items ?? EMPTY_SKILLS });
+          const dashboard =
+            boardTopic &&
+            result.items.find((skill) => skill.slug === "executive_dashboard_and_report");
+          if (dashboard && !boardSkillPrefilled.current && !api.dirty) {
+            boardSkillPrefilled.current = true;
+            setEntry((current) => ({
+              ...current,
+              constraints: {
+                ...current.constraints,
+                toolSelection: withSelectedSkill(current.constraints?.toolSelection, dashboard.id)
+                  .next,
+              },
+            }));
+          }
         })
         .catch(() => {
           if (live) setSkillsState({ scopeKey: scopeIdentity, items: EMPTY_SKILLS });
@@ -335,7 +358,7 @@ export function AnalysisComposer({
     return () => {
       live = false;
     };
-  }, [api, scopeIdentity, tenantId, workspaceId]);
+  }, [api, boardTopic, scopeIdentity, tenantId, workspaceId]);
 
   useEffect(() => {
     const remove = api.onClear(() => {

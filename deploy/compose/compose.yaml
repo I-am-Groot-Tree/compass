@@ -143,7 +143,7 @@ services:
       COMPASS_SANDBOX_VOLUME_PREFIX: ${COMPASS_SANDBOX_VOLUME_PREFIX:-compass-sandbox-slot}
       COMPASS_SANDBOX_SLOTS: ${COMPASS_SANDBOX_SLOTS:-16}
       COMPASS_SKILLS_BUNDLE_ROOT: /var/lib/compass/skills
-      COMPASS_SANDBOX_SKILLS_VOLUME: ${COMPASS_SANDBOX_SKILLS_VOLUME:-}
+      COMPASS_SANDBOX_SKILLS_VOLUME: ${COMPASS_SANDBOX_SKILLS_VOLUME:-compass-skills-ro}
     volumes:
       - context-results:/var/lib/compass/tool-results
       - skills-bundles:/var/lib/compass/skills
