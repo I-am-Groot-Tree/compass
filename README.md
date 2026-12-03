@@ -1,165 +1,218 @@
 # Compass
 
-电商经营分析 Agent；《企业级Agent工程架构实战营》的贯穿项目。产品名 **Compass**，工程名 `compass`，包命名空间 `@compass/*` / `compass-*`。
+电商经营分析 DataAgent；《企业级Agent工程架构实战营》的贯穿实战项目。产品名 **Compass**，工程名 `compass`，包命名空间 `@compass/*` / `compass-*`。
 
-当前交付包括 **Web 工程基座与完整界面框架**，并保留 M0 工程链路：Turborepo + pnpm + uv，Next.js 前端与 BFF、FastAPI、PostgreSQL、Alembic、契约生成、测试与容器构建。通过合成经营数据验证 Web → BFF → API → 数据库链路。
+项目采用 **Turborepo + pnpm + uv** 双语言 Monorepo（Next.js 16 / React 19 / TypeScript + FastAPI / Python 3.13 / SQLAlchemy / Alembic + PostgreSQL 17 / pgvector + Redis 8 + OpenSandbox / NFS + Langfuse）。当前主干已演进至 **第 30 课**，覆盖 LLM Runtime、多副本持久 Agent Runtime、Context Runtime / PromptOps、经营语义治理、Agentic Search、上下文压缩、长任务目标、ContextOps 安全、工具动态组装、轻量插件市场 / Tool Search、内置场景 Skill 渐进加载与高管看板自进化，并保留 M0 工程验证链路。
 
-产品、PRD、设计与交互原型统一维护在 [Feature 999 需求目录](mai-specs/999-compass-product-course-landing-app/README.md)。工程实施决策见 [ADR](docs/adr/0001-workspace.md)。开发源码维护在 [shanggqm/compass](https://github.com/shanggqm/compass)，仓库为私有，初始化需访问权限。课程仓库通过子模块 `learner-kit/code/compass` 固定开发版本。首个脚手架交付标签为 [v0.0.1](https://github.com/shanggqm/compass/releases/tag/v0.0.1)。
+- **在线课程官网**：[学习指南](https://shanggqm.github.io/compass/learning) · [按课号图解技术方案](https://shanggqm.github.io/compass/resources) · [课程任务地图](https://shanggqm.github.io/compass/course) · [项目脚手架说明](https://shanggqm.github.io/compass/scaffold)
+- **开发源码**：[shanggqm/compass](https://github.com/shanggqm/compass)（课程私有仓库，克隆需访问权限；初始脚手架标签为 [v0.0.1](https://github.com/shanggqm/compass/releases/tag/v0.0.1)）
+
+---
+
+## 核心文档目录
+
+### 1. 学员上手与逐课跟随指南（推荐按顺序阅读）
+
+| 顺序 | 文档                                                                                  | 解决的问题与适用时机                                                                                                                          |
+| ---- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [第 14 课前完整环境搭建与系统跑通指南](docs/pre-lesson-14-setup-guide.md)             | 从空白本机配齐软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售库、模型接入及本地 Langfuse，完整跑通 `compass/L14-complete` 基线  |
+| 2    | [第 14 课之后逐课跟随开发指南](docs/lesson-14-plus-learner-guide.md)                  | 厘清官网 / `mai-specs/` / 老师源码三者分工，建立双视角工作区，用 `my-ai-infra` 按完整 SDD 或复用当课 SDD 路径逐课完成第 15～30 课开发与调优   |
+| 3    | [第 15～30 课跨课增量环境与检查点切换手册](docs/lesson-15-to-30-env-upgrade-guide.md) | 按课次补齐 Redis、OpenSandbox/NFS、`pnpm start`、PromptOps `S001`、语义教学包与知识库，以及直切 `lesson-23`～`lesson-30` 远端检查点的速通步骤 |
+| 4    | [模型供应商接入、路由与成本控制实战指南](docs/model-provider-setup-guide.md)          | DeepSeek / OpenAI / 阿里云百炼 / OpenRouter / 兼容网关接入配方、自动路由、`text-embedding-3-small` 向量配置与全程 Token 成本控制策略          |
+
+### 2. 数据初始化与单课运行说明
+
+| 文档                                                                        | 内容范围                                                             |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [合成零售业务数据导入](data/retail/README.md)                               | Git LFS 拉取、SHA-256 校验解压与 111,055 单零售诊断库导入步骤        |
+| [业务数据生成、发布与权限操作](docs/data-seeding.md)                        | `pnpm data:seed` 离线生成、候选库发布、源侧受限只读身份与失败回切    |
+| [本地 Langfuse 观测栈说明](deploy/observability/README.md)                  | 第 14 课本地 OTel + Langfuse 六服务启动、私有配置与多实例传播        |
+| [第 15 课：Agent Run 课堂复现](docs/lesson-15-agent-run.md)                 | 同步 ReAct 执行内核、Retail 数据连接与在途终止复现                   |
+| [第 16 课：受控自主执行](docs/lesson-16-controlled-autonomy.md)             | Todo 计划面板、临时 SQL 查询与 Token / 费用预算档案配置              |
+| [第 18 课：统一工具与 Sandbox](docs/lesson-18-tool-runtime.md)              | 内置工具、个人 MCP、OpenSandbox + NFS-Ganesha 隔离 Python 启停与验收 |
+| [第 19 课：持久运行与 HITL](docs/lesson-19-durable-runtime.md)              | PostgreSQL Outbox + Redis Streams、刷新恢复与人工审批配置            |
+| [第 20 课：多副本 Agent 与定时任务](docs/lesson-20-production-runtime.md)   | 持久队列、跨副本租约接管、Scheduler 触发与集群配额/策略指纹          |
+| [第 21 课：Context Runtime 与 PromptOps](docs/lesson-21-context-runtime.md) | 部门口径差异、提示词版本发布演示与追踪定位                           |
+
+### 3. 工程规范、数据库与架构决策
+
+| 文档                                                                    | 职责说明                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [项目协作规则（AGENTS.md）](AGENTS.md)                                  | 仓库长期约束、架构边界、工程约定与变更验证门禁                                                                                                                                                                                        |
+| [工程文档总索引](docs/README.md)                                        | `docs/` 目录下全部指南、规范与记录汇总                                                                                                                                                                                                |
+| [数据所有权与 SQL 迁移规范](docs/database-migrations.md)                | 跨 app 数据归属、完整/增量 SQL 与恢复规范（另见 [Web 主库](apps/web/db/main/README.md) · [Agent 主库](apps/agent/db/main/README.md)）                                                                                                 |
+| [Compass UI 样式规范](docs/ui-style-guide.md)                           | 设计变量、通用组件、执行时间线与技术方案离线 HTML 阅读版规范                                                                                                                                                                          |
+| [编码规范与格式化](docs/coding-style.md)                                | ESLint、Prettier、Ruff、Pyright 与编辑器保存动作约定                                                                                                                                                                                  |
+| [提示词格式约定](docs/prompt-format.md)                                 | PromptOps Markdown / JSON 资产格式约束                                                                                                                                                                                                |
+| [Agent 局部开发规则](apps/agent/AGENTS.md)                              | Agent 工具 ACI 契约、目录分层与 `runtime/` / `harness/` 隔离约束（另见 [工具目录规范](apps/agent/src/compass_agent/tools/README.md)）                                                                                                 |
+| [临时演示（Showcase）规范](examples/showcases/README.md)                | 课堂案例专属能力的目录隔离、准入与退出约束                                                                                                                                                                                            |
+| 架构决策记录（ADR）                                                     | [0001 Workspace](docs/adr/0001-workspace.md) · [0002 Agent 执行内核](docs/adr/0002-agent-execution-kernel.md) · [0003 工具与沙箱](docs/adr/0003-tool-sandbox.md) · [0005 生产调度与多副本](docs/adr/0005-production-run-scheduler.md) |
+| [本机容器部署说明](deploy/README.md) · [验证记录](docs/verification.md) | Docker Compose 全栈部署入口、端口与历史基线验证记录                                                                                                                                                                                   |
+
+### 4. SDD 规格工作区与产品设计源
+
+- [SDD 需求路线图（ROADMAP）](mai-specs/ROADMAP.md)：按规划中 / 进行中 / 已完成索引全部课次与工程 Feature。
+- [SDD 工作区规范](mai-specs/README.md)：`mai-specs/NNN-<slug>/` 目录契约、Profile 档位与逐课交付规范。
+- [产品立项与交互原型（Feature 999）](mai-specs/999-compass-product-course-landing-app/README.md)：Compass 产品 PRD、信息架构与原型真源。
+
+---
+
+## 课程演进与远端检查点
+
+远端仓库按课次维护检查点标签（正式课节点 `compass/LNN-complete` 与阶段开发检查点 `lesson-NN-checkpoint-YYYYMMDD`），各篇目演进与对应标签如下：
+
+| 篇目与课次             | 核心交付能力                                                                                                                     | 远端可用检查点（Tag）                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **前置基座（M0）**     | 双语言 Monorepo、Web 管理框架、合成数据演示链路与官网                                                                            | `v0.0.1`                                                                                     |
+| **第四篇（L11～L14）** | LLM Runtime、多模型路由、可靠执行、OTel + 本地 Langfuse 可观测                                                                   | `compass/L14-complete`（**推荐第 14 课后跟练统一起点**）                                     |
+| **第五篇（L15～L20）** | ReAct 执行内核、Todo 受控自主、混合 Workflow、Tool Executor / MCP / OpenSandbox、持久 Run / HITL、多副本与 Scheduler             | 基于 `compass/L14-complete` 连续累加（详见[逐课指南](docs/lesson-14-plus-learner-guide.md)） |
+| **第六篇（L21～L26）** | Context Runtime / PromptOps、经营语义治理、Agentic Search / 知识库、动态上下文选择压缩、长任务目标账本、ContextOps 安全体系      | `lesson-23-checkpoint-20261122` ～ `lesson-26-checkpoint-20261126`                           |
+| **第七篇（L27～L30）** | 20 工具极简 ACI 与三通道动态组装、轻量插件市场与 Tool Search、内置场景 Skill 渐进加载与归因调优、脚本协同 / 文件自进化与高管看板 | `lesson-27-checkpoint-20261128` ～ `lesson-30-checkpoint-20261202`                           |
+
+> 各课次对应的唯一 `mai-specs/` 目录、补充文档及 8 个专项重构 Feature 说明，见 [第 14 课之后逐课跟随开发指南](docs/lesson-14-plus-learner-guide.md#四第-1530-课逐课跟随总览表)。
+
+---
 
 ## 本地启动
 
-需要 Node.js 24（验收版本见 `.node-version`）、pnpm 11.3.0、uv 0.13.0，以及运行中的 Docker Desktop。uv 根据 `.python-version` 获取 Python。Windows 使用 WSL2。
+需要 Node.js 24（`.node-version`）、pnpm `11.3.0`、uv `0.13.0`（按 `.python-version` 准备 Python 3.13）及运行中的 Docker Desktop；Windows 使用 WSL2。
 
-已有 `.env`、依赖、数据库和账号后，日常启动只需一条命令：
+> 如从 `compass/L14-complete` 历史检查点起步，该节点尚未引入 `pnpm start`，日常启动使用 `pnpm dev`，完整步骤见 [第 14 课前完整环境搭建与系统跑通指南](docs/pre-lesson-14-setup-guide.md)。
+
+### 日常一键启停（当前主干 / L20+）
+
+完成首次初始化后，日常只需以下命令：
 
 ```bash
-pnpm start             # Web、两个 Agent 副本、Scheduler、Home、Memory、PostgreSQL、Redis、沙箱
-pnpm start --langfuse  # 同时启动 Langfuse 并启用观测
-pnpm stop              # 停止应用和依赖容器，保留全部数据卷
-pnpm restart           # 清理应用端口占用并重启全部服务，默认不启 Langfuse
+pnpm start                 # 启动 Web、两副本 Agent、Scheduler、Home、Memory 及 PG/Redis/Sandbox
+pnpm start --langfuse      # 同时启动本地 Langfuse 并开启应用观测
+pnpm stop                  # 停止受管应用与依赖容器，保留全部数据卷
+pnpm restart               # 清理应用端口占用并重启全部服务（默认不启 Langfuse）
 pnpm restart -- --langfuse # 重启并启用 Langfuse
 ```
 
-Docker API 不可用时会尝试启动 Docker Desktop，并轮询等待引擎就绪（每次最多 120 秒）；启动失败或引擎持续无响应时，自动强制停止 Desktop 后重新启动一次。启动会加载根 `.env`、沙箱配置并执行 Web / Agent 迁移；Agent 后台槽执行 Run，Scheduler 使用独立凭据交付定时任务。默认关闭应用观测，不启动 Langfuse；已单独运行的 Langfuse 保持原状。`pnpm start` 遇到端口占用时提示使用 `pnpm restart`。重启会清理 8100–8103 的监听进程和同一仓库的启动器／热重载父进程，先发 SIGTERM，5 秒后仍未退出则发 SIGKILL；随后确认端口释放。Docker 映射的目标端口通过停止对应容器释放，数据卷保留。Ctrl+C 停止本次应用进程，依赖容器继续运行并保留数据。`pnpm stop` 通过当前仓库专属控制 socket 停止由 `start` / `restart` 管理的应用，再停止 `compass` 和 `compass-sandbox` 项目的容器（包括已启动的 Langfuse），保留容器和全部数据卷；重复停止安全。`pnpm restart` 也会清理手动启动的应用及同仓库的 Scheduler；停止阶段遇到 Docker API 不可用会继续进入启动恢复。`pnpm run restart` 和直接运行 `node scripts/restart.mjs` 同样执行完整重启。Home 日常启动复用已有分发资源，资源缺失时生成；更新课程资料使用 `pnpm dev -F home` 或对应单课同步命令。
+Docker API 不可用时，`pnpm start` 会尝试自动拉起 Docker Desktop 并轮询等待就绪（每次最多 120 秒），自动加载根 `.env` 与 `work/sandbox/local.env` 并执行 Web / Agent 迁移；`Ctrl+C` 停止应用进程并保留容器与数据卷。
 
-首次安装从本目录执行：
+### 首次安装初始化
+
+从 Compass 根目录执行（`.env` 中务必按 [上篇指南](docs/pre-lesson-14-setup-guide.md#32-必须手动生成的两项安全密钥关键) 生成并填写 `COMPASS_AGENT_SERVICE_TOKEN`、`COMPASS_MODEL_ENCRYPTION_KEY` 与 `COMPASS_RUNTIME_STATE_KEY`）：
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 pnpm install --frozen-lockfile
 pnpm setup
 pnpm doctor
+pnpm sandbox init
 pnpm db:up
 pnpm db:provision -F web
 pnpm db:provision -F agent
+pnpm db:provision -F mcp-gateway
 pnpm db:migrate
 pnpm db:seed
 pnpm db:manage -F web -- create-user --login-name local.admin --display-name 本地管理员 --platform-admin true
 pnpm start
 ```
 
-首次启动后，用平台管理员登录 Web，进入「平台管理 → PromptOps」，预览并导入随包文件，再执行「整体发布」。查看首个快照 S001 后即可提交受管分析任务。后续可按文件保存草稿、预览并单独发布。即时和定时任务在受理时固定当时的生效清单。[发布、升级与恢复](apps/agent/db/main/README.md#0016-提示词发布与运行上下文)
+首次启动完成后，用平台管理员登录 <http://127.0.0.1:8100/login>，进入「**平台管理 → PromptOps**」，预览并导入随包文件，再执行「**整体发布**」生成首个快照 `S001`，即可提交受管分析任务（详见 [0016 提示词发布与运行上下文](apps/agent/db/main/README.md#0016-提示词发布与运行上下文)）。另开终端执行 `pnpm smoke --memory` 验证链路。
 
-打开 <http://127.0.0.1:8100/login> 使用刚创建的账号登录；受管工具会提示隐藏输入密码。原链路演示位于 <http://127.0.0.1:8100/demo>。API 文档位于 <http://127.0.0.1:8102/docs>。在另一个终端执行 `pnpm smoke` 验证整个链路。停止开发服务使用 Ctrl+C；`pnpm db:down` 停止数据库并保留数据卷。
+### 按应用筛选开发与默认端口
 
-默认端口：home 8101、Web 8100、agent 8102、memory 8103、PostgreSQL 55432；Scheduler 不监听 HTTP 端口。 Langfuse 本机入口为 8104，Web 浏览器测试使用 8110；8105–8109 预留。启动前确认端口空闲。`.env` 只由根任务脚本加载；绕过根入口直接运行子应用脚本或 `next start` 时需显式注入环境。不要把 `.env` 复制到 Web 目录或提交 Git。
-
-根命令通过 Turborepo 筛选子应用。统一规范为 `pnpm <任务> -F <应用短名>`，短名从 workspace 的 `package.json` 包名自动解析，新增 app 无需登记别名：
+统一使用 `pnpm <任务> -F <应用短名>`（把 `-F` 写在任务名之后，确保根入口加载 `.env` 与 Turbo 编排）：
 
 ```bash
-pnpm dev -F home       # 只启动官网，端口 8101；只需 Node.js 与 pnpm
-pnpm dev -F web        # 只启动 Web / BFF，仍加载根 .env
-pnpm dev -F agent      # 推理后台，需要 uv 与 Python 环境
-pnpm dev -F memory     # 记忆服务脚手架，端口 8103
-pnpm build -F home     # 只构建官网，使用 Turbo 缓存
-pnpm typecheck -F home
+pnpm dev -F home        # 独立官网（8101），仅需 Node.js 与 pnpm
+pnpm dev -F web         # 产品 Web / BFF（8100）
+pnpm dev -F agent       # Agent 推理后台（8102）
+pnpm dev -F memory      # 记忆服务脚手架（8103）
+pnpm dev -F mcp-gateway # 企业级 MCP 工具网关（8105）
 ```
 
-`pnpm dev` 启动全部四个应用；`pnpm dev -F home -F web -F agent` 只启动基础环境。支持 `-F home`、`--filter home`、`--filter=home` 和重复筛选；`-F '!home'` 排除对应应用。完整包名 `-F @compass/home` 和目录 `-F ./apps/home` 继续可用。依赖图、glob、Git 等复合 Turbo 筛选保持原生语法，其中包名写完整，如 `-F '@compass/web...'`。`--` 后面的参数直接交给子应用。
+| 端口    | 服务 / 入口   | 说明                                                                      |
+| ------- | ------------- | ------------------------------------------------------------------------- |
+| `8100`  | Web / BFF     | 登录 <http://127.0.0.1:8100/login> · M0 演示 <http://127.0.0.1:8100/demo> |
+| `8101`  | Home 独立官网 | 课程文档、原型与随课技术方案 <http://127.0.0.1:8101>                      |
+| `8102`  | Agent API     | FastAPI 文档 <http://127.0.0.1:8102/docs>                                 |
+| `8103`  | Memory 脚手架 | 独立记忆服务健康检查                                                      |
+| `8104`  | 本地 Langfuse | 模型调用观测后台（按需开启）                                              |
+| `8105`  | MCP Gateway   | 企业级 MCP 工具网关                                                       |
+| `8110`  | Web E2E       | Playwright 浏览器测试保留端口                                             |
+| `8112`  | OpenSandbox   | 本地隔离沙箱控制面（数据段预留 `20000～29999`）                           |
+| `55432` | PostgreSQL 17 | 本地 Compose 数据库（仅绑定 `127.0.0.1`）                                 |
+| `56379` | Redis 8       | 持久 Run Streams（仅绑定 `127.0.0.1`）                                    |
 
-`pnpm -F home dev` 由 pnpm 直接调用子应用脚本，会绕过根环境加载及 Turbo 编排；日常使用上面的统一入口。新增应用必须遵守 [应用准入规范](apps/README.md)，短名冲突会报错，`pnpm check` 会自动验证所有 app 的短名启动入口。
+> `.env` 只保存在仓库根目录，禁止复制到 `apps/web/` 或提交 Git；Scheduler 不监听 HTTP 端口。
 
-## 检查与构建
+---
+
+## 检查、契约与容器部署
+
+### 静态检查、测试与契约
 
 ```bash
-pnpm check           # 格式、工程脚本、契约漂移、依赖边界、lint、类型检查和单元测试
-pnpm format          # Prettier + Ruff 自动格式化
+pnpm check           # 工具测试、格式、脚本 lint、契约漂移、依赖边界、应用 lint / 类型 / 单测
+pnpm format          # Prettier + Ruff 自动格式化（仅前端用 pnpm format:frontend）
 pnpm format:check    # 只检查格式，不修改文件
-pnpm build           # 生成契约，构建 Next.js standalone 和 Python wheel/sdist
-pnpm contracts       # Python DTO → OpenAPI / JSON Schema → Web TypeScript
-pnpm contracts:check # 重新生成到临时目录，检测漂移，不改工作文件
-pnpm test:tooling    # 验证任务转发、工具链隔离与 Turbo 依赖图
+pnpm build           # 生成契约，构建 Next.js standalone 与 Python wheel/sdist
+pnpm contracts       # Python DTO / FastAPI 路由 → OpenAPI / JSON Schema → Web TypeScript
+pnpm contracts:check # 在临时目录重新生成并比对，检测契约漂移
+pnpm test:tooling    # 验证短名转发、环境隔离与 Turbo 依赖图
 ```
 
-完整工程初次安装后先运行 `pnpm setup`；只开发 home 无需此步骤。数据库相关任务和网络 smoke 不缓存；构建和静态测试缓存包含实际工具链版本，Python 版本指纹仅影响三个 Python app、数据准备工具与契约任务。开发任务使用 `.env`，缓存任务不加载 `.env`。Web 的 build / typecheck 通过 Turbo 依赖根 contracts 任务；home 不触发契约生成。契约生成无需数据库、模型密钥或运行中的 API。
+`contracts/*.json` 与 `apps/web/src/generated/` 均为自动派生产物，禁止手工编辑；修改 Agent DTO 或路由后运行 `pnpm contracts` 同步。
 
-数据归属与 SQL 迁移遵循 [全项目规范](docs/database-migrations.md)：Web / BFF 负责账户、权限与通用配置等工程 CRUD；Agent 负责推理运行及相关状态；各 app 按逻辑数据库独立管理迁移、完整 SQL 与增量交付。Web 与 Agent 分别使用独立迁移、运行角色和 SQL 交付，见 [web/main](apps/web/db/main/README.md) 与 [agent/main](apps/agent/db/main/README.md)。`pnpm db:migrate` 会运行 Web 与 Agent 已登记迁移；用 `-F web` 或 `-F agent` 明确选择目标。
-
-编码风格与排除范围见 [编码规范](docs/coding-style.md)：前端使用 ESLint + Prettier，Python 使用 Ruff，跨编辑器使用 EditorConfig。以 Compass 根目录打开 VS Code / Cursor 并安装推荐扩展后，保存时自动格式化；仅开发前端可使用 `pnpm format:frontend`，无需 Python。
-
-Agent 与编辑器配置保存在本地的 `.agents/`、`.claude/`、`.codex/` 和 `.vscode/`。全新检出后可按需配置编辑 Hook 和编辑器。项目的格式化命令与规则见[编码规范](docs/coding-style.md)。
-
-## 容器启动
-
-从本目录执行：
+### 本机容器部署
 
 ```bash
-pnpm run deploy        # 构建、迁移、启动并验证全部四个应用
-pnpm run deploy home   # 仅部署指定应用；也可选 web / agent / memory
-pnpm deploy:status     # 查看状态，可追加 app 名称
+pnpm run deploy        # 构建、迁移、启动并验证全部受管应用
+pnpm run deploy home   # 仅部署指定应用（可选 home / web / agent / memory）
+pnpm deploy:status     # 查看容器状态
 pnpm deploy:logs web   # 查看最近日志
 pnpm deploy:down       # 停止整个 Compose 项目，保留数据卷与镜像
 ```
 
-`deploy` 与 pnpm 内置命令重名，必须写 `pnpm run deploy`。入口固定本机 Unix socket 与 Compose 项目，拒绝远程 Docker；已有开发进程占用端口或数据库不健康时提前失败。Web 先检查契约一致性，修改 DTO 后先执行 `pnpm contracts`；home 先生成分发素材。镜像构建完成后才停止所选应用，每次部署显式执行所属迁移，再启动并等待健康检查及 smoke。默认地址为 home 8101、Web 8100、Agent 8102、Memory 8103。
+`deploy` 与 pnpm 内置命令重名，需写成 `pnpm run deploy`。部署不读取根 `.env`，本地连接由 Compose 声明，详情见 [部署说明](deploy/README.md)。
 
-部署不读取根 `.env`，本地连接由 Compose 声明；不同应用独立选择，数据库按需启动，已有数据保留。首次 Web 登录账号仍需受管命令显式创建。要求 Node / pnpm、Docker Desktop；部署 Web 另需已有 Python 契约环境。失败退出非零，保留现场；详情及恢复边界见 [部署说明](deploy/README.md)。
+---
 
-## 工程结构
+## 合成零售业务数据与语义教学包
 
-| 目录                                 | 职责                                                                        |
-| ------------------------------------ | --------------------------------------------------------------------------- |
-| [apps/home](apps/home/README.md)     | 独立产品官网与课程指南，Next.js / React / TypeScript / shadcn/ui，端口 8101 |
-| [apps/web](apps/web/README.md)       | Next.js App Router、页面、BFF、生成类型与网络响应校验                       |
-| [apps/agent](apps/agent/README.md)   | FastAPI、运行相关数据、应用迁移及三天演示样本                               |
-| [apps/memory](apps/memory/README.md) | FastAPI 记忆服务脚手架，独立健康检查与构建                                  |
-| [packages](packages/README.md)       | 共享包准入规则；达到两个 app 消费时才提取                                   |
-| [contracts](contracts/README.md)     | 从 API DTO 生成的版本化网络契约                                             |
-| [data](data/README.md)               | 已验收学员数据、Git LFS 压缩包与初始化说明                                  |
-| [deploy](deploy/README.md)           | Compose 与每个 app 的镜像入口                                               |
-| [tools](tools/README.md)             | 独立离线工具；业务数据生成、校验、导出与候选发布                            |
-| [scripts](scripts/README.md)         | 契约、工具链、依赖边界与 smoke                                              |
-| [docs](docs/README.md)               | 工程决策、验证记录与后续阶段边界                                            |
-
-本仓库的 [Compass workflow](.github/workflows/compass.yml) 从仓库根目录运行。通过课程仓库开发时，从课程根目录执行 `git submodule update --init learner-kit/code/compass`。先在 Compass 创建或切换开发分支，提交并推送代码，再从课程仓库提交子模块指针。课程 CI 验证指针固定的提交。
-
-## 课程完成节点
-
-课程完成节点使用附注标签，名称统一为 `compass/LNN-complete`：`NN` 为至少两位的正式课课次编号，例如第 11 课为 `compass/L11-complete`。标签指向本课代码与学习资料的交付提交，附注记录课次、交付范围及保留事项。课程节点标签与 `vMAJOR.MINOR.PATCH` 正式版本分别管理；已有标签保留原指向。
-
-## 当前能力边界
-
-- 示例接口显式启用 `COMPASS_DEMO_ENABLED=true` 后才开放，数据全部为固定合成数据。接口不接受租户、SQL 或自由代码输入；尚未接入真实经营数据。
-- 本地登录、数据库会话、租户与成员、个人权限、CSRF、设置、通知和审计已接入；第 15～18 课已接入进程内运行编排、Workflow、统一工具、MCP 和本地 Sandbox/NFS；第 19 课接入持久会话、恢复与人工确认；企业 OIDC、云端部署验收与 EvalOps 留待后续 Feature。模型 Runtime 的管理、测试和 Chat 调用见 [993](mai-specs/993-lesson-11-llm-runtime/BRIEF.md)。第 18 课启动及验收见 [工具执行指南](docs/lesson-18-tool-runtime.md)。第 19 课配置、恢复及审批见 [持久运行指南](docs/lesson-19-durable-runtime.md)。共享部署需配置 HTTPS、私有凭据及备份策略。
-- Agent 副本共用队列、租约和 Checkpoint。定时任务可以从 Web 或 Chat 管理，由同一镜像的 Scheduler 角色交付。Memory 提供健康检查。部署、容量、恢复及定时规则见 [第 20 课运行说明](docs/lesson-20-production-runtime.md)。
-- 分析 Chat 支持经营问答、数据分析、看板和经营报告。Context Runtime 按任务与租户工作区选择提示词、可用工具和 Skill，使用已发布清单组装模型上下文。平台管理员在 Web 的 PromptOps 管理随包文件、在线草稿、单文件版本和整体快照。模型接入保留平台管理与租户只读摘要。[第 21 课说明](mai-specs/975-lesson-21-context-runtime-promptops/BRIEF.md)
-- 第 22 课提供工作区指标口径管理、双人审批和版本发布。Chat 可在原会话澄清同名指标，按当前授权查询已发布口径，也可把确认过的开放分析结果保存为私有草稿。[实施与验收](mai-specs/974-lesson-22-enterprise-semantic-governance/IMPLEMENTATION.md)
-- 第 15 课已将分析 Chat 接入进程内 Agent Run：一次发送可顺序完成多轮固定 Retail 只读查询、展示工具过程、提交最终回答与有界 CSV，并能按 Run ID 终止在途模型或数据库查询。当前采用单 Agent owner，运行状态及产物已由第 19 课持久化；课堂配置及复现见 [Agent Run 说明](docs/lesson-15-agent-run.md)。
-- 本工程没有授予开源许可证；依赖许可证由各上游项目提供。
-
-## 独立产品官网
-
-运行 `pnpm dev -F home`，打开 <http://127.0.0.1:8101>。官网包含产品与课程说明、按课号组织的课程资料、绿色 GhostFibers 首屏和原型入口，无需 Python、数据库或模型密钥。生产构建用 `pnpm build -F home`；`dev:home` / `build:home` 保留为同一 Turbo 入口的快捷命令。详见 [home 运行说明](apps/home/README.md)。
-
-## 合成零售业务数据
-
-已验收的 111,055 单诊断数据保存在 [`data/retail/`](data/retail/README.md)，约 117 MiB 的压缩包通过 Git LFS 分发。先安装 [Git LFS](https://git-lfs.com/) 并执行 `git lfs install`，再克隆仓库。已有克隆在 Compass 根目录执行：
+111,055 单合成零售诊断数据保存在 [`data/retail/`](data/retail/README.md)（压缩包约 117 MiB，通过 Git LFS 分发）：
 
 ```bash
+git lfs install
 git lfs pull --include="$(git rev-parse --show-prefix)data/retail/compass-retail.sql.gz" --exclude=""
 pnpm data:prepare
 ```
 
-`data:prepare` 校验压缩包与解压 SQL，生成 `data/retail/compass-retail.sql`；仅需 Node.js / pnpm，无需 Python、数据库或重新生成数据。完整导入命令见 [学员初始化步骤](data/retail/README.md#导入)。`pnpm db:migrate -F agent` / `pnpm db:seed -F agent` 初始化三天工程样本，与完整零售数据入口分开。
+- 导入独立零售库命令与 DBeaver 查表步骤见 [零售数据初始化](data/retail/README.md#导入) 与 [第 14 课前环境指南](docs/pre-lesson-14-setup-guide.md#43-准备并导入合成零售诊断业务数据111055-单)。
+- 两租户经营术语、指标及查询绑定教学包（L22+）：完成 Web 教学身份初始化后执行 `pnpm db:seed -F web -- --fixture retail-semantics`（或运行 [单文件入库 SQL](apps/web/db/main/seeds/retail-v1.sql)）。
+- 离线数据包生成、校验与候选库发布工具使用 `pnpm data:seed`，详见 [tools/data-seed](tools/data-seed/README.md) 与 [业务数据操作说明](docs/data-seeding.md)。
 
-两租户的经营术语、指标及查询绑定通过 Web 教学包独立安装。完成 Web 教学身份初始化后执行 `pnpm db:seed -F web -- --fixture retail-semantics`，也可直接运行[单文件入库 SQL](apps/web/db/main/seeds/retail-v1.sql)。
+---
 
-`pnpm data:seed` 调用 [tools/data-seed](tools/data-seed/README.md) 的独立 Python 工具，提供 Feature 998 的业务包生成、校验、候选库装载和发布入口。支持边界小样、1 万单 dev、10 万单工程 demo 和固定机会量的 diagnostic；提供学员单文件 SQL 导出、固定业务历史、十二类场景输入和源侧只读权限。使用专用零售库配置，原 `pnpm db:seed` 保留。
+## 工程结构
 
-命令、交付目录、参考时钟和失败回切见 [业务数据操作说明](docs/data-seeding.md)；实际验证记录见 [998 实施记录](mai-specs/998-business-data-seeding-tool/IMPLEMENTATION.md)。
+| 目录                                               | 职责说明                                                                             |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [apps/home](apps/home/README.md)                   | 独立产品官网与课程指南（Next.js / React / TypeScript / shadcn/ui，端口 `8101`）      |
+| [apps/web](apps/web/README.md)                     | 产品工作台与 BFF、自有主库与迁移、生成类型与运行时校验（端口 `8100`）                |
+| [apps/agent](apps/agent/README.md)                 | Agent Runtime、LLM 路由、工具执行、ContextOps、Skill 加载与 Scheduler（端口 `8102`） |
+| [apps/memory](apps/memory/README.md)               | 独立记忆服务脚手架（FastAPI，端口 `8103`）                                           |
+| `apps/mcp-gateway`                                 | 企业级 MCP 工具网关（端口 `8105`，第 31 课在途）                                     |
+| [packages](packages/README.md)                     | 共享包准入规则（至少两个独立 app 真实消费时提取）                                    |
+| [contracts](contracts/README.md)                   | 从 Agent API DTO 生成的版本化 OpenAPI / JSON Schema                                  |
+| [data](data/README.md)                             | 已验收学员零售数据包、Git LFS 压缩包与初始化说明                                     |
+| [deploy](deploy/README.md)                         | Docker Compose、各应用镜像、本地 Langfuse 与 OpenSandbox/NFS 配置                    |
+| [tools](tools/README.md)                           | 独立离线工具（业务数据生成、校验、导出与候选发布）                                   |
+| [scripts](scripts/README.md)                       | 根任务编排、契约生成、依赖边界检查、一键启停与 smoke 脚本                            |
+| [docs](docs/README.md)                             | 学员指南、单课复现说明、ADR、数据库与 UI/编码规范                                    |
+| [mai-specs](mai-specs/README.md)                   | SDD 需求、PRD、技术方案、评审与验收工作区                                            |
+| [examples/showcases](examples/showcases/README.md) | 与生产包严格隔离的课堂临时演示与案例导入脚本                                         |
 
-## 可靠模型执行与课堂演示
+---
 
-Feature 991 为主生成增加有界恢复、共享并发容量和安全尝试摘要。平台管理员可在“Agent 与模型”页的“可靠性模拟测试”运行固定故障场景，无需厂商密钥。数据库升级至 Agent 0004；[Feature 991 技术方案](mai-specs/991-lesson-13-reliable-model-execution/design/TECH_DESIGN.md)登记行为和验收范围。
+## 仓库协作与能力边界
 
-## 模型调用观测
-
-Feature 990 增加 OTel 请求链路、Logical Call / Attempt、调用编号复制、平台观测状态与固定模型对比。默认关闭；本地后台采用 Docker Langfuse，使用 `pnpm observability init`、`pnpm observability up` 初始化并启动，页面在 <http://127.0.0.1:8104>。部署、账号配置、数据格式/存储和多实例传播见 [Langfuse 运行说明](deploy/observability/README.md)。本期无业务库迁移，Agent 仍为 0004；观测故障隔离、敏感正文排除和实际验收见 [990 实施记录](mai-specs/990-lesson-14-model-observability/IMPLEMENTATION.md)。
-
-[第 14 课学习资料包](mai-specs/990-lesson-14-model-observability/lesson-14-learning-materials.zip)包含 PRD、Markdown 技术方案与离线 HTML。
-
-## Agent 执行内核
-
-Feature 989 在既有模型路由与可靠执行上增加同步 ReAct 循环、Run / Step 控制、`compass.run` v1 进度流、固定 Retail 工具、CSV 和全链路终止。Web 仍负责会话、工作区与双权限校验；Agent 根据可信工作区读取库内的连接配置，使用独立只读身份。平台管理员在「数据与语义 → 数据连接」管理多条 PostgreSQL 或 MySQL 连接，本地默认 Retail 连接随 Agent seed 导入。架构取舍见 [ADR 0002](docs/adr/0002-agent-execution-kernel.md)，配置、对照数据、正常与故障演示见 [课堂复现](docs/lesson-15-agent-run.md)。
-
-第 20 课多副本队列、Scheduler、0015 迁移与恢复入口见 [运行说明](docs/lesson-20-production-runtime.md)。
+- **课程子模块协作**：本仓库 CI 见 [Compass workflow](.github/workflows/compass.yml)。从上层课程仓库开发时执行 `git submodule update --init learner-kit/code/compass`；先在本仓库提交并推送，再回到课程仓库更新子模块指针。
+- **当前边界**：本地演示账号与默认密码仅限本机开发，Compose 宿主机端口默认绑定 `127.0.0.1`；企业 OIDC、云端隔离部署与 EvalOps 留待后续课次/Feature；共享或生产环境需另行配置 HTTPS、独立密钥与备份恢复策略。
+- **许可说明**：本工程没有授予开源许可证；第三方依赖许可证由各自上游项目提供。

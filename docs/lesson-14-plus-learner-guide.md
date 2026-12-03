@@ -3,6 +3,8 @@
 本文面向《企业级Agent工程架构实战营》学员，提供从第 14 课完成节点（`compass/L14-complete`）起步、使用 `my-ai-infra` 逐课完成 Compass 后续能力开发、验收与调优的完整操作手册。
 
 > 如尚未完成本地软件环境、`.env` 密钥配置、PostgreSQL 应用库/零售业务库初始化、模型接入与第 14 课 Langfuse 观测联调，请先完成上篇：[Compass 第 14 课前完整环境搭建与系统跑通指南](./pre-lesson-14-setup-guide.md)。
+>
+> 配套速查手册：[第 15～30 课跨课增量环境与检查点切换手册](./lesson-15-to-30-env-upgrade-guide.md)（直切 `lesson-23`～`lesson-30` 检查点必看） · [模型供应商接入、路由与成本控制实战指南](./model-provider-setup-guide.md)。
 
 ---
 

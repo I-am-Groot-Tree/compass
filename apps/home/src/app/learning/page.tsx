@@ -25,10 +25,42 @@ export const metadata: Metadata = {
 };
 const chapters = [
   ["rhythm", "授课模式"],
+  ["guides", "跟练手册"],
   ["ready", "课前准备"],
   ["materials", "随课资料"],
   ["assignment", "作业与检查点"],
   ["submission", "提交方案"],
+] as const;
+
+const learnerGuides = [
+  {
+    step: "01",
+    title: "第 14 课前环境搭建与跑通指南",
+    summary:
+      "从空白本机完成软件环境、.env 安全密钥、应用库与 111,055 单零售库、模型接入与本地 Langfuse，跑通 compass/L14-complete 基线。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/pre-lesson-14-setup-guide.md",
+  },
+  {
+    step: "02",
+    title: "第 14 课后逐课跟随开发指南",
+    summary:
+      "厘清课程官网、mai-specs/ 与老师源码分工，建立双视角工作区，使用 my-ai-infra 按完整 SDD 或复用 SDD 路径推进第 15～30 课。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/lesson-14-plus-learner-guide.md",
+  },
+  {
+    step: "03",
+    title: "第 15～30 课增量环境与检查点手册",
+    summary:
+      "梳理 Redis、OpenSandbox/NFS、pnpm start、PromptOps 快照 S001、语义教学包与知识库增量，提供直切 lesson-23～30 检查点速通步骤。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/lesson-15-to-30-env-upgrade-guide.md",
+  },
+  {
+    step: "04",
+    title: "模型供应商接入、路由与成本指南",
+    summary:
+      "覆盖 DeepSeek、OpenAI、百炼与兼容网关接入配方、自动路由绑定、第 23 课 Embedding 配置及分阶段 Token 成本控制策略。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/model-provider-setup-guide.md",
+  },
 ] as const;
 
 export default function LearningPage() {
@@ -98,8 +130,51 @@ export default function LearningPage() {
             </li>
           </ol>
           <div className={l.actions}>
+            <Link className="ghost-control" href="#guides">
+              打开四份跟练手册 <ArrowRight size={16} aria-hidden="true" />
+            </Link>
             <Link className="ghost-control" href="#ready">
               查看课前任务 <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+      <section
+        id="guides"
+        data-chapter
+        className={`${s.screen} ${s.sage}`}
+        aria-labelledby="guides-title"
+      >
+        <div className={s.inner}>
+          <header className={s.heading}>
+            <p className={s.kicker}>实操导航 · 四份核心跟练手册</p>
+            <h2 id="guides-title">
+              一套清晰入口，<em>按顺序把系统做出来。</em>
+            </h2>
+            <p className={s.lead}>
+              官网看架构图解，GitHub 仓库的 mai-specs/ 看当课规格，检查点分支用来对照复盘。
+              <br />
+              按下面四份文档依次推进，把时间集中在设计理解、动手实现与效果调优。
+            </p>
+          </header>
+          <div className={l.guideGrid}>
+            {learnerGuides.map(({ step, title, summary, href }) => (
+              <a key={step} className={l.guideCard} href={href} target="_blank" rel="noreferrer">
+                <div className={l.guideHead}>
+                  <span className={l.guideStep}>{step}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </div>
+                <h3>{title}</h3>
+                <p>{summary}</p>
+              </a>
+            ))}
+          </div>
+          <div className={l.actions}>
+            <Link className="ghost-control" href="/resources">
+              浏览随课技术方案 <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link className="ghost-control" href="/course">
+              查看课程任务地图 <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>

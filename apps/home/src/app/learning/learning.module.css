@@ -308,6 +308,55 @@
   margin: 24px auto 0;
   scroll-margin-top: 100px;
 }
+.guideGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.guideCard {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 26px;
+  border: 1px solid #cbd8c7;
+  border-radius: var(--radius);
+  background: #ffffffb8;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+.guideCard:hover {
+  border-color: var(--primary);
+  background: #ffffff;
+}
+.guideCard:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.guideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--primary);
+}
+.guideStep {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+.guideCard h3 {
+  margin: 14px 0 10px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.guideCard p {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--muted-foreground);
+}
 @media (max-width: 900px) {
   .preparation {
     grid-template-columns: 1fr;
@@ -318,9 +367,13 @@
 }
 @media (max-width: 600px) {
   .lessonSplit,
+  .guideGrid,
   .materials,
   .deliverables {
     grid-template-columns: 1fr;
+  }
+  .guideCard {
+    padding: 20px;
   }
   .lessonSplit article {
     padding: 24px 20px;

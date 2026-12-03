@@ -1,14 +1,30 @@
 # 工程文档
 
+## 学员实践与环境指南（推荐按顺序阅读）
+
+1. [第 14 课前完整环境搭建与系统跑通指南](pre-lesson-14-setup-guide.md)：软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售业务库、模型接入与第 14 课本地 Langfuse 观测，跑通 `compass/L14-complete` 基线。
+2. [第 14 课之后逐课跟随开发指南](lesson-14-plus-learner-guide.md)：厘清三个信息源分工、双视角工作区、`my-ai-infra` 双路径（完整 SDD / 复用当课 SDD 直接实现）与第 15～30 课逐课总览。
+3. [第 15～30 课跨课增量环境与检查点切换手册](lesson-15-to-30-env-upgrade-guide.md)：逐课新增 `.env`、Redis、OpenSandbox/NFS、`pnpm start`、PromptOps `S001`、语义教学包与知识库，以及直切 `lesson-23`～`lesson-30` 远端检查点速通 SOP。
+4. [模型供应商接入、路由与成本控制实战指南](model-provider-setup-guide.md)：主流国内外模型与兼容网关配置配方、自动路由、`text-embedding-3-small` 向量检索配置与省钱选模策略。
+
+## 工程规范与架构文档
+
 - [0001：M0 workspace 与工程边界](adr/0001-workspace.md)
 - [数据所有权与 SQL 迁移管理规范](database-migrations.md)：跨 app 数据归属、完整/增量 SQL、版本、SDD 交付与验收。
 - [项目协作规则](../AGENTS.md)
 - [Compass UI 样式规范](ui-style-guide.md)
 - [验证记录](verification.md)
 - [编码规范与格式化](coding-style.md)：TypeScript / React、Python、EditorConfig 和编辑器保存动作。
+- [提示词格式约定](prompt-format.md)
 
-产品与架构源统一维护在 [Feature 999 需求目录](../mai-specs/999-compass-product-course-landing-app/README.md)。本目录只补充 Compass 实施决策和可复现证据。
+产品与架构源统一维护在 [Feature 999 需求目录](../mai-specs/999-compass-product-course-landing-app/README.md)。本目录只补充 Compass 实施决策、学员指南和可复现证据。
+
+## 业务数据与单课运行说明
 
 - [data-seeding.md](data-seeding.md)：Feature 998 合成零售数据包、候选库发布、源权限与回切操作。
-
-- [lesson-18-tool-runtime.md](lesson-18-tool-runtime.md)：统一工具、MCP、OpenSandbox/NFS 启动和验收。
+- [lesson-15-agent-run.md](lesson-15-agent-run.md)：第 15 课 Agent Run 与 Retail 查询课堂复现。
+- [lesson-16-controlled-autonomy.md](lesson-16-controlled-autonomy.md)：第 16 课受控自主执行、Todo 与预算档案配置。
+- [lesson-18-tool-runtime.md](lesson-18-tool-runtime.md)：第 18 课统一工具、MCP、OpenSandbox/NFS 启动和验收。
+- [lesson-19-durable-runtime.md](lesson-19-durable-runtime.md)：第 19 课持久运行、Checkpoint 恢复与 HITL 审批。
+- [lesson-20-production-runtime.md](lesson-20-production-runtime.md)：第 20 课多副本 Agent 队列、Scheduler 与定时任务。
+- [lesson-21-context-runtime.md](lesson-21-context-runtime.md)：第 21 课 Context Runtime 与 PromptOps 演示操作。
