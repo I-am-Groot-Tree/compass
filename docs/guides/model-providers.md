@@ -2,7 +2,7 @@
 
 本文面向《企业级Agent工程架构实战营》学员，梳理 Compass 从第 11 课到第 30 课涉及的全部模型角色、主流国内外供应商与中转网关的配置配方、自动路由与 Embedding 绑定规则，以及分阶段的 Token 成本控制策略。
 
-> 配合阅读：[第 14 课前完整环境搭建与系统跑通指南](./pre-lesson-14-setup-guide.md) · [第 15～30 课跨课增量环境与检查点切换手册](./lesson-15-to-30-env-upgrade-guide.md)
+> 配合阅读：[学员逐课跟随开发总指南](./README.md) · [第 14 课前完整环境搭建与系统跑通指南](./pre-lesson-14-setup.md)
 
 ---
 
@@ -131,7 +131,7 @@ Compass 涉及多轮 ReAct 工具调用、子 Agent 并发与基准评测，合�
 
 | 报错码 / 现象                                      | 常见原因                                                                                                                          | 排查与解决步骤                                                                                                                           |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 模型管理页提示不可用 / 503                         | `.env` 中 `COMPASS_AGENT_SERVICE_TOKEN` 或 `COMPASS_MODEL_ENCRYPTION_KEY` 留空                                                    | 按 [上篇指南 3.2](./pre-lesson-14-setup-guide.md#32-必须手动生成的两项安全密钥关键) 生成并写入 `.env`，重启服务。                        |
+| 模型管理页提示不可用 / 503                         | `.env` 中 `COMPASS_AGENT_SERVICE_TOKEN` 或 `COMPASS_MODEL_ENCRYPTION_KEY` 留空                                                    | 按 [上篇指南 3.2](./pre-lesson-14-setup.md#32-必须手动生成的两项安全密钥关键) 生成并写入 `.env`，重启服务。                              |
 | `endpoint_not_allowed`                             | 自定义 Base URL 使用了 `http://`、内网/本地地址、Origin 未加入 `COMPASS_MODEL_ALLOWED_ORIGINS`，或决策模型末尾误填了 `/systemone` | 核对 Base URL 须为公网 HTTPS；把精确 `https://<域名>` 加入 `.env` 并重启 Agent；决策模型去掉结尾 `/systemone`。                          |
 | `validation_failed`（填写连接参数时）              | `connection_params` 传入了非法 JSON、超过 32 KiB，或包含了 `api_key`/`base_url`/`timeout` 等保留字段                              | 仅在 `connection_params` 中填写 SDK 连接字段（如 `api_version`、`extra_headers`），保留字段通过界面专用输入框填写。                      |
 | 自动路由报找不到 Flash / Pro 模型                  | 模型标识不是默认 `deepseek-flash` / `deepseek-v4-pro`，或缺少决策模型但仍为 `jev_with_flash`                                      | 在 `.env` 设 `COMPASS_ROUTING_MODE=flash_only`，并填入 `COMPASS_ROUTING_FLASH_PROVIDER_ID` 与 `COMPASS_ROUTING_PRO_PROVIDER_ID` 后重启。 |

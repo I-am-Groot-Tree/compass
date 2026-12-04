@@ -2,7 +2,7 @@
 
 本文面向《企业级Agent工程架构实战营》学员，提供从空白本机环境起步，完成软件环境安装、环境变量配置、应用库与零售业务库初始化、模型接入、本地可观测联调，直至完整跑通 **`compass/L14-complete`** 基线的端到端操作指南。
 
-完成本文全部验收后，可直接衔接下篇：[Compass 第 14 课之后逐课跟随开发指南](./lesson-14-plus-learner-guide.md)，从第 15 课起逐课跟随开发。后续跨课环境增量与主流模型对接配方可随时查阅：[第 15～30 课跨课增量环境与检查点切换手册](./lesson-15-to-30-env-upgrade-guide.md) · [模型供应商接入、路由与成本控制实战指南](./model-provider-setup-guide.md)。
+完成本文全部验收后，可直接衔接下篇：[学员逐课跟随开发总指南](./README.md) 与 [第 15 课独立跟随手册](./lessons/lesson-15.md) 开始逐课开发；模型对接与路由配方详见 [模型供应商接入指南](./model-providers.md)。
 
 ---
 
@@ -251,7 +251,7 @@ WEB_FIXTURE_PASSWORD=CompassLocalTeach2026!
 
 ## 四、数据库准备全流程
 
-Compass 遵循严格的**按应用与职责分离的数据所有权**规范（详见 [数据库迁移管理规范](./database-migrations.md)）。本地仅需启动 **1 个** PostgreSQL 17 容器（`127.0.0.1:55432`），内部按独立数据库清晰隔离：
+Compass 遵循严格的**按应用与职责分离的数据所有权**规范（详见 [数据库迁移管理规范](../database-migrations.md)）。本地仅需启动 **1 个** PostgreSQL 17 容器（`127.0.0.1:55432`），内部按独立数据库清晰隔离：
 
 | 数据库名         | 归属                         | 创建入口                         | 内容说明                                                                                                                         |
 | ---------------- | ---------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -350,7 +350,7 @@ docker compose -f deploy/compose/compose.yaml exec -T postgres \
   "SELECT tenant_id, count(*) AS orders FROM retail_course.order_header GROUP BY tenant_id ORDER BY tenant_id;"
 ```
 
-更多关于时间字段、`available_at`、课程参考 SQL（`retail_course.course_asset`）以及第 15 课接入受限只读身份的说明，见 [零售数据导入说明](../data/retail/README.md) 与 [业务数据操作说明](./data-seeding.md)。
+更多关于时间字段、`available_at`、课程参考 SQL（`retail_course.course_asset`）以及第 15 课接入受限只读身份的说明，见 [零售数据导入说明](../../data/retail/README.md) 与 [业务数据操作说明](../data-seeding.md)。
 
 ### 4.4 使用 DBeaver 连接查看本地数据库
 
@@ -470,7 +470,7 @@ pnpm observability status
 - [ ] 第 13 课「可靠性模拟测试」可正常运行
 - [ ] （可选）第 14 课 Langfuse 在 `http://127.0.0.1:8104` 可见真实调用 Trace
 
-最后，为这个干净可运行的基线打一个个人起点标签，即可前往 [第 14 课之后逐课跟随开发指南](./lesson-14-plus-learner-guide.md) 开始第 15 课实战：
+最后，为这个干净可运行的基线打一个个人起点标签，即可前往 [学员逐课跟随开发总指南](./README.md) 或直接进入 [第 15 课独立跟随手册](./lessons/lesson-15.md) 开始第 15 课实战：
 
 ```bash
 git tag my/L14-baseline
@@ -536,14 +536,25 @@ pnpm observability down
 
 ### Q8：本地数据库搞乱了，怎么干净重置 `compass_web` 和 `compass_agent`？
 
-在确认没有需要保留的个人数据后，删除本地 Compose 数据卷并按第四节重新初始化即可：
-
-```bash
-pnpm db:down
-docker compose -f deploy/compose/compose.yaml down -v
-pnpm db:up
-pnpm db:provision -F web
-pnpm db:provision -F agent
-pnpm db:migrate
-pnpm db:seed
-```
+- **方案 1（推荐，完整保留已导入的 973 MiB `compass_retail` 零售业务库）**：先停止 Compass 应用，只删除并重建两个应用库：
+  ```bash
+  docker compose -f deploy/compose/compose.yaml exec -T postgres \
+    psql -U compass -d compass -c "DROP DATABASE IF EXISTS compass_web WITH (FORCE);"
+  docker compose -f deploy/compose/compose.yaml exec -T postgres \
+    psql -U compass -d compass -c "DROP DATABASE IF EXISTS compass_agent WITH (FORCE);"
+  pnpm db:provision -F web
+  pnpm db:provision -F agent
+  pnpm db:migrate
+  pnpm db:seed
+  ```
+- **方案 2（彻底清空全部本地 PostgreSQL 数据卷，含 `compass_retail`）**：仅在明确需要从零重来时使用：
+  ```bash
+  pnpm db:down
+  docker compose -f deploy/compose/compose.yaml down -v
+  pnpm db:up
+  pnpm db:provision -F web
+  pnpm db:provision -F agent
+  pnpm db:migrate
+  pnpm db:seed
+  ```
+- 如果你需要在同一台机器上并行体验多个课程 Tag（例如同时保留 L14 与 L27 的数据），更推荐在 `.env` 给 `compass_web` / `compass_agent` 加上不同后缀分库，详见 [总指南 · 跨 Tag 数据库对齐原则](./README.md#四起点选择与跨-tag-数据库对齐原则3-条铁律)。

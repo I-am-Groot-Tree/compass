@@ -35,31 +35,31 @@ const chapters = [
 const learnerGuides = [
   {
     step: "01",
-    title: "第 14 课前环境搭建与跑通指南",
+    title: "第 14 课前完整环境搭建与跑通",
     summary:
       "从空白本机完成软件环境、.env 安全密钥、应用库与 111,055 单零售库、模型接入与本地 Langfuse，跑通 compass/L14-complete 基线。",
-    href: "https://github.com/shanggqm/compass/blob/main/docs/pre-lesson-14-setup-guide.md",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/pre-lesson-14-setup.md",
   },
   {
     step: "02",
-    title: "第 14 课后逐课跟随开发指南",
-    summary:
-      "厘清课程官网、mai-specs/ 与老师源码分工，建立双视角工作区，使用 my-ai-infra 按完整 SDD 或复用 SDD 路径推进第 15～30 课。",
-    href: "https://github.com/shanggqm/compass/blob/main/docs/lesson-14-plus-learner-guide.md",
-  },
-  {
-    step: "03",
-    title: "第 15～30 课增量环境与检查点手册",
-    summary:
-      "梳理 Redis、OpenSandbox/NFS、pnpm start、PromptOps 快照 S001、语义教学包与知识库增量，提供直切 lesson-23～30 检查点速通步骤。",
-    href: "https://github.com/shanggqm/compass/blob/main/docs/lesson-15-to-30-env-upgrade-guide.md",
-  },
-  {
-    step: "04",
     title: "模型供应商接入、路由与成本指南",
     summary:
       "覆盖 DeepSeek、OpenAI、百炼与兼容网关接入配方、自动路由绑定、第 23 课 Embedding 配置及分阶段 Token 成本控制策略。",
-    href: "https://github.com/shanggqm/compass/blob/main/docs/model-provider-setup-guide.md",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/model-providers.md",
+  },
+  {
+    step: "03",
+    title: "逐课跟随开发总指南（方法与索引）",
+    summary:
+      "厘清课程官网、mai-specs/ 与老师源码分工，选择完整 SDD 或复用 SDD 路径，掌握跨 Tag 分库原则并进入各课独立入口。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/README.md",
+  },
+  {
+    step: "04",
+    title: "第 15～30 课逐课独立跟随手册",
+    summary:
+      "每课独立成篇，按顺序串联该课起点分支、增量 .env、数据库迁移与 SQL、SDD 规格、分批实现与业务验收，看一页做一课。",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/README.md#五第-1530-课独立跟随手册索引",
   },
 ] as const;
 

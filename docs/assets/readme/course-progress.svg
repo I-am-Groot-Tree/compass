@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="476" viewBox="0 0 1080 476" role="img" aria-label="Compass 实战课程进度总览：已完成 20 / 33 课（61%）">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8faf6" />
+      <stop offset="100%" stop-color="#edf3ea" />
+    </linearGradient>
+    <linearGradient id="barDone" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1c5145" />
+      <stop offset="100%" stop-color="#2f7a64" />
+    </linearGradient>
+    <linearGradient id="barActive" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#246252" />
+      <stop offset="100%" stop-color="#88b850" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="1078" height="474" rx="18" fill="url(#bg)" stroke="#cddbcc" stroke-width="1.5" />
+
+  <!-- Header -->
+  <g transform="translate(36, 30)">
+    <rect x="0" y="0" width="32" height="32" rx="9" fill="#1c5145" />
+    <circle cx="16" cy="16" r="11" fill="none" stroke="#dceab8" stroke-width="1.3" />
+    <path d="m22 8-4 12-8 4 4-12Z" fill="#dceab8" />
+    <circle cx="16" cy="16" r="1.5" fill="#1c5145" />
+
+    <text x="46" y="13" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="#4b6b5d">COMPASS CURRICULUM ROADMAP · L11–L43</text>
+    <text x="46" y="34" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="20" font-weight="700" fill="#123027">课程实战演进总进度</text>
+
+    <!-- Overall Summary Badge -->
+    <g transform="translate(716, -2)">
+      <rect x="0" y="0" width="292" height="42" rx="11" fill="#164237" />
+      <text x="16" y="26" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#dceab8">已交付 20/33 课</text>
+      <text x="136" y="26" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#a8c9bc">·</text>
+      <text x="150" y="27" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#ffffff">61%</text>
+      <rect x="200" y="12" width="76" height="18" rx="9" fill="#dceab8" />
+      <text x="238" y="24.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#164237">L31 进行中</text>
+    </g>
+  </g>
+
+  <!-- Overall Progress Bar -->
+  <g transform="translate(36, 92)">
+    <rect x="0" y="0" width="1008" height="14" rx="7" fill="#dbe6d8" />
+    <rect x="0" y="0" width="611" height="14" rx="7" fill="url(#barActive)" />
+    <!-- Milestone ticks -->
+    <circle cx="122" cy="7" r="3" fill="#f8faf6" />
+    <circle cx="305" cy="7" r="3" fill="#f8faf6" />
+    <circle cx="489" cy="7" r="3" fill="#f8faf6" />
+    <circle cx="611" cy="7" r="4.5" fill="#ffffff" stroke="#1c5145" stroke-width="2" />
+    <text x="0" y="30" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" fill="#5b7267">M0 (v0.0.1)</text>
+    <text x="122" y="30" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#1c5145">L14 基线</text>
+    <text x="305" y="30" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#1c5145">L20 Runtime</text>
+    <text x="489" y="30" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#1c5145">L26 ContextOps</text>
+    <text x="611" y="30" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" fill="#164237">L30 检查点</text>
+    <text x="1008" y="30" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" fill="#6b7f75">L43 终局集成</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="36" y1="140" x2="1044" y2="140" stroke="#d5e2d3" stroke-width="1" />
+
+  <!-- Chapter Rows (7 Chapters) -->
+  <!-- Row 1: Chapter 4 -->
+  <g transform="translate(36, 158)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#ffffff" stroke="#dce7da" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e5efe2" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#1c5145">第四篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#16352c">LLM 执行底座（L11–L14）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#60756b">统一模型、多模型路由、可靠执行、Langfuse 观测</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e3ece0" />
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="url(#barDone)" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#1c5145">4/4</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#dceab8" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#174437">100% 完成</text>
+  </g>
+
+  <!-- Row 2: Chapter 5 -->
+  <g transform="translate(36, 202)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#ffffff" stroke="#dce7da" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e5efe2" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#1c5145">第五篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#16352c">Agent 核心与运行系统（L15–L20）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#60756b">执行内核、Todo、Workflow、Sandbox、HITL、多副本</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e3ece0" />
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="url(#barDone)" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#1c5145">6/6</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#dceab8" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#174437">100% 完成</text>
+  </g>
+
+  <!-- Row 3: Chapter 6 -->
+  <g transform="translate(36, 246)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#ffffff" stroke="#dce7da" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e5efe2" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#1c5145">第六篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#16352c">Context、语义与证据（L21–L26）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#60756b">PromptOps、经营语义、RAG、压缩、长任务、ContextOps</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e3ece0" />
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="url(#barDone)" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#1c5145">6/6</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#dceab8" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#174437">100% 完成</text>
+  </g>
+
+  <!-- Row 4: Chapter 7 (In Progress) -->
+  <g transform="translate(36, 290)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#ffffff" stroke="#85ad96" stroke-width="1.3" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#1c5145" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#ffffff">第七篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="700" fill="#123027">工具、插件与场景 Skill（L27–L31）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#466357">ACI 重构、Tool Search、渐进 Skill、自进化看板、MCP 网关</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e3ece0" />
+    <rect x="668" y="13" width="154" height="10" rx="5" fill="url(#barActive)" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#1c5145">4/5</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#1c5145" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#dceab8">80% 进行中</text>
+  </g>
+
+  <!-- Row 5: Chapter 8 -->
+  <g transform="translate(36, 334)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#f7faf5" stroke="#e2eae0" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e9efe7" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#687d72">第八篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#4f6359">Memory 长期记忆（L32–L35）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#7c8f85">记忆边界、可信写入、受控召回注入与效果证明</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e6ede4" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#7c8f85">0/4</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#e9efe7" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#687d72">待更新</text>
+  </g>
+
+  <!-- Row 6: Chapter 9 -->
+  <g transform="translate(36, 378)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#f7faf5" stroke="#e2eae0" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e9efe7" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#687d72">第九篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#4f6359">EvalOps 与受控发布（L36–L40）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#7c8f85">质量契约、批量评测与多裁判、根因诊断、灰度回滚</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e6ede4" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#7c8f85">0/5</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#e9efe7" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#687d72">待更新</text>
+  </g>
+
+  <!-- Row 7: Chapter 10 -->
+  <g transform="translate(36, 422)">
+    <rect x="0" y="0" width="1008" height="36" rx="9" fill="#f7faf5" stroke="#e2eae0" stroke-width="1" />
+    <rect x="12" y="8" width="56" height="20" rx="6" fill="#e9efe7" />
+    <text x="40" y="22" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#687d72">第十篇</text>
+    <text x="82" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="13" font-weight="600" fill="#4f6359">系统集成与最终演示（L41–L43）</text>
+    <text x="318" y="22.5" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11.5" fill="#7c8f85">端到端业务闭环、架构答辩、人机责任边界与演进</text>
+    <rect x="668" y="13" width="192" height="10" rx="5" fill="#e6ede4" />
+    <text x="876" y="22.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#7c8f85">0/3</text>
+    <rect x="918" y="8" width="78" height="20" rx="10" fill="#e9efe7" />
+    <text x="957" y="21.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="11" font-weight="500" fill="#687d72">待更新</text>
+  </g>
+</svg>

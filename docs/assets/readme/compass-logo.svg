@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Compass Logo">
+  <rect width="32" height="32" rx="9" fill="#1c5145" />
+  <circle cx="16" cy="16" r="11" fill="none" stroke="#dceab8" stroke-width="1.2" />
+  <path d="m22 8-4 12-8 4 4-12Z" fill="#dceab8" />
+  <circle cx="16" cy="16" r="1.5" fill="#1c5145" />
+</svg>

@@ -1,11 +1,10 @@
 # 工程文档
 
-## 学员实践与环境指南（推荐按顺序阅读）
+## 学员实践与逐课跟随指南（总—分结构）
 
-1. [第 14 课前完整环境搭建与系统跑通指南](pre-lesson-14-setup-guide.md)：软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售业务库、模型接入与第 14 课本地 Langfuse 观测，跑通 `compass/L14-complete` 基线。
-2. [第 14 课之后逐课跟随开发指南](lesson-14-plus-learner-guide.md)：厘清三个信息源分工、双视角工作区、`my-ai-infra` 双路径（完整 SDD / 复用当课 SDD 直接实现）与第 15～30 课逐课总览。
-3. [第 15～30 课跨课增量环境与检查点切换手册](lesson-15-to-30-env-upgrade-guide.md)：逐课新增 `.env`、Redis、OpenSandbox/NFS、`pnpm start`、PromptOps `S001`、语义教学包与知识库，以及直切 `lesson-23`～`lesson-30` 远端检查点速通 SOP。
-4. [模型供应商接入、路由与成本控制实战指南](model-provider-setup-guide.md)：主流国内外模型与兼容网关配置配方、自动路由、`text-embedding-3-small` 向量检索配置与省钱选模策略。
+- **[学员逐课跟随开发总指南](guides/README.md)**（总入口）：厘清三个信息源分工、两种跟随方案、跨 Tag 数据库分库铁律，以及**第 15～30 课逐课独立跟随手册总索引**（每课一页：`guides/lessons/lesson-15.md` ～ `lesson-30.md`）。
+- **[第 14 课前完整环境搭建与系统跑通指南](guides/pre-lesson-14-setup.md)**（前置 1）：软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售业务库、模型接入与第 14 课本地 Langfuse 观测，跑通 `compass/L14-complete` 基线。
+- **[模型供应商接入、路由与成本控制实战指南](guides/model-providers.md)**（前置 2）：主流国内外模型与兼容网关配置配方、自动路由、`text-embedding-3-small` 向量检索配置与省钱选模策略。
 
 ## 工程规范与架构文档
 

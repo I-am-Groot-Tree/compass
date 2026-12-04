@@ -1,24 +1,47 @@
-# Compass
+<p align="center">
+  <img src="docs/assets/readme/compass-hero-banner.jpg" alt="Compass · 电商经营分析 DataAgent（《企业级Agent工程架构实战营》贯穿实战项目）" width="100%" />
+</p>
 
-电商经营分析 DataAgent；《企业级Agent工程架构实战营》的贯穿实战项目。产品名 **Compass**，工程名 `compass`，包命名空间 `@compass/*` / `compass-*`。
+<p align="center">
+  <img src="docs/assets/readme/compass-logo.svg" alt="Compass Logo" width="24" align="absmiddle" />
+  &nbsp;
+  <strong>Compass</strong> — 电商经营分析 DataAgent ·《企业级Agent工程架构实战营》贯穿实战项目
+</p>
 
-项目采用 **Turborepo + pnpm + uv** 双语言 Monorepo（Next.js 16 / React 19 / TypeScript + FastAPI / Python 3.13 / SQLAlchemy / Alembic + PostgreSQL 17 / pgvector + Redis 8 + OpenSandbox / NFS + Langfuse）。当前主干已演进至 **第 30 课**，覆盖 LLM Runtime、多副本持久 Agent Runtime、Context Runtime / PromptOps、经营语义治理、Agentic Search、上下文压缩、长任务目标、ContextOps 安全、工具动态组装、轻量插件市场 / Tool Search、内置场景 Skill 渐进加载与高管看板自进化，并保留 M0 工程验证链路。
+<p align="center">
+  <a href="docs/guides/README.md"><strong>📚 学员逐课跟随总指南</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/guides/pre-lesson-14-setup.md"><strong>🚀 零基础环境搭建（L14 前）</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://shanggqm.github.io/compass/learning"><strong>🌐 课程官网</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://shanggqm.github.io/compass/resources"><strong>📖 随课图解技术方案</strong></a>
+  &nbsp;·&nbsp;
+  <a href="mai-specs/ROADMAP.md"><strong>🗺️ SDD 路线图</strong></a>
+</p>
 
-- **在线课程官网**：[学习指南](https://shanggqm.github.io/compass/learning) · [按课号图解技术方案](https://shanggqm.github.io/compass/resources) · [课程任务地图](https://shanggqm.github.io/compass/course) · [项目脚手架说明](https://shanggqm.github.io/compass/scaffold)
-- **开发源码**：[shanggqm/compass](https://github.com/shanggqm/compass)（课程私有仓库，克隆需访问权限；初始脚手架标签为 [v0.0.1](https://github.com/shanggqm/compass/releases/tag/v0.0.1)）
+<p align="center">
+  <code>Node 24.12</code> &nbsp;·&nbsp;
+  <code>pnpm 11.3</code> &nbsp;·&nbsp;
+  <code>Python 3.13</code> &nbsp;·&nbsp;
+  <code>uv 0.13</code> &nbsp;·&nbsp;
+  <code>PostgreSQL 17 + pgvector</code> &nbsp;·&nbsp;
+  <code>Redis 8</code> &nbsp;·&nbsp;
+  <code>最新检查点 L30</code>
+</p>
 
 ---
 
 ## 核心文档目录
 
-### 1. 学员上手与逐课跟随指南（推荐按顺序阅读）
+### 1. 学员上手与逐课跟随指南（总—分结构）
 
-| 顺序 | 文档                                                                                  | 解决的问题与适用时机                                                                                                                          |
-| ---- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | [第 14 课前完整环境搭建与系统跑通指南](docs/pre-lesson-14-setup-guide.md)             | 从空白本机配齐软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售库、模型接入及本地 Langfuse，完整跑通 `compass/L14-complete` 基线  |
-| 2    | [第 14 课之后逐课跟随开发指南](docs/lesson-14-plus-learner-guide.md)                  | 厘清官网 / `mai-specs/` / 老师源码三者分工，建立双视角工作区，用 `my-ai-infra` 按完整 SDD 或复用当课 SDD 路径逐课完成第 15～30 课开发与调优   |
-| 3    | [第 15～30 课跨课增量环境与检查点切换手册](docs/lesson-15-to-30-env-upgrade-guide.md) | 按课次补齐 Redis、OpenSandbox/NFS、`pnpm start`、PromptOps `S001`、语义教学包与知识库，以及直切 `lesson-23`～`lesson-30` 远端检查点的速通步骤 |
-| 4    | [模型供应商接入、路由与成本控制实战指南](docs/model-provider-setup-guide.md)          | DeepSeek / OpenAI / 阿里云百炼 / OpenRouter / 兼容网关接入配方、自动路由、`text-embedding-3-small` 向量配置与全程 Token 成本控制策略          |
+| 入口         | 文档                                                                               | 解决的问题与适用时机                                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **总指南**   | [学员逐课跟随开发总指南](docs/guides/README.md)                                    | 厘清官网 / `mai-specs/` / 老师源码分工、两种跟随方案（完整 SDD / 复用 SDD 直接实现）、跨 Tag 分库铁律与**第 15～30 课独立手册总索引**    |
+| **前置 1**   | [第 14 课前完整环境搭建与系统跑通指南](docs/guides/pre-lesson-14-setup.md)         | 首次从空白环境配齐工具链、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售库、模型接入及本地 Langfuse，跑通 `compass/L14-complete`    |
+| **前置 2**   | [模型供应商接入、路由与成本控制实战指南](docs/guides/model-providers.md)           | DeepSeek / OpenAI / 阿里云百炼 / OpenRouter / 兼容网关接入配方、自动路由、`text-embedding-3-small` 向量配置与全程 Token 成本控制         |
+| **分课手册** | [第 15～30 课逐课独立跟随手册](docs/guides/README.md#五第-1530-课独立跟随手册索引) | **每课 1 篇独立文档**（`docs/guides/lessons/lesson-15.md` ～ `lesson-30.md`），按序包含该课分支、`.env`、数据库迁移/SQL、SDD、实现与验收 |
 
 ### 2. 数据初始化与单课运行说明
 
@@ -57,19 +80,30 @@
 
 ---
 
-## 课程演进与远端检查点
+## 课程实战演进进度
 
-远端仓库按课次维护检查点标签（正式课节点 `compass/LNN-complete` 与阶段开发检查点 `lesson-NN-checkpoint-YYYYMMDD`），各篇目演进与对应标签如下：
+<p align="center">
+  <img src="docs/assets/readme/course-progress.svg" alt="Compass 实战课程演进进度：已交付 20 / 33 课（61%）" width="100%" />
+</p>
 
-| 篇目与课次             | 核心交付能力                                                                                                                     | 远端可用检查点（Tag）                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **前置基座（M0）**     | 双语言 Monorepo、Web 管理框架、合成数据演示链路与官网                                                                            | `v0.0.1`                                                                                     |
-| **第四篇（L11～L14）** | LLM Runtime、多模型路由、可靠执行、OTel + 本地 Langfuse 可观测                                                                   | `compass/L14-complete`（**推荐第 14 课后跟练统一起点**）                                     |
-| **第五篇（L15～L20）** | ReAct 执行内核、Todo 受控自主、混合 Workflow、Tool Executor / MCP / OpenSandbox、持久 Run / HITL、多副本与 Scheduler             | 基于 `compass/L14-complete` 连续累加（详见[逐课指南](docs/lesson-14-plus-learner-guide.md)） |
-| **第六篇（L21～L26）** | Context Runtime / PromptOps、经营语义治理、Agentic Search / 知识库、动态上下文选择压缩、长任务目标账本、ContextOps 安全体系      | `lesson-23-checkpoint-20261122` ～ `lesson-26-checkpoint-20261126`                           |
-| **第七篇（L27～L30）** | 20 工具极简 ACI 与三通道动态组装、轻量插件市场与 Tool Search、内置场景 Skill 渐进加载与归因调优、脚本协同 / 文件自进化与高管看板 | `lesson-27-checkpoint-20261128` ～ `lesson-30-checkpoint-20261202`                           |
+| 篇目与课次                 | 交付进度            | 核心能力                                                                                 | 远端检查点 / 跟练入口                                                                                                |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **前置基座（M0）**         | `██████████` `100%` | 双语言 Monorepo、Web 管理基座与 M0 验证链路                                              | [`v0.0.1`](https://github.com/shanggqm/compass/releases/tag/v0.0.1)                                                  |
+| **第四篇（L11～L14）**     | `██████████` `4/4`  | LLM Runtime、多模型路由、可靠执行、Langfuse 可观测                                       | `compass/L14-complete` · [L14 前搭建指南](docs/guides/pre-lesson-14-setup.md)                                        |
+| **第五篇（L15～L20）**     | `██████████` `6/6`  | ReAct 执行内核、Todo、Workflow、Sandbox、HITL、多副本调度                                | [L15～L20 独立手册](docs/guides/README.md#第五篇agent-核心与运行系统第-1520-课)                                      |
+| **第六篇（L21～L26）**     | `██████████` `6/6`  | Context Runtime / PromptOps、经营语义、RAG、压缩、长任务、ContextOps                     | `lesson-23` ～ `lesson-26` · [L21～L26 独立手册](docs/guides/README.md#第六篇context语义与证据第-2126-课)            |
+| **第七篇（L27～L31）**     | `████████░░` `4/5`  | 20 工具 ACI 重构、插件市场与 Tool Search、渐进 Skill、自进化看板、MCP 网关（L31 进行中） | `lesson-27` ～ `lesson-30` · [L27～L30 独立手册](docs/guides/README.md#第七篇工具治理插件生态与场景-skill第-2730-课) |
+| **第八～十篇（L32～L43）** | `░░░░░░░░░░` `0/12` | Memory 长期记忆（L32～L35）、EvalOps 受控发布（L36～L40）、系统集成演示（L41～L43）      | 规划中 · [课程任务地图](https://shanggqm.github.io/compass/course)                                                   |
 
-> 各课次对应的唯一 `mai-specs/` 目录、补充文档及 8 个专项重构 Feature 说明，见 [第 14 课之后逐课跟随开发指南](docs/lesson-14-plus-learner-guide.md#四第-1530-课逐课跟随总览表)。
+---
+
+## 技术栈与工程全景
+
+<p align="center">
+  <img src="docs/assets/readme/compass-tech-stack.jpg" alt="Compass 技术栈与工程全景：TypeScript + Python 双语言 Monorepo" width="100%" />
+</p>
+
+> 产品名 **Compass**，工程名 `compass`，包命名空间 `@compass/*` / `compass-*`。详细分层与运行时边界见 [系统架构图](https://shanggqm.github.io/compass/architecture) 与 [ADR 0001](docs/adr/0001-workspace.md)。
 
 ---
 
@@ -77,7 +111,7 @@
 
 需要 Node.js 24（`.node-version`）、pnpm `11.3.0`、uv `0.13.0`（按 `.python-version` 准备 Python 3.13）及运行中的 Docker Desktop；Windows 使用 WSL2。
 
-> 如从 `compass/L14-complete` 历史检查点起步，该节点尚未引入 `pnpm start`，日常启动使用 `pnpm dev`，完整步骤见 [第 14 课前完整环境搭建与系统跑通指南](docs/pre-lesson-14-setup-guide.md)。
+> 如从 `compass/L14-complete` 历史检查点起步，该节点尚未引入 `pnpm start`，日常启动使用 `pnpm dev`，完整步骤见 [第 14 课前完整环境搭建与系统跑通指南](docs/guides/pre-lesson-14-setup.md)。
 
 ### 日常一键启停（当前主干 / L20+）
 
@@ -95,7 +129,7 @@ Docker API 不可用时，`pnpm start` 会尝试自动拉起 Docker Desktop 并�
 
 ### 首次安装初始化
 
-从 Compass 根目录执行（`.env` 中务必按 [上篇指南](docs/pre-lesson-14-setup-guide.md#32-必须手动生成的两项安全密钥关键) 生成并填写 `COMPASS_AGENT_SERVICE_TOKEN`、`COMPASS_MODEL_ENCRYPTION_KEY` 与 `COMPASS_RUNTIME_STATE_KEY`）：
+从 Compass 根目录执行（`.env` 中务必按 [前置环境指南](docs/guides/pre-lesson-14-setup.md#32-必须手动生成的两项安全密钥关键) 生成并填写 `COMPASS_AGENT_SERVICE_TOKEN`、`COMPASS_MODEL_ENCRYPTION_KEY` 与 `COMPASS_RUNTIME_STATE_KEY`）：
 
 ```bash
 cp -n .env.example .env
@@ -184,8 +218,8 @@ git lfs pull --include="$(git rev-parse --show-prefix)data/retail/compass-retail
 pnpm data:prepare
 ```
 
-- 导入独立零售库命令与 DBeaver 查表步骤见 [零售数据初始化](data/retail/README.md#导入) 与 [第 14 课前环境指南](docs/pre-lesson-14-setup-guide.md#43-准备并导入合成零售诊断业务数据111055-单)。
-- 两租户经营术语、指标及查询绑定教学包（L22+）：完成 Web 教学身份初始化后执行 `pnpm db:seed -F web -- --fixture retail-semantics`（或运行 [单文件入库 SQL](apps/web/db/main/seeds/retail-v1.sql)）。
+- 导入独立零售库命令与 DBeaver 查表步骤见 [零售数据初始化](data/retail/README.md#导入) 与 [第 14 课前环境指南](docs/guides/pre-lesson-14-setup.md#43-准备并导入合成零售诊断业务数据111055-单)。
+- 两租户经营术语、指标及查询绑定教学包（L22+）：完成 Web 教学身份初始化后按序执行 `pnpm db:seed -F web -- --fixture retail-semantics`、`retail-semantics-v2` 与 `retail-semantics-v3`（v1 也可直接运行 [单文件入库 SQL](apps/web/db/main/seeds/retail-v1.sql)）。
 - 离线数据包生成、校验与候选库发布工具使用 `pnpm data:seed`，详见 [tools/data-seed](tools/data-seed/README.md) 与 [业务数据操作说明](docs/data-seeding.md)。
 
 ---
@@ -205,7 +239,7 @@ pnpm data:prepare
 | [deploy](deploy/README.md)                         | Docker Compose、各应用镜像、本地 Langfuse 与 OpenSandbox/NFS 配置                    |
 | [tools](tools/README.md)                           | 独立离线工具（业务数据生成、校验、导出与候选发布）                                   |
 | [scripts](scripts/README.md)                       | 根任务编排、契约生成、依赖边界检查、一键启停与 smoke 脚本                            |
-| [docs](docs/README.md)                             | 学员指南、单课复现说明、ADR、数据库与 UI/编码规范                                    |
+| [docs](docs/README.md)                             | 学员指南（`docs/guides/`）、单课复现说明、ADR、数据库与 UI/编码规范                  |
 | [mai-specs](mai-specs/README.md)                   | SDD 需求、PRD、技术方案、评审与验收工作区                                            |
 | [examples/showcases](examples/showcases/README.md) | 与生产包严格隔离的课堂临时演示与案例导入脚本                                         |
 
