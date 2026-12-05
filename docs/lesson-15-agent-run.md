@@ -6,19 +6,50 @@
 
 1. 按根 [README](../README.md)完成 Web、Agent 与两套应用数据库初始化，并创建具备 `module.analysis` 与 `models.invoke` 的课堂账号。
 2. 在平台模型管理中启用一个支持 Tools 的生成模型。自动选模还需要现有路由所需的分类模型。
-3. 使用支持 `compass-retail-1` 的历史发布工具、配套 DDL 与迁移准备独立 Retail PostgreSQL，或复用匹配的已发布库。当前 `compass-retail-3` 发布工具会拒绝本课的旧包。课堂基线为 release `retail-dev-20261022b`、内容摘要 `7ae26405a71589c98ca8379bec1e1ec1ff77e16232ff2e1bf26b6d4501b8183e`、schema `core`、只读 profile `a_east`（Retail tenant 101 / region 1）。不要使用应用数据库账号、迁移账号或扁平 `retail_course` 导入代替受限身份。
+3. 使用仓库内置的 `pnpm data:seed`（`compass-retail-3`）在本机发布独立 Retail PostgreSQL 库，自动创建 `core` / `ops` / `sec` schema、强制行级安全（RLS）及五种受限只读身份（含 `a_east`，绑定 Retail tenant `101` / region `1`）。仓库 Git LFS 中的 `data/retail/compass-retail.sql.gz` 属于面向 SQL 练习的扁平 `retail_course` 单文件导出，不包含 `core` schema 与受限只读角色，不要用应用数据库账号、迁移账号或扁平 `retail_course` 导入代替受限身份。早期课堂文档曾记录过历史本机快照 `retail-dev-20261022b`（`compass-retail-1`），该私有旧包未入库；当前统一使用仓库内 `compass-retail-3`（推荐 `diagnostic-v3-20261019`，快速验证也可用 `--profile dev`）本地发布，不需要还原旧包。
 4. 运行 Agent 的 libpq 必须支持有界 `cancel_safe`；运行时预检不满足时不会开放数据库查询工具。
 
-发布、活动清单和受限身份的生成方法见 [业务数据操作说明](data-seeding.md#权限失败与回切)。只读 DSN 属私密部署材料，不写入仓库、日志或浏览器配置。
+发布、活动清单和受限身份的生成方法见 [业务数据操作说明](data-seeding.md#从生成到发布)。只读 DSN 属私密部署材料，不写入仓库、日志或浏览器配置。
 
 ## 初始化课堂数据连接
+
+### 1. 发布带 `core` 与 `*_a_east` 受限身份的独立 Retail 库
+
+确保 `pnpm db:up` 已启动本地 PostgreSQL 17（`127.0.0.1:55432`），在根 `.env` 中设置本地管理连接（沿用 `deploy/compose/compose.yaml` 的本地账号，不要复用应用 `DATABASE_URL`）：
+
+```dotenv
+COMPASS_RETAIL_ADMIN_URL=postgresql://compass:compass_local_only@127.0.0.1:55432/postgres
+```
+
+在 Compass 根目录依次生成、校验并发布（推荐直接使用 `diagnostic` + `20261019`，后续第 22–30 课可复用同一套数据；若希望先用 1 万单小样本快速跑通，可将 `--profile diagnostic --seed 20261019` 替换为 `--profile dev`，`--release` 改为 `retail-dev-local`）：
+
+```bash
+cp deploy/retail-local.example.json work/data-seed/local-config.json
+
+pnpm data:seed generate --profile diagnostic --seed 20261019 \
+  --output work/data-seed/diagnostic-full --release diagnostic-v3-20261019
+
+pnpm data:seed validate work/data-seed/diagnostic-full
+
+pnpm data:seed publish work/data-seed/diagnostic-full \
+  --config work/data-seed/local-config.json --state work/data-seed/local-state
+```
+
+发布完成后，从本地状态目录读取真实连接参数：
+
+- `work/data-seed/local-state/active.json`：读取 `release_id`、`content_hash` 与新库名 `sources[0].database`（形如 `compass_retail_local_<12位hash>`）。
+- `work/data-seed/local-state/candidates/<database>.json`（权限 `0600`）：读取 `accounts.a_east.role`（形如 `compass_retail_local_<12位hash>_a_east`）与 `accounts.a_east.password`。
+
+### 2. 配置 Agent 默认连接
 
 准备好 Retail 发布库和 Web 工作区后，在根 `.env`（宿主开发）或 Compose 初始化环境中成对设置：
 
 ```dotenv
-COMPASS_RETAIL_RUN_SCOPE={"tenantId":"<Web tenant UUID>","workspaceId":"<Web workspace UUID>","release":"retail-dev-20261022b","contentHash":"7ae26405a71589c98ca8379bec1e1ec1ff77e16232ff2e1bf26b6d4501b8183e","role":"<private record accounts.a_east.role>","retailTenantId":101,"schema":"core"}
-COMPASS_RETAIL_RUN_READONLY_DSN=postgresql://<a_east login>:<private password>@<retail host>:<port>/<published database>
+COMPASS_RETAIL_RUN_SCOPE={"tenantId":"<Web tenant UUID>","workspaceId":"<Web workspace UUID>","release":"diagnostic-v3-20261019","contentHash":"<active.json 中的 64 位 content_hash>","role":"<candidates 中 accounts.a_east.role>","retailTenantId":101,"schema":"core"}
+COMPASS_RETAIL_RUN_READONLY_DSN=postgresql://<a_east role>:<a_east password>@<retail host>:<port>/<active.json 中的 database>
 ```
+
+> 若从 `compass/L14-complete` 起步自行实现第 15 课，配置解析应参照 `main` 分支 `apps/agent/src/compass_agent/settings.py` 的 `RetailRunScopeConfig`：`release` 校验为通用非空字符串，`contentHash` 校验为通用 64 位十六进制 SHA-256，保留 `role`（`*_a_east`）、`schema`（`core`）、只读事务与 RLS 强校验，不要硬编码历史快照 `retail-dev-20261022b`。
 
 `tenantId` 和 `workspaceId` 来自课堂 Web 范围，`role` 填发布私有记录中的实际 `a_east` 角色名。Compose 内的 DSN 使用容器可达的主机和端口，同一编排内通常是 `postgres:5432`。其他目标通过 `COMPASS_RETAIL_ALLOWED_ENDPOINTS` 按主机与端口放行。
 
@@ -53,7 +84,7 @@ pnpm dev -F web -F agent
 4. 回答按真实查询结果核对金额、差额与缺口；产物按本次工具结果发布。
 5. 完整成功的问题和 finalAnswer 进入下一次追问历史，内部观察和文件字节留在执行侧。
 
-该发布包的课堂对照值为：POS 基准期 1,410,889 分，比较期 543,596 分，变化 −867,293 分；SPU3、SPU1、SPU2 的变化分别为 −511,199、−259,344、−96,750 分。验收必须用当前活动清单对应的真实发布库重新查询，不能只比较文档数字。
+验收时，使用你当前发布库生成的 `*_a_east` 账号执行下方「对照 SQL」得到实时基准数字，再与 Agent 的回答和 CSV 产物逐项核对。（早期课程录制曾使用 `compass-retail-1` 私有快照演示，该旧包数值仅作历史示例，当前以实际发布库查询结果为准。）
 
 ## 对照 SQL
 
@@ -133,7 +164,7 @@ AGENT_RETAIL_TEST_DATABASE_URL=postgresql://<published ..._a_east login>:<passwo
 AGENT_RETAIL_TEST_ADMIN_URL=postgresql://<management login>:<password>@<host>:<port>/compass_retail_test_<id>
 ```
 
-Agent 的完整 `test:integration` 还沿用既有 `AGENT_TEST_*` 与模型加密密钥配置；Retail 专项可单独执行 `cd apps/agent && uv run --locked pytest tests/test_agent_run_integration.py`。缺少显式凭据、库名不符合专用前缀、发布版本或摘要不匹配时都会明确失败，不会跳过或改用本机默认库。
+Agent 的完整 `test:integration` 还沿用既有 `AGENT_TEST_*` 与模型加密密钥配置；Retail 专项可单独执行 `cd apps/agent && uv run --locked pytest tests/test_agent_run_integration.py`（测试夹具可通过 `apps/agent/tests/workflow_fixture.py` 的 `setup_legacy_readonly_retail` 自动构建专用 `compass_retail_test_*` 库，也可以指向自行克隆的专用测试库）。缺少显式凭据、库名不符合专用前缀、角色未以 `_a_east` 结尾或未满足受限只读身份校验时都会明确失败，不会跳过或改用本机默认库。
 
 ```bash
 pnpm contracts

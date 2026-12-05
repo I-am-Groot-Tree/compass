@@ -46,16 +46,37 @@ COMPASS_RETAIL_ALLOWED_ENDPOINTS=127.0.0.1:55432,localhost:55432,postgres:5432
 # 若同期实现 982（多数据连接管理），追加通用 PostgreSQL/MySQL 白名单
 COMPASS_DATA_ALLOWED_ENDPOINTS=127.0.0.1:5432,localhost:5432,127.0.0.1:3306,localhost:3306,mysql:3306
 
+# 可选：发布本地受限 Retail 库时使用的独立管理连接（供 pnpm data:seed publish 使用）
+COMPASS_RETAIL_ADMIN_URL=postgresql://compass:compass_local_only@127.0.0.1:55432/postgres
+
 # 可选：若通过 pnpm db:seed -F agent 自动导入默认 Retail 连接，需成对配置以下两项
-# （tenantId / workspaceId 必须与 Web 当前工作区 UUID 一致，DSN 使用只读身份）
-# COMPASS_RETAIL_RUN_SCOPE={"tenantId":"<Web租户UUID>","workspaceId":"<Web工作区UUID>","release":"retail-dev-20261022b","contentHash":"7ae26405a71589c98ca8379bec1e1ec1ff77e16232ff2e1bf26b6d4501b8183e","role":"<只读角色名>","retailTenantId":101,"schema":"core"}
-# COMPASS_RETAIL_RUN_READONLY_DSN=postgresql://<只读账号>:<密码>@127.0.0.1:55432/<零售库名>
+# （tenantId / workspaceId 必须与 Web 当前工作区 UUID 一致，release / contentHash / role 来自下方 2.2 的发布产物）
+# COMPASS_RETAIL_RUN_SCOPE={"tenantId":"<Web租户UUID>","workspaceId":"<Web工作区UUID>","release":"diagnostic-v3-20261019","contentHash":"<active.json中的64位content_hash>","role":"<candidates中accounts.a_east.role>","retailTenantId":101,"schema":"core"}
+# COMPASS_RETAIL_RUN_READONLY_DSN=postgresql://<a_east角色名>:<a_east密码>@127.0.0.1:55432/<active.json中的database>
 ```
 
-### 2.2 前置模型与本地库核对
+### 2.2 准备受限 Retail 发布库与前置模型
 
 1. 在 Web `/platform/models` 确认已启用至少 1 个**支持 Tool Calling** 的主生成模型（详见 [模型接入指南](../model-providers.md)）。
-2. 确认已按 [上篇指南 4.3](../pre-lesson-14-setup.md#43-准备并导入合成零售诊断业务数据111055-单) 导入独立零售库 `compass_retail`（或按 [业务数据操作说明](../../data-seeding.md) 发布带受限只读身份的 Retail 库）。
+2. **区分两类 Retail 数据库**：
+   - 第 14 课前指南 4.3 导入的 `compass_retail`（来自 Git LFS `data/retail/compass-retail.sql.gz`）是扁平 `retail_course` 单文件库，用于 DBeaver 浏览和普通 SQL 练习，**不包含 `core` schema、强制 RLS 和 `*_a_east` 受限只读角色**。
+   - 第 15 课的 Agent 运行时受限查询需要带 `core` schema、RLS 与 `*_a_east` 角色的独立发布库。直接使用仓库内置的 `pnpm data:seed`（`compass-retail-3`）在本机发布即可，**不需要**寻找早期历史记录中提过的 `retail-dev-20261022b`（`compass-retail-1`）旧包：
+     ```bash
+     # 确保根 .env 已配置 COMPASS_RETAIL_ADMIN_URL 且 pnpm db:up 已就绪
+     cp deploy/retail-local.example.json work/data-seed/local-config.json
+
+     # 推荐直接生成 diagnostic-v3-20261019（11 万单，后续第 22–30 课通用）；
+     # 若只想快速验证第 15 课，可用 --profile dev --release retail-dev-local（1 万单）
+     pnpm data:seed generate --profile diagnostic --seed 20261019 \
+       --output work/data-seed/diagnostic-full --release diagnostic-v3-20261019
+
+     pnpm data:seed validate work/data-seed/diagnostic-full
+
+     pnpm data:seed publish work/data-seed/diagnostic-full \
+       --config work/data-seed/local-config.json --state work/data-seed/local-state
+     ```
+   - 发布完成后，从 `work/data-seed/local-state/active.json` 读取 `release_id`、`content_hash` 和新库名 `sources[0].database`，从 `work/data-seed/local-state/candidates/<database>.json` 读取 `accounts.a_east.role` 与密码，填入 2.1 的 `COMPASS_RETAIL_RUN_SCOPE` / `COMPASS_RETAIL_RUN_READONLY_DSN`（若同步实现 `982`，也可在 Web「数据与语义 → 数据连接」页面直接配置并测试连接）。
+   - **实现注意**：参照 `main` 分支 `apps/agent/src/compass_agent/settings.py`，`RetailRunScopeConfig` 的 `release` 应校验为通用非空字符串，`contentHash` 校验为通用 64 位 SHA-256，保留 `*_a_east` 角色、`schema="core"`、只读事务与 RLS 校验，不要硬编码历史快照 `retail-dev-20261022b`。
 
 ---
 
@@ -116,8 +137,9 @@ cp -R ../compass-ref/mai-specs/989-lesson-15-agent-execution-kernel/spec \
 ### 可直接复制的启动 Prompt（路径 B 示例；路径 A 改用 `/my-auto-feature`）
 
 ```text
-请先阅读根 AGENTS.md、docs/database-migrations.md、docs/ui-style-guide.md 与 mai-specs/989-lesson-15-agent-execution-kernel/（BRIEF.md、spec/PRD.md、design/TECH_DESIGN.md、design/STREAM_PROTOCOL.md、test/TEST_PLAN.md）。
+请先阅读根 AGENTS.md、docs/database-migrations.md、docs/ui-style-guide.md、docs/lesson-15-agent-run.md 与 mai-specs/989-lesson-15-agent-execution-kernel/（BRIEF.md、spec/PRD.md、design/TECH_DESIGN.md、design/STREAM_PROTOCOL.md、test/TEST_PLAN.md）。
 当前分支是我从 compass/L14-complete 起步的个人开发分支，第 15 课尚未实现。
+关于 Retail 数据源：本机使用仓库自带 pnpm data:seed（compass-retail-3）发布的带 core schema、强制 RLS 与 *_a_east 只读角色的独立发布库（如 diagnostic-v3-20261019），不需要寻找历史文档里提过的 retail-dev-20261022b 旧包；实现 RetailRunScopeConfig 时将 release 与 contentHash 保持为通用非空字符串和 64 位 SHA-256，保留 *_a_east、schema="core"、只读事务与 RLS 强校验。
 请先对比当前工作区代码与 TECH_DESIGN.md，给出 4 个可独立验证的实施批次与适配说明；经我确认后，使用 /my-implement-code 逐批实现。每批完成后运行对应应用的 lint/typecheck/test；改完 Agent 路由/DTO 后运行 pnpm contracts 与 pnpm contracts:check；新增迁移后运行 pnpm db:sql -F agent 与 pnpm db:sql:check -F agent；全部完成后调用 /my-review-code 审查。
 ```
 

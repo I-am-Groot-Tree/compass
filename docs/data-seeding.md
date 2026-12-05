@@ -35,7 +35,7 @@ pnpm data:seed export-sql work/data-seed/diagnostic \
 
 `export-sql` 先校验包完整性；生产交付还须通过数据库业务门禁。输出为一个 UTF-8 PostgreSQL 脚本，包含 71 张关系表、全部数据及交付专用 `course_asset` 表。后者保存同版本公开场景材料、参考查询、字典和 manifest；其中 SQL 已映射到 `retail_course`，`sha256` 校验实际内嵌文本。manifest 保留原业务包的文件摘要。每次导出另写同名 `.sha256` 文件。
 
-导入前连接一个已有 PostgreSQL 数据库，账号需要该库的 CREATE 权限。脚本自行创建 `retail_course`，已有同名 schema 会报错并回滚；不包含数据库创建、账号、密码、外部 CSV 或客户端专用命令。不带源侧演示角色，教师需要五种受限账号时使用 `publish-schema` 发布。
+导入前连接一个已有 PostgreSQL 数据库，账号需要该库的 CREATE 权限。脚本自行创建 `retail_course`，已有同名 schema 会报错并回滚；不包含数据库创建、账号、密码、外部 CSV 或客户端专用命令。该扁平脚本不带源侧演示角色与 RLS；需要 `core` / `ops` / `sec` schema 与五种受限只读账号（如第 15 课所需的 `*_a_east`）时，直接执行下方 `pnpm data:seed publish`（新建独立发布库）或在既有零售库上使用 `publish-schema` 发布。
 
 ```bash
 psql -X -h localhost -p 5432 -U YOUR_USER -d YOUR_DATABASE \

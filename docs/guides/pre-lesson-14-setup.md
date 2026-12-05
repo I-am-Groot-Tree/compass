@@ -253,12 +253,12 @@ WEB_FIXTURE_PASSWORD=CompassLocalTeach2026!
 
 Compass 遵循严格的**按应用与职责分离的数据所有权**规范（详见 [数据库迁移管理规范](../database-migrations.md)）。本地仅需启动 **1 个** PostgreSQL 17 容器（`127.0.0.1:55432`），内部按独立数据库清晰隔离：
 
-| 数据库名         | 归属                         | 创建入口                         | 内容说明                                                                                                                         |
-| ---------------- | ---------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `compass`        | Compose 初始管理库           | `pnpm db:up`                     | 仅用于 `db:provision` 创建目标库与受限账号，不存业务表。                                                                         |
-| `compass_web`    | `apps/web`（`web/main`）     | `pnpm db:provision -F web`       | Web 账号、会话、租户、工作区、权限、审计与通知表（迁移至 `0003`）。                                                              |
-| `compass_agent`  | `apps/agent`（`agent/main`） | `pnpm db:provision -F agent`     | 演示样本表、模型 Provider 密文配置、变更与调用记录表（Alembic 迁移至 `0004`）。                                                  |
-| `compass_retail` | 合成零售诊断业务库           | 按 4.3 导入 `compass-retail.sql` | 111,055 单合成零售数据（71 张业务表 + 1 张课程材料表，schema 为 `retail_course`），供 DBeaver 探查及第 15 课起真实经营分析使用。 |
+| 数据库名         | 归属                         | 创建入口                         | 内容说明                                                                                                                                                                                                                                                             |
+| ---------------- | ---------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compass`        | Compose 初始管理库           | `pnpm db:up`                     | 仅用于 `db:provision` 创建目标库与受限账号，不存业务表。                                                                                                                                                                                                             |
+| `compass_web`    | `apps/web`（`web/main`）     | `pnpm db:provision -F web`       | Web 账号、会话、租户、工作区、权限、审计与通知表（迁移至 `0003`）。                                                                                                                                                                                                  |
+| `compass_agent`  | `apps/agent`（`agent/main`） | `pnpm db:provision -F agent`     | 演示样本表、模型 Provider 密文配置、变更与调用记录表（Alembic 迁移至 `0004`）。                                                                                                                                                                                      |
+| `compass_retail` | 合成零售诊断业务库           | 按 4.3 导入 `compass-retail.sql` | 111,055 单合成零售数据（71 张业务表 + 1 张课程材料表，扁平 `retail_course` schema，无受限角色与 RLS），供 DBeaver 探查与普通 SQL 练习使用；第 15 课接入 Agent 受限只读链路时另按第 15 课指南执行 `pnpm data:seed publish` 发布带 `core` 与 `*_a_east` 角色的独立库。 |
 
 ### 4.1 启动本地 PostgreSQL 并初始化 Web 与 Agent 应用库
 
@@ -350,7 +350,7 @@ docker compose -f deploy/compose/compose.yaml exec -T postgres \
   "SELECT tenant_id, count(*) AS orders FROM retail_course.order_header GROUP BY tenant_id ORDER BY tenant_id;"
 ```
 
-更多关于时间字段、`available_at`、课程参考 SQL（`retail_course.course_asset`）以及第 15 课接入受限只读身份的说明，见 [零售数据导入说明](../../data/retail/README.md) 与 [业务数据操作说明](../data-seeding.md)。
+> **数据形态边界**：上述 `compass-retail.sql.gz` 是方便 DBeaver 探查和 SQL 练习的**扁平单文件版**（schema 为 `retail_course`，不含 `core` schema、RLS 与 `*_a_east` 受限只读角色）。到**第 15 课**接入 Agent 受限只读查询时，按 [第 15 课跟随指南](./lessons/lesson-15.md#22-准备受限-retail-发布库与前置模型) 使用仓库自带的 `pnpm data:seed publish`（`compass-retail-3`）在本机发布一套带 `core` + RLS + `*_a_east` 的独立受限库即可。更多时间字段、`available_at` 与课程参考 SQL（`retail_course.course_asset`）说明见 [零售数据导入说明](../../data/retail/README.md) 与 [业务数据操作说明](../data-seeding.md)。
 
 ### 4.4 使用 DBeaver 连接查看本地数据库
 

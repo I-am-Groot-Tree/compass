@@ -63,7 +63,7 @@ SELECT content FROM retail_course.course_asset WHERE asset_path = 'dictionary.md
 
 本包支持同店/新店分解、采购延期与调拨、迟到完整度、实验退款护栏、价格队列及平台获客回报。普通经营数据保留自然分钟样本；每分钟百次的 S11 压力样例使用教师侧独立 demo profile。价格与平台归因题需要报告替代、同期变更及识别限制。
 
-公开附件和数据字典已内嵌；教师私有答案、潜在客群参数、构建源码与数据库密码没有放入脚本。导入账号拥有数据表，岗位权限实验需使用教师另行部署的受限连接。
+公开附件和数据字典已内嵌；教师私有答案、潜在客群参数、构建源码与数据库密码没有放入脚本。导入账号拥有数据表，该单文件脚本不包含 `core` schema、RLS 与 `*_a_east` 受限只读角色；第 15 课起需要受限只读身份与岗位权限实验时，使用仓库自带的 `pnpm data:seed generate / validate / publish` 在本机发布独立受限库，详见 [第 15 课课堂复现](../../docs/lesson-15-agent-run.md) 与 [业务数据操作说明](../../docs/data-seeding.md#从生成到发布)。
 
 ## 文件校验
 

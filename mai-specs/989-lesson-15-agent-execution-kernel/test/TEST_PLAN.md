@@ -6,7 +6,7 @@
 
 按 [PRD 的 AC-01～AC-15](../spec/PRD.md#9-验收标准)验收。本次基于 `9b62205` 与当前工作区的入口收口和回归修复。业务推理走 Web 的 `POST /api/web/v1/analysis/runs` 和 Agent 的 `POST /v1/analysis/runs`，使用合法会话与请求头验证两个旧 POST 均返回 404。模型管理、Provider 诊断、调用记录查询、取消和固定样本演示继续回归。
 
-使用 Chromium、独立的 Web / Agent PostgreSQL 17 测试库，以及课堂发布库的专用测试克隆。Retail 样本为 `retail-dev-20261022b`，按发布摘要校验，运行时使用原发布的 `a_east` 受限身份。模型正向使用已启用的 DeepSeek Flash，异常和竞态使用受控上游及数据库锁。
+使用 Chromium、独立的 Web / Agent PostgreSQL 17 测试库，以及课堂发布库的专用测试克隆。当年首次验收记录使用的是教师本机留存的历史快照 `retail-dev-20261022b`（`compass-retail-1`，未入库）及对应 `a_east` 受限身份；**当前仓库复现与跟随开发统一使用内置 `pnpm data:seed`（`compass-retail-3`，推荐 `diagnostic-v3-20261019`）本地发布带 `core` schema、RLS 与 `*_a_east` 角色的独立库**（详见 [第 15 课课堂复现](../../../docs/lesson-15-agent-run.md)）。模型正向使用已启用的 DeepSeek Flash，异常和竞态使用受控上游及数据库锁。
 
 ## 现有入口与本次结果
 
@@ -48,5 +48,5 @@
 
 ## 验收限制
 
-- 当前发布 CLI 接收 `compass-retail-3`，本课的固定旧包需要配套的 `compass-retail-1` 发布工具和 DDL。此次使用本机留存的历史快照，现有 Git LFS 文件是另一版数据的扁平 SQL。
-- 当前 CI 的 Agent 集成步骤缺少 `AGENT_RETAIL_TEST_DATABASE_URL` 与 `AGENT_RETAIL_TEST_ADMIN_URL`。现有浏览器回归还需要观测回包配置与 JEV 测试域名许可。本机验收分别注入独立 Retail 测试库、受控观测回包与 JEV 测试配置。
+- 当年首次验收使用教师本机留存的历史 `compass-retail-1` 快照（`retail-dev-20261022b`），该旧包与旧版发布 CLI 未入库；仓库现已统一升级至 `compass-retail-3`（71 表，完整兼容 `core.*` 业务表与五种受限只读角色）。学员复现与二次开发直接使用 `pnpm data:seed generate / validate / publish` 发布 `diagnostic-v3-20261019`（或 `--profile dev`）即可，配置校验参照 `main` 分支 `apps/agent/src/compass_agent/settings.py` 接受通用 `release` 与 64 位 SHA-256，业务对账数字用 [第 15 课课堂复现](../../../docs/lesson-15-agent-run.md#对照-sql) 对当前发布库实查核对。
+- 当前 CI 的 Agent 集成步骤缺少 `AGENT_RETAIL_TEST_DATABASE_URL` 与 `AGENT_RETAIL_TEST_ADMIN_URL`；如需本地运行 `test_agent_run_integration.py`，可使用 `apps/agent/tests/workflow_fixture.py` 中的 `setup_legacy_readonly_retail` 初始化专用 `compass_retail_test_*` 夹具库。现有浏览器回归还需要观测回包配置与 JEV 测试域名许可。本机验收分别注入独立 Retail 测试库、受控观测回包与 JEV 测试配置。

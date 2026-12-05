@@ -1,4 +1,8 @@
-"""Real Retail PostgreSQL acceptance for the Lesson 15 execution kernel."""
+"""Real Retail PostgreSQL acceptance for the Lesson 15 execution kernel.
+
+Uses a dedicated ``compass_retail_test_*`` fixture database with a published
+``*_a_east`` read-only role (see ``workflow_fixture.setup_legacy_readonly_retail``).
+"""
 
 import asyncio
 import json
@@ -33,8 +37,6 @@ from .test_run_autonomy import (
     tool,
 )
 
-RELEASE = "retail-dev-20261022b"
-CONTENT_HASH = "7ae26405a71589c98ca8379bec1e1ec1ff77e16232ff2e1bf26b6d4501b8183e"
 TENANT_ID = UUID("10000000-0000-0000-0000-000000000001")
 WORKSPACE_ID = UUID("20000000-0000-0000-0000-000000000002")
 ACTOR_ID = UUID("30000000-0000-0000-0000-000000000003")

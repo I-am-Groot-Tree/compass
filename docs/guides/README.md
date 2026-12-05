@@ -64,7 +64,7 @@ flowchart LR
 切换 Tag 时，数据库结构对齐遵守以下 **3 条铁律**：
 
 1. **每个 Tag 自带精确匹配的迁移与 SQL**：检出任意 Tag 后，该版本的迁移源、完整建库 SQL（`bootstrap.sql`）与任意区间增量 SQL（`upgrades/<from>__<to>.sql`）都在当前目录中，统一通过 `pnpm db:provision` + `pnpm db:migrate`（或 `pnpm db:apply-sql`）执行，不要用 `psql` 绕过受管校验手改表结构。
-2. **`compass_retail` 只需导入一次**：111,055 单零售业务库从 `v0.0.1` 到第 30 课结构未变，切 Tag 时切勿随意 `docker compose down -v` 把它删掉。
+2. **零售业务库只需准备一次**：111,055 单合成零售数据（无论是 `compass-retail.sql.gz` 导入的扁平 `compass_retail`，还是第 15 课用 `pnpm data:seed publish` 发布的带 `core` + RLS + `*_a_east` 受限库）从 `v0.0.1` 到第 30 课结构未变，切 Tag 时切勿随意 `docker compose down -v` 把数据卷删掉。
 3. **高版本回切低版本、或个人魔改分支对齐官方 Tag 时，使用「按 Tag 独立分库」**：Compass 从 L14 起原生支持带后缀的库名（`compass_web_<suffix>` 与 `compass_agent_<suffix>`，例如 `_l14`、`_l27`）。在 `.env` 给业务/迁移/调度连接加上后缀（`PROVISION_DATABASE_URL` 保持 `/compass` 不变，L19+ 可把 `COMPASS_REDIS_URL` 换到 `/1`），一套本地 PostgreSQL 容器即可无损并行托管多个 Tag 的独立库。
 
 ---
