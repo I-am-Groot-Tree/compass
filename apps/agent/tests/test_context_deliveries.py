@@ -255,3 +255,174 @@ def test_source_denial_exposes_only_known_resource_category(kinds, expected):
 
     error = source_denial([{"kind": kind, "name": "private_table"} for kind in kinds])
     assert (error.status, error.code, error.reason_code) == (403, "source_access_denied", expected)
+
+
+def test_retail_projection_certifies_cte_multi_join_and_asset_period_status():
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from compass_agent.data_connections.legacy import LegacyScopeCheck
+    from compass_agent.data_connections.retail_access_refs import retail_projection
+    from psycopg import adapters
+
+    table_cols = {
+        "core.revenue_entry": ["tenant_id", "region_id", "order_unit_id", "amount_cent"],
+        "core.order_unit": ["tenant_id", "region_id", "order_unit_id", "sku_id"],
+        "core.sku": ["tenant_id", "sku_id", "spu_id"],
+        "core.spu": ["tenant_id", "spu_id", "category_id"],
+        "core.category": ["tenant_id", "category_id", "category_name"],
+        "ops.asset_period_status": ["tenant_id", "asset_id", "period_start", "status"],
+    }
+    last_table = ["ops.asset_period_status"]
+
+    async def fake_execute(sql_text, params=()):
+        if "pg_attribute" in sql_text and params:
+            last_table[0] = params[0]
+
+    async def fake_fetchall():
+        return [(c,) for c in table_cols[last_table[0]]]
+
+    cursor = SimpleNamespace(
+        connection=None,
+        adapters=adapters,
+        execute=fake_execute,
+        fetchall=fake_fetchall,
+        fetchone=AsyncMock(return_value=(True,)),
+    )
+    binding = SimpleNamespace(scope_check=LegacyScopeCheck(101, "reader"))
+    cte_sql = """
+    WITH rev AS (
+        SELECT r.tenant_id, cat.category_name, sum(r.amount_cent) AS rev_cent
+        FROM core.revenue_entry r
+        JOIN core.order_unit u ON u.tenant_id = r.tenant_id AND u.order_unit_id = r.order_unit_id
+        JOIN core.sku sk ON sk.tenant_id = u.tenant_id AND sk.sku_id = u.sku_id
+        JOIN core.spu sp ON sp.tenant_id = sk.tenant_id AND sp.spu_id = sk.spu_id
+        JOIN core.category cat ON cat.tenant_id = sp.tenant_id AND cat.category_id = sp.category_id
+        GROUP BY 1, 2
+    )
+    SELECT category_name, rev_cent FROM rev ORDER BY 1
+    """
+    projected = asyncio.run(retail_projection(cursor, binding, cte_sql))
+    assert projected is not None
+    assert set(projected[1]) == {
+        "core.revenue_entry",
+        "core.order_unit",
+        "core.sku",
+        "core.spu",
+        "core.category",
+    }
+
+    asset_proj = asyncio.run(
+        retail_projection(cursor, binding, "SELECT * FROM ops.asset_period_status")
+    )
+    assert asset_proj is not None
+    assert "ops.asset_period_status" in asset_proj[1]
+
+
+def test_require_run_sources_deduplicates_during_rebuild_and_rechecks_live(monkeypatch):
+    from contextlib import contextmanager
+    from uuid import uuid4
+
+    from compass_agent.context_runtime import source_access
+    from compass_agent.schemas import TenantScope, TrustedContext
+
+    calls = []
+    run_id = uuid4()
+    ctx = TrustedContext(
+        actor_user_id=uuid4(),
+        scope=TenantScope(kind="tenant", tenant_id=uuid4(), workspace_id=uuid4()),
+        purpose="chat",
+    )
+
+    @contextmanager
+    def fake_session(_engine):
+        yield object()
+
+    monkeypatch.setattr(source_access, "Session", fake_session)
+    monkeypatch.setattr(
+        source_access,
+        "assistant_message",
+        lambda _tx, _rid: SimpleNamespace(source_refs=[{"kind": "retail", "table": "core.sku"}]),
+    )
+
+    def fake_allows(_store, _ctx, refs, *, epoch=None, raise_unavailable=False):
+        calls.append((len(refs), epoch, raise_unavailable))
+        return True
+
+    monkeypatch.setattr(source_access, "allows", fake_allows)
+    store = SimpleNamespace(engine=object())
+    journal = SimpleNamespace(
+        run_id=run_id,
+        rebuilding=True,
+        rebuilt_run_source_digest=None,
+    )
+    source_access.require_run_sources(store, run_id, ctx, journal=journal)
+    source_access.require_run_sources(store, run_id, ctx, journal=journal)
+    assert len(calls) == 1
+    journal.rebuilding = False
+    source_access.require_run_sources(store, run_id, ctx, journal=journal)
+    assert len(calls) == 2
+
+
+def test_semantic_verify_open_raises_503_on_database_timeout(monkeypatch):
+    import asyncio
+    from contextlib import contextmanager
+    from uuid import uuid4
+
+    from compass_agent.models.errors import ModelError
+    from compass_agent.schemas import TenantScope, TrustedContext
+    from compass_agent.semantic import service as semantic_service
+    from compass_agent.tools.builtin import database_query as db_query_mod
+
+    run_id, session_id, offer_id, actor_id, conn_id = (uuid4() for _ in range(5))
+    ctx = TrustedContext(
+        actor_user_id=actor_id,
+        scope=TenantScope(kind="tenant", tenant_id=uuid4(), workspace_id=uuid4()),
+        purpose="chat",
+    )
+    offer_row = SimpleNamespace(
+        kind="open",
+        run_id=run_id,
+        session_id=session_id,
+        owner_id=actor_id,
+        private_payload="enc",
+    )
+
+    @contextmanager
+    def fake_tx():
+        yield SimpleNamespace(get=lambda _cls, _oid: offer_row)
+
+    store = SimpleNamespace(
+        engine=object(),
+        source_settings=object(),
+        read_run=lambda _rid, _ctx: SimpleNamespace(id=run_id, session_id=session_id),
+        transaction=fake_tx,
+        private=SimpleNamespace(
+            open=lambda _rid, _kind, _payload: {
+                "connection": str(conn_id),
+                "revision": 1,
+                "query": {"sql": "SELECT 1"},
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        semantic_service,
+        "DataConnections",
+        lambda _eng, _cfg: SimpleNamespace(
+            bindings_for_run=lambda _scope: [
+                SimpleNamespace(connection_id=conn_id, workspace_id=None, revision=1)
+            ]
+        ),
+    )
+
+    async def fake_live(*_args, **_kwargs):
+        return "database_query_timeout"
+
+    monkeypatch.setattr(db_query_mod, "query_database_live", fake_live)
+    ref = {"run": str(run_id), "offer": str(offer_id)}
+    with pytest.raises(ModelError) as exc_info:
+        asyncio.run(semantic_service.verify_open(store, ctx, ref))
+    assert (exc_info.value.status, exc_info.value.code) == (
+        503,
+        "source_authorization_unavailable",
+    )

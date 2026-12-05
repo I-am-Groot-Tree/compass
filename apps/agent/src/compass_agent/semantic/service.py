@@ -684,7 +684,9 @@ async def verify_open(store, trusted, ref):
         id="revalidate",
         function=ToolCallFunction(name="database_query", arguments=json.dumps(data["query"])),
     )
-    control = RunRegistry().register(OwnerKey.from_context(trusted), lifetime_s=6)
+    from compass_agent.tools.contracts import StopRequested
+
+    control = RunRegistry().register(OwnerKey.from_context(trusted), lifetime_s=12)
     # A live permission read may repeat between any two durable steps. Its local result ID
     # must not advance the Run's deterministic ID sequence or open a journal attempt.
     token = current_execution.set(None)
@@ -694,8 +696,12 @@ async def verify_open(store, trusted, ref):
                 call, binding, control, fingerprint_only=data.get("fingerprint_format") == "jsonl"
             )
         )
+    except (StopRequested, TimeoutError) as exc:
+        raise ModelError("source_authorization_unavailable", 503) from exc
     finally:
         current_execution.reset(token)
+    if result in {"database_query_timeout", "database_unavailable"}:
+        raise ModelError("source_authorization_unavailable", 503)
     return isinstance(result, DatabaseResult) and open_digest(result) == data.get("fingerprint")
 
 

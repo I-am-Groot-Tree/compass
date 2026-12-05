@@ -797,7 +797,11 @@ class RuntimeStore:
                 )
             ).all()
             messages = {str(m.id): message_snapshot(m) for m in rows}
-            view = deepcopy(run.public_view)
+            view = {
+                **run.public_view,
+                "run": dict(run.public_view["run"]) if run.public_view.get("run") else {},
+                "objects": dict(run.public_view.get("objects") or {}),
+            }
             for seq, row in entries:
                 packet = dict(row["packet"], seq=seq)
                 reduce_packet(view, messages, packet)
@@ -921,9 +925,11 @@ class RuntimeStore:
             assert assistant is not None
             if status == "completed" and delivery is not None:
                 from compass_agent.context_runtime.delivery import persist_delivery
+                from compass_agent.context_runtime.source_access import recheck_enabled
 
                 refs = assistant.source_refs or []
-                if any(ref.get("kind") == "transient" for ref in refs):
+                enforce_sources = recheck_enabled(self)
+                if enforce_sources and any(ref.get("kind") == "transient" for ref in refs):
                     if answer_acceptance is not None:
                         raise ModelError("delivery_conflict", 409)
                     answer = (
@@ -931,7 +937,12 @@ class RuntimeStore:
                         "可使用支持历史读取的连接重新生成。"
                     )
                 else:
-                    events = [*events, persist_delivery(tx, session, run, delivery, refs)]
+                    events = [
+                        *events,
+                        persist_delivery(
+                            tx, session, run, delivery, refs, allow_transient=not enforce_sources
+                        ),
+                    ]
             from compass_agent.runtime.answer_publication import committed_message
 
             value, _ = committed_message(tx, run, assistant)
@@ -1015,7 +1026,10 @@ class RuntimeStore:
 
             require_run_sources(self, run_id, context)
         elif self.context_enabled:
-            raise ModelError("source_access_denied", 403)
+            from compass_agent.context_runtime.source_access import recheck_enabled
+
+            if recheck_enabled(self):
+                raise ModelError("source_access_denied", 403)
         with Session(self.engine, expire_on_commit=False) as tx:
             item = tx.scalar(
                 select(AgentArtifact).where(

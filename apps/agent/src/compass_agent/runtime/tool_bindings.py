@@ -325,6 +325,7 @@ class RunToolBindings:
                 journal.run_id,
                 self.trusted,
                 epoch=journal.epoch,
+                journal=journal,
             )
         if self.controlled and step.index >= self.controlled.budget.limits.steps:
             raise AutonomyStopped("max_steps")

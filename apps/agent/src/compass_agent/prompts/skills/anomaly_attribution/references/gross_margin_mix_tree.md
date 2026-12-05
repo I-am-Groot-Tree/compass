@@ -22,38 +22,30 @@
 ### 辛普森悖论硬判据
 当主要子品类自身毛利率持平或上升（纯率效应 $\ge 0$），而整体净毛利率下滑（结构移位效应 $< 0$ 且解释了绝大部分跌幅）时，必须定性为**销售结构向低毛利单元移位（Mix Shift）主导**，禁止归咎于子品类降价或成本失控。
 
-## 4. 沙箱核算与多产物输出范式（`python_analysis` 可用时）
-在 `python_analysis` 中读取 `data["rows"]` 计算各子单元 `rate_pp` 与 `mix_pp` 后，可将拆解表写入 `os.path.join(artifacts_dir, "contribution-breakdown.csv")`，将瀑布图保存至 `chart_path`（或 `artifacts_dir/attribution-waterfall.png`），如需正式报告可参照 `templates/attribution_report.md` 写入 `artifacts_dir/attribution-report.md`。
+## 4. 沙箱核算与图表产物（`python_analysis` 可用时）
+计算各子单元 `rate_pp` 与 `mix_pp` 后，将定量拆解字典赋给 `result`，并用 `matplotlib` 绘图保存至预注入路径 `chart_path`（`plt.savefig(chart_path, dpi=150, bbox_inches="tight")`）以归档 PNG 产物。
 
-## 5. `core` 核心表速查与合并 CTE 模板（直接改写，避免逐表试探）
-- **核心表与关联键**：`core.revenue_entry`（收入分录，`amount_cent`、`recognized_at`、`available_at`）、`core.cost_entry`（成本分录，`amount_cent`、`recognized_at`、`available_at`）、`core.order_unit`（`(tenant_id, order_unit_id)` 关联 `sku_id` 与 `order_id`）、`core.sku` → `core.spu` → `core.category`（`category_name`）、`core.procurement_revision`（采购调价记录）。
-- **单次 CTE 拉齐双期分品类收入与成本模板**：
+## 5. 授权取数优先级与单次 CTE 模板（禁止反复扫描 `information_schema`）
+- **取数铁律**：
+  1. **首选授权指标**：先调用 `resolve_semantics` + `query_metric` 拉取 `finance.gross_profit`、`finance.net_revenue`、`finance.gross_margin` 等已发布毛利指标（按品类/渠道切分）。
+  2. **直连 SQL 成本边界**：普通分析师账号（如 `_a_all` / `_a_east`）默认无 `core.cost_entry`、`core.cost_period` 及 `inventory_lot.unit_cost_cent` 读取权限。若 `query_metric` 已返回毛利数据，或 `core.cost_entry` 返回无权限，**严禁遍历 `information_schema` 猜测其他成本列**；若工作区存在多个数据库连接，首次定位含 `core.revenue_entry` 的 Retail 连接后后续统一传入该 `connection_id`。
+  3. **核心表结构**：`core.revenue_entry`(`tenant_id, order_unit_id, region_id, entry_type` 取 `'DELIVERY'`/`'RETURN_ACCEPTED'`, `quantity_delta, amount_cent, recognized_at`)、`core.order_unit`(`tenant_id, order_unit_id, order_id, sku_id, gross_cent, discount_cent, net_cent`)、`core.order_header`(`tenant_id, order_id, channel_id, region_id, ordered_at`)、`core.channel`(`tenant_id, channel_id, channel_name`)、`core.sku`(`tenant_id, sku_id, spu_id`) → `core.spu`(`tenant_id, spu_id, category_id, spu_name`) → `core.category`(`tenant_id, category_id, category_name`)；完备性表 `ops.source_watermark`(`tenant_id, source_system, complete_through, status`)、`ops.asset_period_status`(`tenant_id, asset_id, period_start, period_end, status, reason_code`)。
+- **单次 CTE 拉齐双期分品类确认净收入、吊牌额与折让结构模板**（直连 `core` 默认可用，显式 `ON`）：
 ```sql
-WITH rev AS (
-  SELECT to_char(date_trunc('month', r.recognized_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM') AS ym,
-         cat.category_name AS dim, sum(r.amount_cent)/100.0 AS rev_yuan
-  FROM core.revenue_entry r
-  JOIN core.order_unit u USING(tenant_id, order_unit_id)
-  JOIN core.sku sk USING(tenant_id, sku_id)
-  JOIN core.spu sp USING(tenant_id, spu_id)
-  JOIN core.category cat ON cat.tenant_id = sp.tenant_id AND cat.category_id = sp.category_id
-  WHERE to_char(date_trunc('month', r.recognized_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM') IN ('2025-07', '2025-08')
-  GROUP BY 1, 2
-), cost AS (
-  SELECT to_char(date_trunc('month', c.recognized_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM') AS ym,
-         cat.category_name AS dim, sum(c.amount_cent)/100.0 AS cost_yuan
-  FROM core.cost_entry c
-  JOIN core.order_unit u USING(tenant_id, order_unit_id)
-  JOIN core.sku sk USING(tenant_id, sku_id)
-  JOIN core.spu sp USING(tenant_id, spu_id)
-  JOIN core.category cat ON cat.tenant_id = sp.tenant_id AND cat.category_id = sp.category_id
-  WHERE to_char(date_trunc('month', c.recognized_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM') IN ('2025-07', '2025-08')
-  GROUP BY 1, 2
-)
-SELECT coalesce(rev.ym, cost.ym) AS ym, coalesce(rev.dim, cost.dim) AS dim,
-       round(coalesce(rev.rev_yuan, 0)::numeric, 2) AS rev_yuan,
-       round(coalesce(cost.cost_yuan, 0)::numeric, 2) AS cost_yuan,
-       round((coalesce(rev.rev_yuan, 0) - coalesce(cost.cost_yuan, 0))::numeric, 2) AS gp_yuan
-FROM rev FULL OUTER JOIN cost USING(ym, dim)
-ORDER BY dim, ym;
+SELECT to_char(date_trunc('month', r.recognized_at AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM') AS ym,
+       cat.category_name AS dim,
+       sum(r.quantity_delta) AS net_qty,
+       round(sum(r.amount_cent)/100.0, 2) AS rev_yuan,
+       round(sum(u.gross_cent * r.quantity_delta)/100.0, 2) AS gross_yuan,
+       round(sum(u.discount_cent * r.quantity_delta)/100.0, 2) AS discount_yuan
+FROM core.revenue_entry r
+JOIN core.order_unit u ON u.tenant_id = r.tenant_id AND u.order_unit_id = r.order_unit_id
+JOIN core.sku sk ON sk.tenant_id = u.tenant_id AND sk.sku_id = u.sku_id
+JOIN core.spu sp ON sp.tenant_id = sk.tenant_id AND sp.spu_id = sk.spu_id
+JOIN core.category cat ON cat.tenant_id = sp.tenant_id AND cat.category_id = sp.category_id
+WHERE r.recognized_at >= '2025-07-01T00:00:00+08' AND r.recognized_at < '2025-09-01T00:00:00+08'
+  AND r.entry_type IN ('DELIVERY', 'RETURN_ACCEPTED')
+GROUP BY 1, 2
+ORDER BY dim, ym
+LIMIT 50;
 ```

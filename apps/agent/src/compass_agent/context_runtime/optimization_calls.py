@@ -175,6 +175,38 @@ def restore_budget(journal, budget, refs):
     from compass_agent.runtime.entities import AgentAttempt, AgentStep
     from compass_agent.runtime.private_state import digest
 
+    preloaded = (
+        getattr(journal, "_preloaded_attempts_by_id", None)
+        if getattr(journal, "rebuilding", False)
+        else None
+    )
+    if preloaded:
+        pending_refs = []
+        for ref in dict.fromkeys(refs):
+            identifier = UUID(ref)
+            if identifier in journal.context_accounted_attempts:
+                continue
+            cached = preloaded.get(identifier)
+            if cached is None:
+                pending_refs.append(ref)
+                continue
+            s_kind, s_acc_id, a_run_id, a_out_ctx, a_out_sha = cached
+            if (
+                a_run_id != journal.run_id
+                or s_kind not in {"ctx_select", "ctx_compact"}
+                or s_acc_id != identifier
+            ):
+                raise ModelError("checkpoint_corrupt", 409)
+            value = journal.store.private.open(journal.run_id, "attempt-output", a_out_ctx)
+            if digest(value) != a_out_sha:
+                raise ModelError("checkpoint_corrupt", 409)
+            for key, amount in value.get("budget", {}).items():
+                setattr(budget, key, getattr(budget, key) + amount)
+            journal.context_accounted_attempts.add(identifier)
+        if not pending_refs:
+            return
+        refs = pending_refs
+
     with Session(journal.store.engine) as tx:
         for ref in dict.fromkeys(refs):
             identifier = UUID(ref)

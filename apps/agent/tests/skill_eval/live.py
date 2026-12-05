@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import os
 import re
 import time
@@ -12,7 +11,6 @@ from uuid import UUID, uuid4
 
 import httpx
 import psycopg
-
 from compass_agent.schemas import TenantScope, TrustedContext
 
 from .metrics import CaseResult
@@ -41,8 +39,10 @@ def _resolve_defaults(
 ) -> tuple[UUID, UUID, UUID, UUID]:
     with psycopg.connect(dsn) as conn:
         prov = conn.execute(
-            "SELECT id FROM model_provider WHERE alias = %s AND enabled = true LIMIT 1",
-            (provider_alias,),
+            "SELECT id FROM model_provider "
+            "WHERE (alias = %s OR api_model = %s OR catalog_id = %s) AND enabled = true "
+            "ORDER BY chat_visible DESC, created_at ASC LIMIT 1",
+            (provider_alias, provider_alias, provider_alias),
         ).fetchone()
         if prov is None:
             raise RuntimeError(f"Enabled model_provider alias '{provider_alias}' not found in DB")
@@ -137,6 +137,7 @@ def _check_spurious_rejected(case: dict[str, Any], answer_text: str) -> bool | N
 def evaluate_live_case(
     case: dict[str, Any],
     *,
+    group: str = "v2_progressive",
     agent_url: str = "http://127.0.0.1:8102",
     provider_alias: str = "gpt-6.1-sol",
     tenant_id: str | None = None,
@@ -167,6 +168,7 @@ def evaluate_live_case(
     session_id: str | None = None
     last_run_id: str | None = None
     run_ids: list[str] = []
+    timed_out = False
     t0 = time.perf_counter()
 
     slash_ids = list(case.get("slash_skill_ids", ()))
@@ -181,7 +183,7 @@ def evaluate_live_case(
             }
             if session_id:
                 body["sessionId"] = session_id
-            if idx == len(turns) - 1 and slash_ids:
+            if idx == len(turns) - 1 and slash_ids and group != "v0_none":
                 body["constraints"] = {
                     "toolSelection": {
                         "packs": [],
@@ -193,7 +195,8 @@ def evaluate_live_case(
             resp = client.post("/v1/analysis/sessions/submit", headers=headers, json=body)
             if resp.status_code != 202:
                 raise RuntimeError(
-                    f"POST /v1/analysis/sessions/submit failed ({resp.status_code}): {resp.text[:400]}"
+                    f"POST /v1/analysis/sessions/submit failed "
+                    f"({resp.status_code}): {resp.text[:400]}"
                 )
             accepted = resp.json()
             session_id = accepted["sessionId"]
@@ -232,11 +235,30 @@ def evaluate_live_case(
                 )
                 if m_resp.status_code == 200:
                     payload = m_resp.json()
-                    for item in payload.get("items") or []:
-                        if isinstance(item, dict) and item.get("role") == "assistant":
-                            txt = (item.get("content") or {}).get("text") or ""
+                    deltas: list[str] = []
+                    for pkt in payload.get("packets") or []:
+                        if not isinstance(pkt, dict):
+                            continue
+                        if last_run_id and str(pkt.get("runId")) != str(last_run_id):
+                            continue
+                        ev = pkt.get("event") or {}
+                        etype = ev.get("type")
+                        ep = ev.get("payload") or {}
+                        if etype == "message.upsert" and ep.get("role") == "assistant":
+                            txt = (ep.get("content") or {}).get("text") or ""
                             if txt:
                                 projected_answer = txt
+                                deltas.clear()
+                        elif etype == "message.delta" and ep.get("text"):
+                            deltas.append(str(ep["text"]))
+                    if not projected_answer and deltas:
+                        projected_answer = "".join(deltas)
+                    if not projected_answer:
+                        for item in payload.get("items") or []:
+                            if isinstance(item, dict) and item.get("role") == "assistant":
+                                txt = (item.get("content") or {}).get("text") or ""
+                                if txt:
+                                    projected_answer = txt
                     if not projected_answer:
                         for run_obj in payload.get("runs") or []:
                             for m in (run_obj.get("messages") or {}).values():
@@ -287,7 +309,8 @@ def evaluate_live_case(
             ]
             if mids:
                 calls = conn.execute(
-                    "SELECT purpose, status, execution FROM model_call WHERE call_id = ANY(%s::uuid[])",
+                    "SELECT purpose, status, execution FROM model_call "
+                    "WHERE call_id = ANY(%s::uuid[])",
                     (mids,),
                 ).fetchall()
 
@@ -309,7 +332,37 @@ def evaluate_live_case(
                 skill_nodes.append(val)
             elif val.get("kind") == "tool":
                 tool_nodes.append(val)
-    # Fallback: assistant text from public_view messages
+    # Fallback: assistant text from agent_message DB rows or public_view
+    if not answer_text:
+        with psycopg.connect(dsn) as conn:
+            msg_row = conn.execute(
+                "SELECT public_content FROM agent_message "
+                "WHERE run_id = %s AND channel = 'conversation' AND role = 'assistant' LIMIT 1",
+                (last_run_id,),
+            ).fetchone()
+            if msg_row and isinstance(msg_row[0], dict):
+                txt = msg_row[0].get("text") or ""
+                if txt:
+                    answer_text = str(txt)
+            if not answer_text and os.environ.get("COMPASS_RUNTIME_STATE_KEY"):
+                from compass_agent.models.secrets import SecretStore
+
+                ss = SecretStore(os.environ["COMPASS_RUNTIME_STATE_KEY"])
+                priv_rows = conn.execute(
+                    "SELECT private_content FROM agent_message "
+                    "WHERE run_id = %s AND private_content IS NOT NULL ORDER BY ordinal DESC",
+                    (last_run_id,),
+                ).fetchall()
+                for (priv_bytes,) in priv_rows:
+                    try:
+                        opened = ss.open(bytes(priv_bytes).decode(), "runtime-state")
+                        if opened.get("kind") == "final-answer":
+                            txt = (opened.get("data") or {}).get("text") or ""
+                            if txt:
+                                answer_text = str(txt)
+                                break
+                    except Exception:
+                        continue
     if not answer_text:
         for msg in (public_view or {}).get("messages", []):
             if isinstance(msg, dict) and msg.get("role") == "assistant":

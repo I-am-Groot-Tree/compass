@@ -8,7 +8,11 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from compass_agent.context_runtime.source_access import allows, assistant_message
+from compass_agent.context_runtime.source_access import (
+    allows,
+    assistant_message,
+    recheck_enabled,
+)
 from compass_agent.execution_context import execution_path
 from compass_agent.runtime.entities import AgentAttempt, AgentRun, AgentSession, AgentStep
 from compass_agent.runtime.private_state import digest
@@ -158,7 +162,11 @@ class ContextResults:
         if manifest is None or manifest.get("sessionId") != str(self.session_id):
             raise ToolRejected("result_reference_unavailable")
         refs = manifest["sourceDeps"]
-        if any(r.get("kind") == "transient" for r in refs) and origin_id != self.journal.run_id:
+        if (
+            recheck_enabled(self.journal.store)
+            and any(r.get("kind") == "transient" for r in refs)
+            and origin_id != self.journal.run_id
+        ):
             raise ToolRejected("result_source_expired")
         if not allows(
             self.journal.store, trusted, refs, epoch=self.journal.epoch, raise_unavailable=True

@@ -86,7 +86,7 @@ def registration(
         ):
             raise ToolRejected("tool_scope_denied")
 
-    async def execute(args, context):
+    async def execute(args, context, *, yield_boundary: bool = True):
         from compass_agent.execution_context import current_execution
 
         journal = current_execution.get()
@@ -167,6 +167,7 @@ def registration(
                         execute(
                             {**args, "connectionId": str(b.connection_id or b.workspace_id)},
                             replace(context, call_id=f"{context.call_id}:{i}"),
+                            yield_boundary=False,
                         )
                         for i, b in enumerate(allowed_bindings)
                     )
@@ -226,7 +227,16 @@ def registration(
             )
         )
         result = await context.control.perform(
-            lambda: (query or query_database)(call, binding, context.control), timeout_s=8
+            lambda: (
+                query(call, binding, context.control)
+                if query
+                else (
+                    query_database(call, binding, context.control)
+                    if yield_boundary
+                    else query_database(call, binding, context.control, yield_boundary=False)
+                )
+            ),
+            timeout_s=12,
         )
         t_sql = asyncio.get_running_loop().time()
         if not isinstance(result, DatabaseResult):

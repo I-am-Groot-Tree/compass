@@ -153,9 +153,11 @@ def freeze_skill_work_entry(
 
     binding = getattr(journal, "context_binding", None) or {}
     generation = binding.get("generation")
-    if not isinstance(generation, int):
+    settings = getattr(journal.store, "source_settings", None) or getattr(journal, "settings", None)
+    skills_enabled = bool(getattr(settings, "compass_skills_enabled", True)) if settings else True
+    if not isinstance(generation, int) or not skills_enabled:
         empty_state = {
-            "generation": 0,
+            "generation": generation if isinstance(generation, int) else 0,
             "sync_source": "prompt_db_reader",
             "eligible_ids": [],
             "excluded": [],
@@ -172,7 +174,6 @@ def freeze_skill_work_entry(
     manifests = load_generation_manifests(tx, generation)
     sync_source = "prompt_db_reader"
     if manifests:
-        settings = getattr(journal.store, "source_settings", None)
         bundle_root = getattr(settings, "compass_skills_bundle_root", "work/runtime/skills-bundles")
         try:
             _, sync_source = SkillBundleSyncer(bundle_root).ensure_materialized(tx, generation)

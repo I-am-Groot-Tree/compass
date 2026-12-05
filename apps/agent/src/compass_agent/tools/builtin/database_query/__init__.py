@@ -261,7 +261,11 @@ def _bounded_result(raw_rows: list[tuple[str]], offset: int | None) -> DatabaseR
 
 
 async def query_database(
-    call: ToolCall, binding: AuthorizedDatabaseBinding, control: ToolControl
+    call: ToolCall,
+    binding: AuthorizedDatabaseBinding,
+    control: ToolControl,
+    *,
+    yield_boundary: bool = True,
 ) -> DatabaseResult | RunToolError | ActionableToolError:
     from compass_agent.execution_context import recorded
 
@@ -276,6 +280,7 @@ async def query_database(
         },
         lambda: query_database_live(call, binding, control),
         DatabaseResult | RunToolError | ActionableToolError,
+        yield_boundary=yield_boundary,
         # read_database drains and closes its connection before returning a value.
         settled_on_return=True,
     )

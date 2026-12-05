@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import replace
 
+from compass_agent.execution_context import BoundaryYield
 from compass_agent.schemas import ToolCall
 from compass_agent.tools.contracts import (
     PhaseCanceled,
@@ -193,7 +194,16 @@ async def dispatch_batch(
                     result.cleanup == "unconfirmed"
                     or result.reason_code in REVOKED
                     or result.status in {"canceled", "timeout"}
-                    or (policy.failure_mode == "stop" and result.status not in {"ok", "empty"})
+                    or (
+                        policy.failure_mode == "stop"
+                        and result.status not in {"ok", "empty"}
+                        and not (
+                            policy.mode == "parallel"
+                            and item.tool.policy.effect == "read_only"
+                            and result.status == "error"
+                            and result.cleanup == "confirmed"
+                        )
+                    )
                 )
                 if must_stop:
                     stopped = True
@@ -231,6 +241,8 @@ async def dispatch_batch(
             if not task.done() and not task.cancelling():
                 task.cancel()
         await settled_workers
+        if isinstance(error, BoundaryYield):
+            raise
         for call, item, result in zip(calls, prepared, results, strict=True):
             if call.id not in emitted:
                 context.emit(

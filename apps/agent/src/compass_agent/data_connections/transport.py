@@ -43,8 +43,8 @@ async def open_connection(binding: AuthorizedDatabaseBinding, run_id: UUID):
         raise DatabaseIdentityMismatch("bounded cancel unavailable")
     options = (
         "-c default_transaction_read_only=on "
-        "-c statement_timeout=5000 "
-        "-c idle_in_transaction_session_timeout=8000"
+        "-c statement_timeout=10000 "
+        "-c idle_in_transaction_session_timeout=15000"
     )
     async with asyncio.timeout(3):
         return await psycopg.AsyncConnection.connect(

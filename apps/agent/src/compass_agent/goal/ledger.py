@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from compass_agent.context_runtime.source_access import (
     allows,
     read_private,
+    recheck_enabled,
     record_sources_locked,
     save_private,
 )
@@ -271,7 +272,7 @@ class Ledger:
                 return None
             body = self.store.private.open(goal.id, "ledger", entry.private_body)
             refs = body.get("sourceRefs", [])
-            if any(ref.get("kind") == "transient" for ref in refs):
+            if recheck_enabled(self.store) and any(ref.get("kind") == "transient" for ref in refs):
                 return None
             if not allows(self.store, context.trusted, refs, raise_unavailable=True):
                 return None

@@ -16,8 +16,8 @@
 ## 3. 跨源证据对齐要求
 检索质检召回通报、尺码改版通知、仓配停运或支付网关故障纪要时，必须核对受影响 SKU 编码段、仓库覆盖区域与故障起止时间窗是否与异常订单集合精确重合。
 
-## 4. `core` 核心表速查与合并 CTE 模板（直接改写，避免逐表试探）
-- **核心表与关联键**：`core.refund`（退款/退货记录，`amount_cent`、`status`、`refund_type`、`attempted_at`）、`core.order_header` & `core.order_unit`（订单与履约件）、`core.stock_allocation_attempt`（锁库尝试记录，`site_id`、`region_id`、`sku_id`、`requested_qty`、`available_before_qty`、`outcome`、`attempted_at`）、`core.inventory_document` & `core.inventory_document_line`（库存单据与补货/入库恢复路径）、`core.sku` → `core.spu` → `core.category`。
+## 4. `core` 核心表速查与合并 SQL 模板（直接改写，避免逐表试探）
+- **核心表与关联键**：`core.refund`（退款/退货记录，`tenant_id, order_id, region_id, amount_cent, status` 大写 `'SUCCEEDED'`, `refund_type, attempted_at`）、`core.payment`（`status` 大写 `'SUCCEEDED'`, `amount_cent, attempted_at`）、`core.order_header`（`tenant_id, order_id, channel_id, region_id, ordered_at, order_date, payable_cent`）、`core.channel`（`tenant_id, channel_id, channel_name`）、`core.order_unit`（`tenant_id, order_unit_id, order_id, sku_id, net_cent`）、`core.stock_allocation_attempt`（`site_id, region_id, sku_id, requested_qty, available_before_qty, outcome, attempted_at`）、`core.inventory_document` & `core.inventory_document_line`、`core.sku` → `core.spu` → `core.category`。可视化拆解图在 `python_analysis` 中统一保存至 `chart_path`。
 - **单次 CTE 排查按日锁库失败模板**：
 ```sql
 SELECT (attempted_at AT TIME ZONE 'Asia/Shanghai')::date AS dt,
