@@ -622,7 +622,12 @@ class RunService(RuntimeTurn):
             from compass_agent.context_runtime.source_access import require_run_sources
 
             await asyncio.to_thread(
-                require_run_sources, journal.store, journal.run_id, context, epoch=journal.epoch
+                require_run_sources,
+                journal.store,
+                journal.run_id,
+                context,
+                epoch=journal.epoch,
+                journal=journal,
             )
         return await recorded(
             "routing_host"

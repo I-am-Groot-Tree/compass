@@ -197,6 +197,7 @@ async def call_classifier(
             journal.run_id,
             context,
             epoch=journal.epoch,
+            journal=journal,
         )
         sources = frame["receipt"].get("sourceDeps", ())
         if not await asyncio.to_thread(

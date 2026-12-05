@@ -224,8 +224,12 @@ class OutboxPublisher:
 
     async def flush(self, run_id):
         if self.store.distributed:
-            async with self.concurrency:
-                await self.flush_shared(run_id)
+            async with self.channel(run_id):
+                for _ in range(8):
+                    async with self.concurrency:
+                        await self.flush_shared(run_id)
+                    if not await asyncio.to_thread(self.store.pending, run_id, limit=1):
+                        break
             return
         async with self.channel(run_id):
             self.require_owner()
@@ -252,7 +256,7 @@ class OutboxPublisher:
             return
         try:
             # Re-read under the publish lease so no prior publisher can hide a partially sent batch.
-            pending = await asyncio.to_thread(self.store.pending, run_id, limit=32)
+            pending = await asyncio.to_thread(self.store.pending, run_id, limit=128)
             if not pending:
                 return
             await self.streams.validate(lease)

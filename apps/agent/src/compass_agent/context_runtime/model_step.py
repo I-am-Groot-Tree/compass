@@ -541,10 +541,24 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                 ],
             )
 
-            if not await asyncio.to_thread(
-                allows, journal.store, trusted, optimization["sourceDeps"], raise_unavailable=True
-            ):
-                raise ModelError("context_access_changed", 403)
+            opt_sig = (
+                hashlib.sha256(
+                    canonical([trusted.model_dump(mode="json"), optimization["sourceDeps"]])
+                ).hexdigest()
+                if getattr(journal, "rebuilding", False)
+                else None
+            )
+            if not (opt_sig and opt_sig in journal.rebuilt_allowed_digests):
+                if not await asyncio.to_thread(
+                    allows,
+                    journal.store,
+                    trusted,
+                    optimization["sourceDeps"],
+                    raise_unavailable=True,
+                ):
+                    raise ModelError("context_access_changed", 403)
+                if opt_sig and getattr(journal, "rebuilding", False):
+                    journal.rebuilt_allowed_digests.add(opt_sig)
         if (
             (
                 binding.get("answerProtocol", 1) >= 3
@@ -577,9 +591,19 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                 journal.run_id,
                 trusted,
                 epoch=journal.epoch,
+                journal=journal,
             )
 
         def recheck():
+            recheck_sig = (
+                hashlib.sha256(
+                    canonical(["recheck", receipt["tools"], receipt["sources"]])
+                ).hexdigest()
+                if getattr(journal, "rebuilding", False)
+                else None
+            )
+            if recheck_sig and recheck_sig in journal.rebuilt_allowed_digests:
+                return
             with Session(journal.store.engine) as tx:
                 require_tool_bindings(tx, journal.run_id, trusted, receipt["tools"])
                 current = sources(tx, trusted.scope)
@@ -591,6 +615,8 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
                     and binding.get("answerProtocol", 1) < 2
                 ):
                     raise ModelError("context_access_changed", 403)
+            if recheck_sig and getattr(journal, "rebuilding", False):
+                journal.rebuilt_allowed_digests.add(recheck_sig)
 
         await asyncio.to_thread(recheck)
         if receipt.get("metricSources"):

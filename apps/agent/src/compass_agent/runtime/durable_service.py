@@ -3,7 +3,6 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from copy import deepcopy
 from threading import Lock
 from traceback import extract_tb
 from uuid import UUID, uuid4, uuid5
@@ -132,7 +131,7 @@ class ProgressSink:
         self.service, self.run_id, self.epoch = service, run_id, epoch
         self.pending = []
         run = service.store.read_run(run_id)
-        self.known = deepcopy(run.public_view["objects"])
+        self.known = dict(run.public_view["objects"])
         self.async_publication = (
             run.config_snapshot.get("contextRuntime", {}).get("answerProtocol") == 3
         )
@@ -394,7 +393,7 @@ class DurableRuntime:
             except Exception:
                 # Keep pending events for retry; maintain() owns readiness and owner recovery.
                 pass
-            await asyncio.sleep(0.05)
+            await asyncio.sleep(0.15)
 
     async def maintain(self):
         while not self.closing:
@@ -595,7 +594,16 @@ class DurableRuntime:
             journal = ExecutionJournal(
                 self.store, self.publisher, run_id, epoch, access=lambda: self.access.check(context)
             )
-            journal.capabilities = lambda: self.access.capabilities(context)
+
+            async def cached_capabilities():
+                if journal.rebuilding and journal.rebuilt_capabilities_cache is not None:
+                    return dict(journal.rebuilt_capabilities_cache)
+                grants = await self.access.capabilities(context)
+                if journal.rebuilding:
+                    journal.rebuilt_capabilities_cache = dict(grants)
+                return grants
+
+            journal.capabilities = cached_capabilities
             journal.fault = self.fault
             if hasattr(executor.models, "repository"):
                 journal.model_secrets = executor.models.repository.secrets

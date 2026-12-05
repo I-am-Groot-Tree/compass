@@ -252,3 +252,48 @@ def test_table_observations_preserve_business_keys_and_redact_sensitive_columns(
     assert storage_value({"content": content})["content"] == content
     second, _, _ = ContextSecurityGuard().enforce(clean, context())
     assert second[0].message.content == content
+
+
+def test_source_access_recheck_toggle_respects_environment_and_relaxes_gates(monkeypatch):
+    from types import SimpleNamespace
+
+    from compass_agent.context_runtime.source_access import allows, recheck_enabled
+    from compass_agent.context_runtime.stream_answer import stream_artifact
+
+    monkeypatch.delenv("COMPASS_SOURCE_ACCESS_RECHECK_ENABLED", raising=False)
+    assert Settings().compass_source_access_recheck_enabled is True
+    for env in ("local", "test", "showcase"):
+        cfg = Settings(
+            compass_source_access_recheck_enabled=False,
+            compass_observability_environment=env,
+        )
+        assert cfg.compass_source_access_recheck_enabled is False
+    for env in ("staging", "production"):
+        with pytest.raises(ValueError):
+            Settings(
+                compass_source_access_recheck_enabled=False,
+                compass_observability_environment=env,
+            )
+
+    strict_store = SimpleNamespace(source_settings=Settings())
+    relaxed_store = SimpleNamespace(
+        source_settings=Settings(
+            compass_source_access_recheck_enabled=False,
+            compass_observability_environment="local",
+        )
+    )
+    refs = [{"kind": "transient", "epoch": "expired"}, {"kind": "source_set_blocked"}]
+    ctx = context()
+    assert recheck_enabled(strict_store) is True
+    assert recheck_enabled(relaxed_store) is False
+    assert allows(strict_store, ctx, refs) is False
+    assert allows(relaxed_store, ctx, refs) is True
+
+    evidence = {"e1": {"kind": "query", "sourceRefs": [{"kind": "transient"}]}}
+    with pytest.raises(ValueError):
+        stream_artifact("markdown", evidence, "# 结论", "node-1", "2026-12-05")
+    delivery = stream_artifact(
+        "markdown", evidence, "# 结论", "node-1", "2026-12-05", allow_transient=True
+    )
+    assert delivery is not None
+    assert delivery.name == "report.md"

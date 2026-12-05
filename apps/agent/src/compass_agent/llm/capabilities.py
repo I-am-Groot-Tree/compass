@@ -122,8 +122,11 @@ def validate_input(
         raise RuntimeFailure("capability_not_supported")
     if (binding.kind == "llm") != isinstance(request, GenerateInput):
         raise RuntimeFailure("capability_not_supported")
-    data = request.model_dump(mode="json", exclude={"continuation_token"})
-    if len(json.dumps(data, ensure_ascii=False).encode()) > limits.visible_input_bytes:
+    data = request.model_dump(mode="json", exclude_none=True, exclude={"continuation_token"})
+    if (
+        len(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode())
+        > limits.visible_input_bytes
+    ):
         raise RuntimeFailure("validation_failed")
     if isinstance(request, GenerateInput):
         if len(request.messages) > limits.messages or len(request.tools) > limits.tools:

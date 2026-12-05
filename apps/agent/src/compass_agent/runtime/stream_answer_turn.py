@@ -6,7 +6,11 @@ from hashlib import sha256
 from uuid import uuid5
 
 from compass_agent.context_runtime.answer_verification import check_access
-from compass_agent.context_runtime.source_access import read_private, save_private
+from compass_agent.context_runtime.source_access import (
+    read_private,
+    recheck_enabled,
+    save_private,
+)
 from compass_agent.context_runtime.stream_answer import (
     citations_for,
     evidence_prompt,
@@ -77,6 +81,15 @@ async def execute_stream_answer_turn(
         def transition():
             # Wall-clock reserve decisions must replay across lease owners unchanged.
             key = f"answer/v3/phase/{path}/{state.steps[-1].index}"
+            msg_id = uuid5(journal.run_id, "context:" + key)
+            preloaded_msgs = getattr(journal, "_preloaded_messages", None)
+            if (
+                getattr(journal, "rebuilding", False)
+                and preloaded_msgs
+                and msg_id in preloaded_msgs
+            ):
+                saved = journal.store.private.open(journal.run_id, key, preloaded_msgs[msg_id])
+                return saved["transition"]
             with journal.store.transaction() as tx:
                 _, run = journal.store.lock(tx, journal.run_id)
                 journal.store.require_epoch(run, journal.epoch)
@@ -171,7 +184,9 @@ async def execute_stream_answer_turn(
                 "thinking": False if streaming else request.thinking,
                 "reasoning_effort": None if streaming else request.reasoning_effort,
                 "max_tokens": min(
-                    8192, limits.max_output_tokens or request.max_tokens, *output_caps
+                    8192,
+                    limits.max_output_tokens or (8192 if streaming else 4096),
+                    *output_caps,
                 ),
             }
         ), None
@@ -221,6 +236,7 @@ async def execute_stream_answer_turn(
             body,
             f"{path}/model:{step.id}",
             journal.context_date.isoformat(),
+            allow_transient=not recheck_enabled(journal.store),
         )
         identifier = str(uuid5(journal.run_id, f"answer-v3:{path}:{step.id}"))
         acceptance = {

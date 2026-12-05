@@ -140,9 +140,12 @@ def main(argv: list[str] | None = None) -> int:
         order_index = {c["id"]: i for i, c in enumerate(cases)}
         by_id: dict[str, tuple[Any, dict[str, Any]]] = {}
 
+        live_group: EvalGroup = args.group[0] if len(args.group) == 1 else "v2_progressive"
+
         def _run_one(case_obj: dict[str, Any]) -> tuple[str, Any, dict[str, Any]]:
             res, detail = evaluate_live_case(
                 case_obj,
+                group=live_group,
                 agent_url=args.agent_url,
                 provider_alias=args.provider_alias,
                 tenant_id=args.tenant_id,
@@ -169,10 +172,11 @@ def main(argv: list[str] | None = None) -> int:
                 partial = {
                     "report_version": 1,
                     "mode": "live",
+                    "group": live_group,
                     "provider_alias": args.provider_alias,
                     "completed_cases": len(ordered_now),
                     "total_cases": len(cases),
-                    "records": {"v2_progressive": [asdict(r) for r, _ in ordered_now]},
+                    "records": {live_group: [asdict(r) for r, _ in ordered_now]},
                     "live_details": [d for _, d in ordered_now],
                 }
                 tmp = out_path.with_suffix(".partial.json")
@@ -186,11 +190,12 @@ def main(argv: list[str] | None = None) -> int:
             input_usd_per_million=args.input_usd_per_million,
             output_usd_per_million=args.output_usd_per_million,
         )
-        summaries = {"v2_progressive": summary}
+        summaries = {live_group: summary}
         gates = evaluate_release_gates(summaries, None)
         report = {
             "report_version": 1,
             "mode": "live",
+            "group": live_group,
             "provider_alias": args.provider_alias,
             "generated_at": datetime.now(UTC).isoformat(),
             "dataset_version": data["dataset_version"],
@@ -199,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             "v1_vs_v2_skill_token_reduction": None,
             "release_gates": gates,
             "summaries": summaries,
-            "records": {"v2_progressive": [asdict(r) for r in live_results]},
+            "records": {live_group: [asdict(r) for r in live_results]},
             "live_details": live_details,
         }
     else:

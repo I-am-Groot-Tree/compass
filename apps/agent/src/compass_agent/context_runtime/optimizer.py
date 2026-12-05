@@ -125,8 +125,9 @@ class ContextOptimizer:
                 f"{frame['receipt']['stepKey']}/append/{i}" for i in range(len(self.active))
             ]
         effective_limit = input_budget(limits, value.max_tokens)
-        hard = min(effective_limit, FRAME_BYTE_LIMIT)
-        watermark = int(effective_limit * 0.7)
+        safe_frame_limit = FRAME_BYTE_LIMIT - 8192
+        hard = min(effective_limit, safe_frame_limit)
+        watermark = min(int(effective_limit * 0.7), int(safe_frame_limit * 0.85))
 
         def measured(candidate):
             extra = frame["receipt"]["budget"].get("protocolExtra", 0)

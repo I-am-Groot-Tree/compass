@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     compass_context_optimization_enabled: bool = True
     compass_context_snapshot_ttl_days: int = Field(default=14, ge=1, le=365)
     compass_context_security_mode: Literal["enforce", "audit_only"] = "enforce"
+    compass_source_access_recheck_enabled: bool = True
+    compass_skills_enabled: bool = True
     compass_contextops_mcp_enabled: bool = True
     compass_context_results_root: str = "work/runtime/tool-results"
     compass_context_scope_profiles: list[ScopeRule] = Field(default_factory=list, max_length=512)
@@ -93,6 +95,19 @@ class Settings(BaseSettings):
             and self.compass_observability_environment not in {"local", "test"}
         ):
             raise ValueError("context audit_only requires a local or test environment")
+        if (
+            not self.compass_source_access_recheck_enabled
+            and self.compass_observability_environment not in {"local", "test", "showcase"}
+        ):
+            raise ValueError(
+                "disabling source access recheck requires a local, test, or showcase environment"
+            )
+        if not self.compass_skills_enabled and self.compass_observability_environment not in {
+            "local",
+            "test",
+            "showcase",
+        }:
+            raise ValueError("disabling skills requires a local, test, or showcase environment")
         return self
 
     compass_metric_dictionary_path: str = ""

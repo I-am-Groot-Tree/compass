@@ -419,8 +419,8 @@ def complete_delivery(task, text, state, step, journal, *, allow_verified_report
     return receipt
 
 
-def persist_delivery(tx, session, run, file, refs):
-    if any(ref.get("kind") == "transient" for ref in refs):
+def persist_delivery(tx, session, run, file, refs, *, allow_transient: bool = False):
+    if not allow_transient and any(ref.get("kind") == "transient" for ref in refs):
         raise ModelError("source_not_reopenable", 409)
     step = tx.scalar(
         select(AgentStep).where(AgentStep.run_id == run.id, AgentStep.node_key == file.node_key)

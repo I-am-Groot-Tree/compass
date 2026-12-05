@@ -374,3 +374,20 @@ async def test_canceling_input_adapter_joins_pending_read_before_return():
     with pytest.raises(PhaseCanceled) as canceled:
         await task
     assert canceled.value.cleanup_confirmed and finished.is_set()
+
+
+@pytest.mark.anyio
+async def test_dispatch_batch_propagates_boundary_yield_without_rejected_event():
+    from compass_agent.execution_context import BoundaryYield
+
+    events = []
+
+    async def yielding_handler(_args, _ctx):
+        raise BoundaryYield()
+
+    entry = registration("read", yielding_handler)
+    d = dispatcher(entry)
+    c = replace(context("read"), emit=events.append)
+    with pytest.raises(BoundaryYield):
+        await dispatch_batch(d, (call("read"),), c, ToolBatchPolicy())
+    assert not any(ev.status in {"rejected", "failed", "canceled"} for ev in events)

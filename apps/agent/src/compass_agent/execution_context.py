@@ -10,6 +10,10 @@ current_execution: ContextVar[Any] = ContextVar("durable_execution", default=Non
 execution_path: ContextVar[str] = ContextVar("execution_path", default="root")
 
 
+class BoundaryYield(BaseException):
+    pass
+
+
 def uuid4():
     journal = current_execution.get()
     return journal.identifier(execution_path.get()) if journal else random_uuid()
@@ -33,6 +37,7 @@ async def recorded(
     *,
     definition=None,
     budget=None,
+    yield_boundary=True,
     settled_on_return=False,
 ):
     journal = current_execution.get()
@@ -46,5 +51,6 @@ async def recorded(
         result_type,
         definition=definition,
         budget=budget,
+        yield_boundary=yield_boundary,
         settled_on_return=settled_on_return,
     )

@@ -11,7 +11,11 @@ from compass_agent.context_runtime.answer_verification import (
     review_material,
 )
 from compass_agent.context_runtime.answers import ANSWER, AnswerReview, answer_schema
-from compass_agent.context_runtime.source_access import read_private, save_private
+from compass_agent.context_runtime.source_access import (
+    read_private,
+    recheck_enabled,
+    save_private,
+)
 from compass_agent.execution_context import current_execution, execution_path
 from compass_agent.harness.contracts import RepeatStep, RunFailure
 from compass_agent.runtime.context import generate_input
@@ -168,7 +172,9 @@ async def execute_answer_turn(
         request = request.model_copy(
             update={
                 "max_tokens": min(
-                    8192, limits.max_output_tokens or request.max_tokens, *output_caps
+                    8192,
+                    limits.max_output_tokens or (8192 if reviewing or fallback else 4096),
+                    *output_caps,
                 )
             }
         )
@@ -222,10 +228,14 @@ async def execute_answer_turn(
         from compass_agent.context_runtime.answer_artifacts import build_artifact
 
         try:
-            if record["candidate"].get("artifact") and any(
-                ref.get("kind") == "transient"
-                for item in evidence().values()
-                for ref in item["sourceRefs"]
+            if (
+                recheck_enabled(journal.store)
+                and record["candidate"].get("artifact")
+                and any(
+                    ref.get("kind") == "transient"
+                    for item in evidence().values()
+                    for ref in item["sourceRefs"]
+                )
             ):
                 raise ValueError(
                     "当前来源只支持即时读取。请改用支持历史读取的来源生成附件，"

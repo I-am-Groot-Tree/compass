@@ -111,10 +111,10 @@ def citations_for(run_id, body, ordered):
     return {"anchors": anchors, "details": details}
 
 
-def stream_artifact(format, evidence, body, node_key, as_of):
+def stream_artifact(format, evidence, body, node_key, as_of, *, allow_transient: bool = False):
     if format is None:
         return None
-    if any(
+    if not allow_transient and any(
         ref.get("kind") == "transient" for item in evidence.values() for ref in item["sourceRefs"]
     ):
         raise ValueError("当前来源仅支持即时读取，无法保存附件。")

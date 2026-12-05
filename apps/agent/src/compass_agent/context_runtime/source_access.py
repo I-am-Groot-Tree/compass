@@ -110,7 +110,16 @@ def _verified_read(check):
         time.sleep(0.15)
 
 
+def recheck_enabled(store=None) -> bool:
+    settings = getattr(store, "source_settings", None)
+    if settings is None:
+        return True
+    return bool(getattr(settings, "compass_source_access_recheck_enabled", True))
+
+
 def allows(store, context, refs, *, epoch=None, live_since=None, raise_unavailable=False):
+    if not recheck_enabled(store):
+        return True
     refs = refs or []
     if not refs:
         return True
@@ -290,12 +299,30 @@ def source_denial(refs):
     return ModelError("source_access_denied", 403, reason_code=reason)
 
 
-def require_run_sources(store, run_id, context, *, epoch=None):
+def require_run_sources(store, run_id, context, *, epoch=None, journal=None):
+    if journal is None:
+        from compass_agent.execution_context import current_execution
+
+        candidate = current_execution.get()
+        if candidate is not None and getattr(candidate, "run_id", None) == run_id:
+            journal = candidate
     with Session(store.engine) as tx:
         message = assistant_message(tx, run_id)
         refs = message.source_refs if message else []
+    rebuilding = bool(journal is not None and getattr(journal, "rebuilding", False))
+    signature = None
+    if rebuilding:
+        from compass_agent.runtime.private_state import digest
+
+        has_transient = any(r.get("kind") == "transient" for r in (refs or ()))
+        epoch_scope = str(epoch) if has_transient else None
+        signature = digest([context.model_dump(mode="json"), refs or [], epoch_scope])
+        if signature == getattr(journal, "rebuilt_run_source_digest", None):
+            return
     if not allows(store, context, refs, epoch=epoch, raise_unavailable=True):
         raise source_denial(refs)
+    if rebuilding and journal is not None:
+        journal.rebuilt_run_source_digest = signature
 
 
 def require_search_sources(journal, context, *, refs=None, epoch=None):
