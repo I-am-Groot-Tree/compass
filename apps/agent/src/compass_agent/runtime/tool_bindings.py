@@ -405,16 +405,20 @@ class RunToolBindings:
                 if isinstance(binding, McpBinding):
                     from compass_agent.tools.tool_search_engine import extract_tool_display_meta
 
-                    _, server_name, _, _ = (
-                        extract_tool_display_meta(entry) if entry else ("", "MCP", "", "")
+                    remote_short, server_name, _, _ = (
+                        extract_tool_display_meta(entry)
+                        if entry
+                        else (binding.remote_name, "MCP", "", "")
                     )
                     fields["origin"] = ExecutionOrigin(
                         kind="mcp",
-                        toolName=binding.remote_name,
+                        toolName=remote_short,
                         serverId=str(binding.connection_id),
                         serverName=server_name,
                     )
-                    fields["title"] = binding.remote_name[:160]
+                    fields["title"] = remote_short[:160]
+                if value.mcp_app and value.status == "ok":
+                    fields["mcpApp"] = value.mcp_app
                 if value.environment == "sandbox":
                     fields["executor"] = ExecutionEnvironment(
                         kind="sandbox", runtime="Python", environmentId=value.environment_id

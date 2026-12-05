@@ -97,6 +97,19 @@ export default async function Page({
         allowed.add("schedule");
         if (search.schedule !== undefined) uuid.parse(search.schedule);
       }
+      if (pageId === "capabilities-mcp") {
+        allowed.add("tab");
+        if (
+          search.tab !== undefined &&
+          !["egress", "servers", "search", "policies", "lifecycle"].includes(String(search.tab))
+        )
+          throw new ApplicationError("validation_failed", "页面参数无效。");
+      }
+      if (pageId === "security-audit") {
+        allowed.add("tab");
+        if (search.tab !== undefined && !["web", "mcp"].includes(String(search.tab)))
+          throw new ApplicationError("validation_failed", "页面参数无效。");
+      }
       if (pairs.some(([key]) => !allowed.has(key)))
         throw new ApplicationError("validation_failed", "页面参数无效。");
       const query = pageQuery.parse(

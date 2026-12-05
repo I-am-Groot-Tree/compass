@@ -40,6 +40,7 @@ from compass_agent.schemas import (
     TrustedContext,
     WaitView,
 )
+from compass_agent.settings import get_settings
 
 router = APIRouter(prefix="/v1/analysis", tags=["sessions"])
 internal_router = APIRouter(prefix="/v1/internal/analysis", tags=["runtime-events"])
@@ -392,6 +393,43 @@ async def decide(
         response.status_code = 409
     elif command.decision == "approve":
         service.schedule(run_id, executor, context)
+    elif command.decision == "reject" and context.scope.kind == "tenant":
+        settings = get_settings()
+        if settings.mcp_gateway_url and settings.mcp_gateway_service_secret.get_secret_value():
+            from sqlalchemy import select as sa_select
+
+            from compass_agent.runtime.entities import AgentWait
+            from compass_agent.tools.mcp.gateway_bridge import sync_gateway_approval_decision
+
+            def _read_gateway_approval_id() -> str | None:
+                with service.store.transaction() as tx:
+                    wait = tx.scalar(
+                        sa_select(AgentWait).where(
+                            AgentWait.id == command.wait_id, AgentWait.run_id == run_id
+                        )
+                    )
+                    if wait is None or not wait.private_proposal:
+                        return None
+                    priv = service.store.private.open(run_id, "proposal", wait.private_proposal)
+                    if isinstance(priv, dict) and priv.get("kind") == "mcp_gateway_l3":
+                        return str(priv.get("gatewayApprovalId") or "") or None
+                    return None
+
+            try:
+                gw_approval_id = await asyncio.to_thread(_read_gateway_approval_id)
+                if gw_approval_id:
+                    await sync_gateway_approval_decision(
+                        gateway_url=settings.mcp_gateway_url,
+                        service_secret=settings.mcp_gateway_service_secret.get_secret_value(),
+                        approval_id=gw_approval_id,
+                        tenant_id=context.scope.tenant_id,
+                        workspace_id=context.scope.workspace_id,
+                        decision="rejected",
+                        decider_user_id=context.actor_user_id,
+                        reason="用户拒绝执行",
+                    )
+            except Exception:
+                pass
     response.headers["Cache-Control"] = "no-store"
     return receipt
 

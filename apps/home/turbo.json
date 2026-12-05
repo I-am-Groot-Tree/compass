@@ -56,7 +56,13 @@
         "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
         "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.md",
-        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html"
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/chat-mcp-apps-prototype.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html"
       ],
       "outputs": [
         ".next/**",
@@ -125,7 +131,13 @@
         "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
         "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.md",
-        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html"
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/chat-mcp-apps-prototype.html",
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html"
       ],
       "outputs": []
     }

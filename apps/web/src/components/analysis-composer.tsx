@@ -118,6 +118,22 @@ export function AnalysisComposer({
     },
     [api],
   );
+  useEffect(() => {
+    function handleMcpAppSync(event: Event) {
+      const detail = (event as CustomEvent<{ summary?: string }>).detail;
+      const summary = detail?.summary?.trim();
+      if (!summary) return;
+      setQuestion((prev) =>
+        prev.trim()
+          ? `${prev.trim()}\n基于视图下钻结论：${summary}`
+          : `基于视图下钻结论：${summary} 请给出针对性经营动作建议。`,
+      );
+      api.setDirty(true);
+      focusInput();
+    }
+    window.addEventListener("compass:mcp-app-sync", handleMcpAppSync);
+    return () => window.removeEventListener("compass:mcp-app-sync", handleMcpAppSync);
+  }, [api, focusInput]);
   const workflowPrefilled = useRef(false);
   const workflowName = workflow?.name;
   const prefillWorkflow = useCallback(

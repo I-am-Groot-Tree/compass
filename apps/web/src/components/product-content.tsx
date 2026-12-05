@@ -16,6 +16,8 @@ import { PromptOpsPage } from "@/features/promptops/page";
 import { ContextOpsPage } from "@/features/contextops/page";
 import { ModelsPages } from "@/features/models/pages";
 import { PluginsPage } from "@/features/plugins/page";
+import { McpGatewayPage } from "@/features/mcp-gateway/page";
+import { SecurityAlertsPage } from "@/features/security/alerts-page";
 import type { WorkflowAssetRef } from "@/client/analysis-run";
 import { isModelContract } from "@/contracts/model-contract";
 
@@ -73,6 +75,10 @@ export function ProductContent({ payload }: { payload: PagePayload }) {
       </section>
     ) : ["platform-models", "capabilities-models"].includes(page.id) ? (
       <ModelsPages payload={payload} />
+    ) : page.id === "capabilities-mcp" && tenantId && workspaceId ? (
+      <McpGatewayPage payload={payload} scope={{ tenantId, workspaceId }} />
+    ) : page.id === "security-alerts" ? (
+      <SecurityAlertsPage payload={payload} />
     ) : page.id === "platform-promptops" ? (
       <PromptOpsPage />
     ) : page.id === "data-documents" ? (

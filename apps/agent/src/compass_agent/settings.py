@@ -166,6 +166,10 @@ class Settings(BaseSettings):
     compass_mcp_local_fixture_origins: str = ""
     compass_mcp_enforce_allowlist: bool = False
     compass_mcp_allow_private_network: bool = True
+    mcp_gateway_url: str = Field(default="", validation_alias="MCP_GATEWAY_URL")
+    mcp_gateway_service_secret: SecretStr = Field(
+        default=SecretStr(""), validation_alias="MCP_GATEWAY_SERVICE_SECRET"
+    )
     compass_tool_search_mode: Literal["auto", "always", "off"] = "auto"
     compass_tool_search_eager_limit: int = Field(default=6, ge=0, le=16)
     compass_tool_search_eager_bytes: int = Field(default=16384, ge=2048, le=49152)

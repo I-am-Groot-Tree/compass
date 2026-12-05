@@ -471,6 +471,31 @@ export function createQueryService({ context: ctx, digest, newId }: Dependencies
         case "admin-overview":
           pageData.overview = await overview(token, tenantId!);
           break;
+        case "capabilities-mcp": {
+          const access = await ctx.access.current(actor, tenantId!);
+          if (mayOpenAggregate(access, "workspaces.read")) {
+            pageData.workspaces = await ctx.access.workspaces(
+              tenantId!,
+              allowedWorkspaceIds(access, ["workspaces.read"]),
+              { ...query, page: 1, limit: 100, q: "" },
+            );
+          }
+          if (view.tenantCapabilities.includes("members.read")) {
+            pageData.members = await ctx.access.members(tenantId!, {
+              ...query,
+              page: 1,
+              limit: 100,
+              q: "",
+            });
+          }
+          break;
+        }
+        case "security-alerts": {
+          const access = await ctx.access.current(actor, tenantId!);
+          const exportIds = allowedWorkspaceIds(access, ["audit.read", "audit.export"]);
+          pageData.canExportAudit = exportIds === null || exportIds.length > 0;
+          break;
+        }
         case "security-audit": {
           pageData.audit = await audit(token, tenantId!, auditFilter);
           const access = await ctx.access.current(actor, tenantId!);

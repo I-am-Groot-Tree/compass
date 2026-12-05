@@ -1148,6 +1148,28 @@ class ExecutionDetail(RunContractModel):
     output: str | None = Field(default_factory=lambda: None, max_length=32 * 1024)
 
 
+class McpAppRef(RunContractModel):
+    """Bounded (< 1 KiB) MCP App UI reference safe for public RunExecutionNode & SSE."""
+
+    resource_uri: str = Field(
+        alias="resourceUri",
+        min_length=6,
+        max_length=160,
+        pattern=r"^ui://[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_./-]{0,95}$",
+    )
+    server_slug: str = Field(
+        alias="serverSlug",
+        min_length=2,
+        max_length=64,
+        pattern=r"^[a-z0-9][a-z0-9_-]{1,63}$",
+    )
+    title: str = Field(min_length=1, max_length=80)
+    initial_args: dict[str, str | int | float | bool | None] = Field(
+        default_factory=dict, alias="initialArgs", max_length=8
+    )
+    trace_id: str | None = Field(default_factory=lambda: None, alias="traceId", max_length=64)
+
+
 class RunExecutionNode(RunContractModel):
     """Execution snapshot with optional detail for currently authorized viewers."""
 
@@ -1174,6 +1196,7 @@ class RunExecutionNode(RunContractModel):
     depends_on: list[RunUUID] = Field(default_factory=list, alias="dependsOn", max_length=16)
     display: ExecutionDisplay = Field(default_factory=ExecutionDisplay)
     detail: ExecutionDetail | None = Field(default_factory=lambda: None)
+    mcp_app: McpAppRef | None = Field(default_factory=lambda: None, alias="mcpApp")
 
     @model_validator(mode="after")
     def validate_node(self):
@@ -1187,6 +1210,8 @@ class RunExecutionNode(RunContractModel):
             and not (self.kind == "tool" and self.origin.server_id and self.origin.tool_name)
         ):
             raise ValueError("MCP calls require server and tool identity")
+        if self.mcp_app is not None and self.kind != "tool":
+            raise ValueError("mcpApp belongs to a tool execution node")
         if self.scheduling is not None and self.kind != "group":
             raise ValueError("scheduling belongs to an execution group")
         for kind in ("workflow", "skill", "subagent"):

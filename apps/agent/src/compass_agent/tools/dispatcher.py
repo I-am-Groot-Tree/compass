@@ -435,6 +435,7 @@ class ToolDispatcher:
                             else {"status": result.status, "code": result.reason_code}
                         ).decode(),
                         operation=tool_operation(prepared.tool.name, prepared.args),
+                        mcp_app=receipt.mcp_app if receipt else None,
                     )
                 )
 

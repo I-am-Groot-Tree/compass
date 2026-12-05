@@ -3,6 +3,7 @@ import {
   PERMISSION_IDS,
   type Permission,
   type TenantRole,
+  type WorkspaceRole,
 } from "./permissions.ts";
 import { reject } from "../../../platform/errors.ts";
 
@@ -14,6 +15,7 @@ export type CurrentAccess = {
   authzVersion: string;
   tenantPermissions: readonly Permission[];
   workspacePermissions: ReadonlyMap<string, readonly Permission[]>;
+  workspaceRoles?: ReadonlyMap<string, WorkspaceRole>;
 };
 
 export function allowed(access: CurrentAccess, action: Permission, scope: Scope): boolean {

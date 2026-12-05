@@ -16,6 +16,7 @@ import { CitedAnswer } from "./cited-answer";
 import { DurableRunActions } from "./durable-run-actions";
 import { AppLink } from "./shell/app-link";
 import { SkillArtifactCard } from "./skill-artifact-group";
+import { McpAppHostCard } from "./mcp-app-card";
 import { RunBoards } from "@/features/boards/preview";
 import { WorkflowSaveCard } from "./workflow-save-card";
 import { withDatabaseQuerySummary } from "./ui/database-query-summary";
@@ -589,6 +590,12 @@ export const AnalysisRunTurn = memo(function AnalysisRunTurn({
           <StreamingAnswer source={waiting.proposal.summary} onReveal={onReveal} />
         </section>
       )}
+      {scope &&
+        turn.execution
+          ?.filter((node) => node.status === "completed" && Boolean(node.mcpApp))
+          .map((node) => (
+            <McpAppHostCard key={`mcp-app-${node.id}`} mcpApp={node.mcpApp!} scope={scope} />
+          ))}
       {scope && turn.runId && showBoards && (
         <RunBoards key={turn.runId + ":" + scriptCompletions} runId={turn.runId} scope={scope} />
       )}

@@ -6,14 +6,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const apps = ["home", "web", "agent", "memory"];
+export const apps = ["home", "web", "agent", "memory", "mcp-gateway"];
 const actions = ["up", "status", "logs", "down"];
 
 export function parseArgs(args) {
   if (args.includes("--help") || args.includes("-h")) return { help: true };
   const [action = "up", app, ...extra] = args;
   if (!actions.includes(action) || extra.length || (app && !apps.includes(app)))
-    throw new Error("Usage: pnpm run deploy [home|web|agent|memory]");
+    throw new Error("Usage: pnpm run deploy [home|web|agent|memory|mcp-gateway]");
   if (action === "down" && app)
     throw new Error("deploy:down stops the whole project; it does not accept an app.");
   return { action, selected: app ? [app] : [...apps] };
@@ -50,6 +50,7 @@ export function deploymentPlan(selected) {
   const migrations = [
     ...(selected.includes("agent") ? ["migrate"] : []),
     ...(selected.includes("web") ? ["web-migrate"] : []),
+    ...(selected.includes("mcp-gateway") ? ["mcp-gateway-migrate"] : []),
   ];
   const running = [
     ...selected,
@@ -139,6 +140,8 @@ export async function deploy(
     "home",
     "--profile",
     "memory",
+    "--profile",
+    "mcp-gateway",
   ];
   const compose = (params, settings = {}) => docker([...prefix, ...params], settings);
   docker(["info", "--format", "{{.OSType}}"], capture);

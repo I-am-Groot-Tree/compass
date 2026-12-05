@@ -1,8 +1,8 @@
 # 应用
 
-每个目录对应可独立启动、检查和构建的应用。当前有 [产品官网](home/README.md)、[Web / BFF](web/README.md)、[Agent](agent/README.md) 和 [Memory](memory/README.md)。从根目录使用 `pnpm dev -F <应用短名>` 启动。应用之间通过 HTTP 契约通信。
+每个目录对应可独立启动、检查和构建的应用。当前有 [产品官网](home/README.md)、[Web / BFF](web/README.md)、[Agent](agent/README.md)、[Memory](memory/README.md) 和 [MCP 工具网关](mcp-gateway/README.md)。从根目录使用 `pnpm dev -F <应用短名>` 启动。应用之间通过 HTTP 与 MCP 契约通信。
 
-Web 和官网使用 Next.js，Agent 和 Memory 使用 Python 3.13。Agent 副本在各自进程内消费共享队列。同镜像的 Scheduler 角色负责到期计划交付。离线业务数据工具见 [tools/data-seed](../tools/data-seed/README.md)，队列和定时执行见 [第 20 课运行说明](../docs/lesson-20-production-runtime.md)。
+Web 和官网使用 Next.js，MCP 工具网关使用 Node.js 24 + TypeScript，Agent 和 Memory 使用 Python 3.13。Agent 副本在各自进程内消费共享队列。同镜像的 Scheduler 角色负责到期计划交付。离线业务数据工具见 [tools/data-seed](../tools/data-seed/README.md)，队列和定时执行见 [第 20 课运行说明](../docs/lesson-20-production-runtime.md)。
 
 ## 数据与业务职责
 

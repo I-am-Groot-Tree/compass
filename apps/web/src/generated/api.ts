@@ -4584,6 +4584,24 @@ export interface components {
             /** Source Version */
             source_version: string;
         };
+        /**
+         * McpAppRef
+         * @description Bounded (< 1 KiB) MCP App UI reference safe for public RunExecutionNode & SSE.
+         */
+        McpAppRef: {
+            /** Initialargs */
+            initialArgs?: {
+                [key: string]: string | number | boolean | null;
+            };
+            /** Resourceuri */
+            resourceUri: string;
+            /** Serverslug */
+            serverSlug: string;
+            /** Title */
+            title: string;
+            /** Traceid */
+            traceId?: string | null;
+        };
         /** McpConnectionDelete */
         McpConnectionDelete: {
             /** Revision */
@@ -6801,6 +6819,7 @@ export interface components {
              * @enum {string}
              */
             kind: "model" | "narration" | "tool" | "workflow" | "skill" | "subagent" | "group";
+            mcpApp?: components["schemas"]["McpAppRef"] | null;
             /** Modelcallid */
             modelCallId?: string | null;
             origin?: components["schemas"]["ExecutionOrigin"] | null;

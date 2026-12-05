@@ -677,6 +677,75 @@
       "type": "object"
     },
     "JsonValue": {},
+    "McpAppRef": {
+      "additionalProperties": false,
+      "description": "Bounded (< 1 KiB) MCP App UI reference safe for public RunExecutionNode & SSE.",
+      "properties": {
+        "initialArgs": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxProperties": 8,
+          "title": "Initialargs",
+          "type": "object"
+        },
+        "resourceUri": {
+          "maxLength": 160,
+          "minLength": 6,
+          "pattern": "^ui://[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9_./-]{0,95}$",
+          "title": "Resourceuri",
+          "type": "string"
+        },
+        "serverSlug": {
+          "maxLength": 64,
+          "minLength": 2,
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$",
+          "title": "Serverslug",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "traceId": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Traceid"
+        }
+      },
+      "required": [
+        "resourceUri",
+        "serverSlug",
+        "title"
+      ],
+      "title": "McpAppRef",
+      "type": "object"
+    },
     "ProductRunParams": {
       "additionalProperties": false,
       "properties": {
@@ -1272,6 +1341,16 @@
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "mcpApp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/McpAppRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "modelCallId": {
           "anyOf": [

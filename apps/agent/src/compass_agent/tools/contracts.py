@@ -148,6 +148,7 @@ class ExecutionReceipt:
     context_result: dict | None = field(default=None, repr=False)
     governed: bool = field(default=False, repr=False)
     source_deps: tuple[dict, ...] | None = field(default=None, repr=False)
+    mcp_app: dict | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,6 +180,7 @@ class ToolExecutionEvent:
     environment_id: str | None = None
     output_json: str | None = field(default=None, repr=False)
     operation: str | None = None
+    mcp_app: dict | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)

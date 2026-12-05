@@ -44,6 +44,7 @@ export const governanceIcons: Record<string, NavigationIconName> = {
   "admin-overview": "chart",
   data: "database",
   models: "spark",
+  "mcp-gateway": "workflow",
   promptops: "folder",
   contextops: "chart",
   sandbox: "code",

@@ -34,6 +34,7 @@ const input = z.strictObject({
   visibility: z.boolean().optional(),
   capabilityGrants: z.boolean().optional(),
   runEnvironment: z.boolean().optional(),
+  actorContext: z.boolean().optional(),
 });
 export async function POST(request: Request) {
   const expected = process.env.COMPASS_AGENT_SERVICE_TOKEN;
@@ -48,18 +49,21 @@ export async function POST(request: Request) {
     return Response.json({ allowed: false }, { status: 403, headers });
   try {
     const value = input.parse(await readJson(request, 4096));
-    const { details, revision, capabilityGrants, runEnvironment } = await authorizeRuntime(
-      value.context,
-      value.approval,
-      value.capabilityGrants,
-      value.runEnvironment,
-    );
+    const { details, revision, capabilityGrants, runEnvironment, actorContext } =
+      await authorizeRuntime(
+        value.context,
+        value.approval,
+        value.capabilityGrants,
+        value.runEnvironment,
+        value.actorContext,
+      );
     if (value.capabilityGrants && !capabilityGrants)
       return Response.json({ allowed: false }, { status: 403, headers });
     return Response.json(
       {
         allowed: true,
         ...(runEnvironment ? { runEnvironment } : {}),
+        ...(actorContext ? { actorContext } : {}),
         ...(value.visibility ? { visibility: { details, revision } } : {}),
         ...(value.capabilityGrants ? { capabilityGrants, revision } : {}),
       },

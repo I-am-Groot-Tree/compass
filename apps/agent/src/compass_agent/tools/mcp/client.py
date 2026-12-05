@@ -6,12 +6,18 @@ import asyncio
 import ipaddress
 import socket
 from contextlib import AsyncExitStack
+from typing import cast
 from urllib.parse import urlsplit
 
 import httpx2
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from mcp.types import PaginatedRequestParams, Tool, ToolListChangedNotification
+from mcp.types import (
+    PaginatedRequestParams,
+    RequestParamsMeta,
+    Tool,
+    ToolListChangedNotification,
+)
 
 from compass_agent.tools.contracts import ToolRejected, json_bytes
 from compass_agent.tools.mcp.repository import ConnectionConfig
@@ -226,7 +232,7 @@ class McpSession:
                 raise ToolRejected("mcp_catalog_invalid")
             cursors.add(cursor)
 
-    async def call(self, name: str, arguments: dict, timeout: float):
+    async def call(self, name: str, arguments: dict, timeout: float, *, meta: dict | None = None):
         async with asyncio.timeout(timeout), self._slots:
             if self.changed or self.client is None:
                 raise ToolRejected("mcp_catalog_stale")
@@ -234,7 +240,10 @@ class McpSession:
             assert task is not None
             self._calls.add(task)
             try:
-                return await self.client.call_tool(name, arguments, read_timeout_seconds=timeout)
+                req_meta = cast(RequestParamsMeta, meta) if meta else None
+                return await self.client.call_tool(
+                    name, arguments, read_timeout_seconds=timeout, meta=req_meta
+                )
             finally:
                 self._calls.discard(task)
 

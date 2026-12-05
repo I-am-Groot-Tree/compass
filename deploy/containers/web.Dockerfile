@@ -4,6 +4,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install --global pnpm@11.3.0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/package.json
+COPY apps/mcp-gateway/package.json apps/mcp-gateway/package.json
 COPY apps/agent/package.json apps/agent/package.json
 COPY apps/memory/package.json apps/memory/package.json
 ARG COMPASS_NPM_REGISTRY=https://registry.npmjs.org/

@@ -501,7 +501,7 @@ test("platform administrators see every module on platform pages and can switch 
       page.locator(".primary-rail").getByRole("link", { name, exact: true }),
     ).toBeVisible();
   await page.getByRole("link", { name: "管理与治理", exact: true }).click();
-  await expect(page.locator(".secondary-links .nav-item")).toHaveCount(11);
+  await expect(page.locator(".secondary-links .nav-item")).toHaveCount(13);
   await page
     .getByRole("navigation", { name: "二级导航" })
     .getByRole("link", { name: "PromptOps", exact: true })
@@ -773,12 +773,22 @@ test("navigation icons match the canonical prototype and controls retain its den
   );
   const groups = [
     ["报告空间", "folder", ["folder", "file", "chart", "database"]],
-    ["插件", "code", ["grid", "book", "file", "spark", "workflow", "file", "database"]],
-    ["看板", "chart", ["grid", "chart", "database"]],
+    ["插件", "code", ["grid", "book", "file", "spark", "workflow"]],
     [
       "管理与治理",
       "shield",
-      ["chart", "database", "spark", "code", "play", "check", "shield", "book", "users"],
+      [
+        "chart",
+        "database",
+        "spark",
+        "workflow",
+        "code",
+        "play",
+        "check",
+        "shield",
+        "book",
+        "users",
+      ],
     ],
     ["定时任务", "clock", ["clock", "clock"]],
   ] as const;

@@ -304,7 +304,10 @@ class HumanDecisions:
                     from compass_agent.semantic.decisions import apply
 
                     private = self.store.private.open(run.id, "proposal", wait.private_proposal)
-                    if (
+                    if private.get("kind") == "mcp_gateway_l3":
+                        private["deciderUserId"] = str(context.actor_user_id)
+                        wait.private_proposal = self.store.private.seal(run.id, "proposal", private)
+                    elif (
                         private.get("kind", "").startswith("semantic_")
                         or command.choice_id
                         or command.custom_definition

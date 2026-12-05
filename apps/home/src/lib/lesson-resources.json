@@ -392,5 +392,44 @@
         "href": "/resources/lessons/30/ui-prototype.html"
       }
     ]
+  },
+  {
+    "number": 31,
+    "title": "企业级 MCP 工具网关、默认数据场景接入与 MCP App 实战",
+    "description": "以独立应用 apps/mcp-gateway 统一收口多 Agent 工具出口、六维安全质量治理、三个数据场景 MCP Server 与 Chat 沙箱交互微应用。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "企业级 MCP 工具网关与 MCP App · 技术方案",
+        "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/31/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/31/technical-design.md"
+        }
+      },
+      {
+        "id": "code-design",
+        "title": "第 31 课代码设计附录 · 网关拦截管道、只追加审计 DDL 与 MCP App 宿主",
+        "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.html",
+        "href": "/resources/lessons/31/code-design.html",
+        "markdown": {
+          "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.md",
+          "href": "/resources/lessons/31/code-design.md"
+        }
+      },
+      {
+        "id": "chat-mcp-apps-prototype",
+        "title": "第 31 课 · Compass Chat 内嵌 MCP Apps 交互原型",
+        "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/chat-mcp-apps-prototype.html",
+        "href": "/resources/lessons/31/chat-mcp-apps-prototype.html"
+      },
+      {
+        "id": "mcp-gateway-console-prototype",
+        "title": "第 31 课 · 企业级 MCP 工具网关后台交互原型",
+        "source": "mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html",
+        "href": "/resources/lessons/31/mcp-gateway-console-prototype.html"
+      }
+    ]
   }
 ]

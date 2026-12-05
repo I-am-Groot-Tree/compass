@@ -11,7 +11,12 @@ import type {
   PermissionsDto,
 } from "../../../../contracts/web";
 import { effectivePermissions, type CurrentAccess } from "../domain/access-policy";
-import { normalizePermissions, PERMISSION_BY_ID, type Permission } from "../domain/permissions";
+import {
+  normalizePermissions,
+  PERMISSION_BY_ID,
+  type Permission,
+  type WorkspaceRole,
+} from "../domain/permissions";
 
 const tenantColumns =
   'id,slug,name,status,timezone,version::text,authz_version::text AS "authzVersion"';
@@ -110,8 +115,12 @@ export function bindAccess(client: SqlClient): AccessStore {
     );
     const row = rows[0];
     if (!row) reject("not_found");
-    const assigned = await client.query<{ workspace_id: string; permission_keys: Permission[] }>(
-      "SELECT workspace_id,permission_keys FROM web.workspace_member WHERE tenant_id=$1 AND tenant_member_id=$2",
+    const assigned = await client.query<{
+      workspace_id: string;
+      role_key: WorkspaceRole;
+      permission_keys: Permission[];
+    }>(
+      "SELECT workspace_id,role_key,permission_keys FROM web.workspace_member WHERE tenant_id=$1 AND tenant_member_id=$2",
       [tenantId, row.id],
     );
     return {
@@ -121,6 +130,7 @@ export function bindAccess(client: SqlClient): AccessStore {
       authzVersion: row.authz_version,
       tenantPermissions: row.permission_keys,
       workspacePermissions: new Map(assigned.rows.map((r) => [r.workspace_id, r.permission_keys])),
+      workspaceRoles: new Map(assigned.rows.map((r) => [r.workspace_id, r.role_key])),
     };
   }
   return {

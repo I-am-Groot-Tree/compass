@@ -1,6 +1,7 @@
 "use client";
 import { AppLink } from "@/components/shell/app-link";
 import { UiPageHeading } from "@/components/ui/page-heading";
+import { GatewayAuditPanel } from "@/features/security/gateway-audit-panel";
 import { useState } from "react";
 import type { PagePayload, AuditPage } from "@/contracts/page";
 import { useDocumentSession } from "@/components/shell/session-boundary";
@@ -231,7 +232,12 @@ export function GovernancePages({ payload }: { payload: PagePayload }) {
   const { page, pageData, session } = payload,
     api = useDocumentSession();
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [auditTab, setAuditTab] = useState<"web" | "mcp_gateway">(() =>
+      new URL(payload.viewKey, "https://compass.local").searchParams.get("tab") === "mcp"
+        ? "mcp_gateway"
+        : "web",
+    );
   async function exportCsv() {
     if (busy) return;
     setBusy(true);
@@ -291,35 +297,57 @@ export function GovernancePages({ payload }: { payload: PagePayload }) {
   if (page.id === "security-audit")
     return (
       <section className="panel">
-        <UiPageHeading title="Web 审计日志">
-          {pageData.canExportAudit && (
-            <button className="secondary" disabled={busy} onClick={exportCsv}>
-              {busy ? "正在生成…" : "导出 CSV"}
+        <UiPageHeading title={auditTab === "web" ? "Web 审计日志" : "MCP 网关工具调用审计"}>
+          <div className="mcp-inline-actions">
+            <button
+              type="button"
+              className={auditTab === "web" ? "" : "secondary"}
+              onClick={() => setAuditTab("web")}
+            >
+              Web 平台审计
             </button>
-          )}
+            <button
+              type="button"
+              className={auditTab === "mcp_gateway" ? "" : "secondary"}
+              onClick={() => setAuditTab("mcp_gateway")}
+            >
+              MCP 网关工具审计
+            </button>
+            {auditTab === "web" && pageData.canExportAudit && (
+              <button className="secondary" disabled={busy} onClick={exportCsv}>
+                {busy ? "正在生成…" : "导出 CSV"}
+              </button>
+            )}
+          </div>
         </UiPageHeading>
-        <form method="get" className="audit-filters">
-          <label>
-            动作
-            <input name="action" placeholder="例如 member.updated" maxLength={80} />
-          </label>
-          <label>
-            开始时间
-            <input type="datetime-local" name="fromLocal" />
-          </label>
-          <label>
-            结束时间
-            <input type="datetime-local" name="toLocal" />
-          </label>
-          <button className="secondary">筛选</button>
-          <AppLink href={payload.viewKey.split("?")[0]}>清除</AppLink>
-        </form>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
+        {auditTab === "mcp_gateway" ? (
+          <GatewayAuditPanel payload={payload} />
+        ) : (
+          <>
+            <form method="get" className="audit-filters">
+              <label>
+                动作
+                <input name="action" placeholder="例如 member.updated" maxLength={80} />
+              </label>
+              <label>
+                开始时间
+                <input type="datetime-local" name="fromLocal" />
+              </label>
+              <label>
+                结束时间
+                <input type="datetime-local" name="toLocal" />
+              </label>
+              <button className="secondary">筛选</button>
+              <AppLink href={payload.viewKey.split("?")[0]}>清除</AppLink>
+            </form>
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
+            {pageData.audit && <AuditTable data={pageData.audit} />}
+          </>
         )}
-        {pageData.audit && <AuditTable data={pageData.audit} />}
       </section>
     );
   if (page.id === "security-policies")

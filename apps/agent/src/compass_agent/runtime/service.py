@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
@@ -410,6 +411,27 @@ class RunService(RuntimeTurn):
                 and not discover_plugins(binding["scopeProfile"], bool(binding.get("registry")))
             ):
                 return None
+        gateway_enabled = bool(getattr(self.tool_loader, "gateway_enabled", False))
+        actor_roles: tuple[str, ...] = ("analyst",)
+        actor_display_name = "Compass User"
+        if gateway_enabled:
+            actor_info: object = None
+            actor_context_fn = getattr(journal, "actor_context", None)
+            if callable(actor_context_fn):
+                maybe_actor = actor_context_fn()
+                actor_info = await maybe_actor if inspect.isawaitable(maybe_actor) else maybe_actor
+            else:
+                access = getattr(journal, "access", None)
+                if access is not None and hasattr(access, "actor_context"):
+                    actor_info = await access.actor_context(context)
+            if isinstance(actor_info, dict):
+                raw_roles = actor_info.get("roles")
+                if isinstance(raw_roles, list) and raw_roles:
+                    actor_roles = tuple(str(r) for r in raw_roles)
+                if isinstance(actor_info.get("displayName"), str):
+                    actor_display_name = str(actor_info["displayName"])
+
+        caller_role = "scheduler" if (journal and getattr(journal, "scheduled", False)) else "root"
         options: dict = (
             {"defer_catalog_limit": True}
             if self.schedules and journal and journal.schedule_tools
@@ -418,6 +440,7 @@ class RunService(RuntimeTurn):
         if binding and binding.get("answerProtocol", 1) >= 3:
             from uuid import UUID
 
+            from compass_agent.tools.mcp.gateway_bridge import GATEWAY_CONNECTION_ID
             from compass_agent.tools.mcp.repository import owner_key
 
             snapshot = await asyncio.to_thread(journal.catalog_declarations)
@@ -433,6 +456,8 @@ class RunService(RuntimeTurn):
             enabled_modes: dict[UUID, str] = (
                 {k: str(v) for k, v in raw_modes.items()} if isinstance(raw_modes, dict) else {}
             )
+            if gateway_enabled:
+                enabled_modes.setdefault(GATEWAY_CONNECTION_ID, "auto")
             if snapshot is not None:
                 selected = frozenset(
                     UUID(meta["connection_id"])
@@ -441,8 +466,12 @@ class RunService(RuntimeTurn):
                 )
                 journal.default_mcp_server_ids = selected - explicit
             elif explicit:
-                selected = explicit
-                journal.default_mcp_server_ids = frozenset()
+                selected = explicit | (
+                    frozenset({GATEWAY_CONNECTION_ID}) if gateway_enabled else frozenset()
+                )
+                journal.default_mcp_server_ids = (
+                    frozenset({GATEWAY_CONNECTION_ID}) if gateway_enabled else frozenset()
+                )
             else:
                 selected = frozenset(enabled_modes.keys())
                 journal.default_mcp_server_ids = selected
@@ -455,6 +484,18 @@ class RunService(RuntimeTurn):
             if not selected:
                 return None
             options = {"defer_catalog_limit": True, "selected_connection_ids": selected}
+        if gateway_enabled:
+            from compass_agent.tools.mcp.gateway_bridge import gateway_actor_scope
+
+            with gateway_actor_scope(
+                roles=actor_roles,
+                display_name=actor_display_name,
+                caller_role=caller_role,
+                run_id=control.id,
+            ):
+                return await control.perform(
+                    lambda: self.tool_loader.discover(context, control, **options)
+                )
         return await control.perform(lambda: self.tool_loader.discover(context, control, **options))
 
     async def tool_catalog(self, context, journal, entries, discovered, snapshot):

@@ -130,6 +130,7 @@ export async function authorizeRuntime(
   approval: boolean,
   capabilityGrants = false,
   includeRunEnvironment = false,
+  includeActorContext = false,
 ) {
   return withTransaction("query", async (client) => {
     const { identity, access } = bind(client);
@@ -175,6 +176,15 @@ export async function authorizeRuntime(
       }
     }
     const tenant = includeRunEnvironment ? await access.tenant(scope.tenantId) : undefined;
+    const workspaceRole = current.workspaceRoles?.get(scope.workspaceId);
+    const resolvedRoles =
+      current.role === "admin"
+        ? ["admin"]
+        : workspaceRole
+          ? [workspaceRole]
+          : allowed(current, "module.analysis", scope)
+            ? ["analyst"]
+            : ["viewer"];
     return {
       ...(tenant
         ? {
@@ -187,6 +197,14 @@ export async function authorizeRuntime(
         : {}),
       details: current.role === "admin",
       revision: current.authzVersion,
+      ...(includeActorContext
+        ? {
+            actorContext: {
+              roles: resolvedRoles,
+              displayName: user.displayName,
+            },
+          }
+        : {}),
       ...(capabilityGrants
         ? {
             capabilityGrants: {

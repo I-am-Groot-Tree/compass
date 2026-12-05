@@ -23,6 +23,7 @@ globalThis.fetch = async (url) => {
   let status = path === '/api/web/v1/session' ? 401 : 200;
   if (path.includes('overview')) body = {source:'synthetic-fixture', revenue_minor:4000000, orders:397, days:3};
   if (url.includes(':8103/')) body = {status:'ok',service:'compass-memory',stage:'scaffold'};
+  if (url.includes(':8105/')) body = path.includes('oauth-protected-resource') ? {resource:'http://127.0.0.1:8105/mcp'} : {status:'ready'};
   if (path.endsWith('.json')) body = {domains:[]};
   if (${JSON.stringify(fail)} && url.includes(${JSON.stringify(fail)})) status = 503;
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), {status, headers:{'cache-control': path === '/api/web/v1/session' ? 'private, no-store' : 'no-store'}});
@@ -42,6 +43,7 @@ globalThis.fetch = async (url) => {
         COMPASS_WEB_URL: "https://remote.invalid",
         AGENT_API_URL: "https://remote.invalid",
         MEMORY_API_URL: "https://remote.invalid",
+        MCP_GATEWAY_URL: "https://remote.invalid",
         COMPASS_HOME_URL: "https://remote.invalid",
       },
     },
@@ -53,6 +55,7 @@ for (const [app, port] of [
   ["web", 8100],
   ["agent", 8102],
   ["memory", 8103],
+  ["mcp-gateway", 8105],
 ]) {
   test(`local smoke for ${app} requests only its fixed local endpoints`, (t) => {
     const result = smoke(t, ["--local", "--apps", app]);

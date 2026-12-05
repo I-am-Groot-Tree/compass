@@ -1,0 +1,25 @@
+{
+  "owner": "mcp-gateway",
+  "databaseKey": "main",
+  "feature": "965",
+  "from": "empty",
+  "to": "0001_gateway_foundation",
+  "engine": "PostgreSQL 17",
+  "tool": "node-pg-migrate 9.0.0",
+  "sourceRevision": "working-tree; fixed by source SHA-256",
+  "sources": [
+    {
+      "source": "migrations/0001_gateway_foundation.sql",
+      "sha256": "9b62e52d82f92cc46188d2a3d2a21542af3714097953202297539b880130f0cf"
+    }
+  ],
+  "bootstrap": "sql/bootstrap.sql",
+  "bootstrapSha256": "14859928bc567f602ba062e4a11517f51af8c816ff3f5f4af2c2b34cf6faf3a0",
+  "incremental": "sql/upgrades/empty__0001_gateway_foundation.sql",
+  "generate": "pnpm db:sql -F mcp-gateway",
+  "apply": "pnpm db:apply-sql -F mcp-gateway -- --from empty --to 0001_gateway_foundation",
+  "prerequisites": "owned empty mcp-gateway/main database, owner/migrator/runtime roles; managed target checks and lock",
+  "transaction": "single transaction",
+  "dataImpact": "Creates gateway registry, policies, tokens, L3 HITL proposals, alerts and append-only audit ledger",
+  "recovery": "Restore verified backup into a new owned database; verify permissions/revision; revoke sessions before switching"
+}

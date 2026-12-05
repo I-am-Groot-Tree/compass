@@ -95,11 +95,17 @@ async def lifespan(app):
         if settings.compass_sandbox_enabled
         else None
     )
+    from compass_agent.tools.mcp.gateway_bridge import gateway_origin
+
+    gw_origin = gateway_origin(settings.mcp_gateway_url)
+    mcp_local_origins = ",".join(
+        filter(None, [settings.compass_mcp_local_fixture_origins, gw_origin])
+    )
     app.state.tool_loader = ToolLoader(
         repository=lambda: McpRepository(get_engine(), settings.compass_model_encryption_key),
         endpoints=EndpointPolicy(
             settings.compass_mcp_allowed_origins,
-            settings.compass_mcp_local_fixture_origins,
+            mcp_local_origins,
             enforce_allowlist=settings.compass_mcp_enforce_allowlist,
             allow_private_network=settings.compass_mcp_allow_private_network,
         ),
@@ -109,6 +115,8 @@ async def lifespan(app):
             max_concurrency=10,
             failure_mode=settings.compass_tool_failure_mode,
         ),
+        gateway_url=settings.mcp_gateway_url,
+        gateway_secret=settings.mcp_gateway_service_secret.get_secret_value(),
     )
     closing = asyncio.Event()
 

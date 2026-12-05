@@ -37,6 +37,7 @@ def managed_events(store, tx, run, events):
                 node = event["payload"]["value"]
                 node["title"] = {"model": "生成", "tool": "执行工具"}.get(node["kind"], "执行任务")
                 node["summary"] = None
+                node.pop("mcpApp", None)
             else:
                 meta = original["payload"]
                 event = {

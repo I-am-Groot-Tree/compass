@@ -34,6 +34,15 @@ export default defineConfig({
             WEB_AUTH_ALLOW_LOCAL_HTTP: "true",
             WEB_TEST_ISOLATED_BUILD: "true",
             COMPASS_DEMO_ENABLED: "false",
+            ...(process.env.MCP_GATEWAY_URL
+              ? { MCP_GATEWAY_URL: process.env.MCP_GATEWAY_URL }
+              : {}),
+            ...(process.env.MCP_GATEWAY_PUBLIC_URL
+              ? { MCP_GATEWAY_PUBLIC_URL: process.env.MCP_GATEWAY_PUBLIC_URL }
+              : {}),
+            ...(process.env.MCP_GATEWAY_SERVICE_SECRET
+              ? { MCP_GATEWAY_SERVICE_SECRET: process.env.MCP_GATEWAY_SERVICE_SECRET }
+              : {}),
           },
         },
 });

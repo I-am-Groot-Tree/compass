@@ -163,6 +163,7 @@ class ExecutionJournal:
         self.context_questions = {}
         self.prompt_cache = {}
         self.capabilities: Callable[[], Awaitable[dict]] | None = None
+        self.actor_context: Callable[[], Awaitable[dict[str, object]]] | None = None
         from compass_agent.context_runtime.run_facts import facts_for
         from compass_agent.schemas import TrustedContext
 

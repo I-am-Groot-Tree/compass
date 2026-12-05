@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { processTable, terminateProcesses } from "./process-tree.mjs";
 
-export const APP_PORTS = [8100, 8101, 8102, 8103];
+export const APP_PORTS = [8100, 8101, 8102, 8103, 8105];
 
 function canonicalPath(value) {
   try {

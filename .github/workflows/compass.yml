@@ -40,10 +40,16 @@ jobs:
                   output.write(name + '=' + Fernet.generate_key().decode() + '\n')
               output.write('COMPASS_AGENT_SERVICE_TOKEN=' + secrets.token_urlsafe(32) + '\n')
               output.write('COMPASS_SCHEDULER_TOKEN=' + secrets.token_urlsafe(32) + '\n')
+              output.write('MCP_GATEWAY_SERVICE_SECRET=' + secrets.token_urlsafe(32) + '\n')
+              output.write('MCP_GATEWAY_ENCRYPTION_KEY=' + secrets.token_hex(32) + '\n')
           PYTHON
       - run: pnpm check
       - run: pnpm build
       - run: pnpm run deploy
+      - name: MCP Gateway PostgreSQL and Red-Team acceptance
+        env:
+          MCP_GATEWAY_TEST_ADMIN_URL: postgresql://compass:compass_local_only@127.0.0.1:55432/compass
+        run: pnpm test:integration -F mcp-gateway
       - name: Agent replica and Scheduler recovery
         env:
           PYTHONPATH: apps/agent/tests/replica_e2e
@@ -105,7 +111,7 @@ jobs:
             agent_test_pid=$!
             node --input-type=module -e 'for(let i=0;i<60;i++){try{const r=await fetch("http://127.0.0.1:8013/readyz");if(r.ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,500))}process.exit(1)'
           }
-          trap 'kill "${agent_test_pid:-}" "${mcp_test_pid:-}" 2>/dev/null || true' EXIT
+          trap 'kill "${agent_test_pid:-}" "${mcp_test_pid:-}" "${gw_e2e_pid:-}" 2>/dev/null || true' EXIT
           start_agent apps.agent.tests.workflow_e2e_app:app
           pnpm test:e2e -F web -- production-runtime.spec.ts production-runtime-live.spec.ts
           pnpm test:e2e -F web -- hybrid-workflow.spec.ts
@@ -131,6 +137,12 @@ jobs:
           export COMPASS_OBSERVABILITY_INSTANCE_ID=browser-990
           start_agent e2e_app:app
           pnpm test:e2e -F web -- analysis-composer.spec.ts execution-process.spec.ts foundation.spec.ts intent-routing.spec.ts models.spec.ts observability.spec.ts reliability.spec.ts
+          MCP_GATEWAY_PORT=8131 MCP_GATEWAY_PUBLIC_URL=http://127.0.0.1:8131 MCP_GATEWAY_SERVICE_SECRET=ci_gateway_service_secret_965 MCP_GATEWAY_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef MCP_GATEWAY_PROVISION_DATABASE_URL=postgresql://compass:compass_local_only@127.0.0.1:55432/compass MCP_GATEWAY_MIGRATION_DATABASE_URL=postgresql://compass_gateway_migrator:compass_gateway_migration_local_only@127.0.0.1:55432/compass_mcp_gateway_e2e MCP_GATEWAY_DATABASE_URL=postgresql://compass_gateway_runtime:compass_gateway_runtime_local_only@127.0.0.1:55432/compass_mcp_gateway_e2e node apps/mcp-gateway/scripts/db-setup.mjs
+          MCP_GATEWAY_PORT=8131 MCP_GATEWAY_PUBLIC_URL=http://127.0.0.1:8131 MCP_GATEWAY_SERVICE_SECRET=ci_gateway_service_secret_965 MCP_GATEWAY_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef MCP_GATEWAY_DATABASE_URL=postgresql://compass_gateway_runtime:compass_gateway_runtime_local_only@127.0.0.1:55432/compass_mcp_gateway_e2e MCP_GATEWAY_REDTEAM_SIMULATION_ENABLED=true node apps/mcp-gateway/dist/index.js > work/993/mcp-gateway-browser.log 2>&1 &
+          gw_e2e_pid=$!
+          node --input-type=module -e 'for(let i=0;i<40;i++){try{const r=await fetch("http://127.0.0.1:8131/readyz");if(r.ok)process.exit(0)}catch{}await new Promise(r=>setTimeout(r,250))}process.exit(1)'
+          MCP_GATEWAY_URL=http://127.0.0.1:8131 MCP_GATEWAY_PUBLIC_URL=http://127.0.0.1:8131 MCP_GATEWAY_SERVICE_SECRET=ci_gateway_service_secret_965 pnpm test:e2e -F web -- mcp-gateway-and-apps.spec.ts
+          kill "$gw_e2e_pid" || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:

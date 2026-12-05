@@ -54,7 +54,9 @@ def extract_tool_display_meta(entry: RegisteredTool) -> tuple[str, str, str, str
         if prefix.strip():
             server_name = prefix.strip()
         if ": " in rest:
-            _, clean_desc = rest.split(": ", 1)
+            short_candidate, clean_desc = rest.split(": ", 1)
+            if short_candidate.strip():
+                remote_name = short_candidate.strip()
         else:
             clean_desc = rest
     elif isinstance(entry.binding, McpBinding):

@@ -29,3 +29,6 @@
 
 - [素材索引](context/_INDEX.md)
 - [产品需求规格（PRD）](spec/PRD.md)（有效需求与 AC 维护源）
+- [技术方案](design/TECH_DESIGN.md) · [离线阅读版](design/TECH_DESIGN.html)
+- [代码设计附录](design/CODE_DESIGN.md) · [附录离线阅读版](design/CODE_DESIGN.html)
+- [技术方案评审](review/design_review.md)（有条件通过，待确认 D-01 默认端口 `8105`）

@@ -9,6 +9,7 @@ import { handlePromptOps, isPromptOpsRoute } from "./promptops-handler";
 import { handleContextOps } from "./contextops-handler";
 import { handleModelRequest, isModelRoute } from "./model-handler";
 import { handleMcpRequest } from "./mcp-handler";
+import { handleMcpGatewayRequest } from "./mcp-gateway-handler";
 import { handlePluginsRequest } from "./plugins-handler";
 import { handleRetailConnection } from "./retail-connection-handler";
 import * as dto from "../../contracts/web";
@@ -64,6 +65,8 @@ async function dispatchWebRequest(request: Request): Promise<Response> {
     if (["dashboards", "reports", "skills"].includes(path[0]))
       return handleAssetRequest(request, token, path, queryValues(url));
     if (path[0] === "mcp") return handleMcpRequest(request);
+    if (path[0] === "mcp-gateway")
+      return handleMcpGatewayRequest(request, token, path.slice(1), queryValues(url));
     if (path[0] === "plugins") return handlePluginsRequest(request);
     if (path[0] === "knowledge") return handleKnowledge(request, token, path.slice(1));
     if (path[0] === "semantic") return handleSemantic(request, path.slice(1));

@@ -59,6 +59,33 @@ class CurrentAccess:
             raise ModelError("authorization_unavailable", 503)
         return grants
 
+    async def actor_context(self, context) -> dict[str, object]:
+        try:
+            async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
+                response = await client.post(
+                    self.url,
+                    headers={"Authorization": "Bearer " + self.token},
+                    json={
+                        "context": context.model_dump(mode="json"),
+                        "approval": False,
+                        "actorContext": True,
+                    },
+                )
+                if response.status_code != 200 or response.json().get("allowed") is not True:
+                    return {"roles": ["viewer"], "displayName": "Compass User"}
+                raw = response.json().get("actorContext")
+                if not isinstance(raw, dict):
+                    return {"roles": ["viewer"], "displayName": "Compass User"}
+                roles = [
+                    str(r)[:32]
+                    for r in (raw.get("roles") or [])
+                    if isinstance(r, str) and r.strip()
+                ]
+                display = str(raw.get("displayName") or "Compass User")[:120]
+                return {"roles": roles or ["viewer"], "displayName": display}
+        except (httpx.HTTPError, ValueError):
+            return {"roles": ["viewer"], "displayName": "Compass User"}
+
     async def authorize(
         self,
         context,
@@ -604,6 +631,8 @@ class DurableRuntime:
                 return grants
 
             journal.capabilities = cached_capabilities
+            if hasattr(self.access, "actor_context"):
+                journal.actor_context = lambda: self.access.actor_context(context)
             journal.fault = self.fault
             if hasattr(executor.models, "repository"):
                 journal.model_secrets = executor.models.repository.secrets

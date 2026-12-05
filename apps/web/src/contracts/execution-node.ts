@@ -53,6 +53,7 @@ export class ExecutionSequence {
     require(node.kind === "workflow" || node.workflow == null);
     require(node.kind === "skill" || node.skill == null);
     require(node.kind === "subagent" || node.subagent == null);
+    require(node.kind === "tool" || node.mcpApp == null);
     require(
       node.origin?.kind !== "mcp" ||
         (node.kind === "tool" && node.origin.serverId && node.origin.toolName),
