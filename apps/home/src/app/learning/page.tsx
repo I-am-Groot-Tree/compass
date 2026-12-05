@@ -56,10 +56,10 @@ const learnerGuides = [
   },
   {
     step: "04",
-    title: "第 15～30 课逐课独立跟随手册",
+    title: "第 15～31 课逐课独立跟随手册",
     summary:
       "每课独立成篇，按顺序串联该课起点分支、增量 .env、数据库迁移与 SQL、SDD 规格、分批实现与业务验收，看一页做一课。",
-    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/README.md#五第-1530-课独立跟随手册索引",
+    href: "https://github.com/shanggqm/compass/blob/main/docs/guides/README.md#五第-1531-课独立跟随手册索引",
   },
 ] as const;
 

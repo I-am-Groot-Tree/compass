@@ -6,7 +6,7 @@ from dataclasses import asdict, replace
 from time import perf_counter
 from uuid import UUID
 
-from compass_agent.context_runtime.source_access import read_private, save_private
+from compass_agent.context_runtime.source_access import read_private, save_private, upsert_private
 from compass_agent.execution_context import execution_path
 from compass_agent.schemas import TOOL_CATALOG_LIMIT
 from compass_agent.tools.assembler import AssemblyInput, assemble_step, partition_mcp_tools
@@ -378,7 +378,7 @@ async def execute_tool_search(journal, memory_state: dict[str, list[str]], parse
                 merged, rejected, rem_slots, rem_bytes = _admit_within_budget(
                     existing, candidates, search_space, exposed_count, current_bytes
                 )
-                save_private(
+                upsert_private(
                     journal.store,
                     tx,
                     run,

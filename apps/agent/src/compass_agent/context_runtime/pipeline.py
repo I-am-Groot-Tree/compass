@@ -587,6 +587,7 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
     from compass_agent.plugins.entities import PluginCatalogItem
     from compass_agent.runtime.entities import AgentToolBinding
     from compass_agent.tools.mcp.entities import McpConnection
+    from compass_agent.tools.mcp.gateway_bridge import GATEWAY_CONNECTION_ID
     from compass_agent.tools.mcp.service import tool_name
     from compass_agent.workflows.assets import WorkflowAsset
     from compass_agent.workflows.catalog import PREFIX
@@ -598,11 +599,15 @@ def require_tool_bindings(tx, run_id, trusted, tool_names):
                     AgentToolBinding.run_id == run_id, AgentToolBinding.alias == name
                 )
             )
-            conn = (
-                tx.get(McpConnection, UUID(frozen.config_ref))
-                if frozen and frozen.config_ref
-                else None
-            )
+            if not frozen or not frozen.config_ref:
+                raise ModelError("context_access_changed", 403)
+            # Enterprise MCP Gateway tools use a virtual connection ID and are
+            # re-authorized live on every /mcp call by apps/mcp-gateway.
+            if UUID(frozen.config_ref) == GATEWAY_CONNECTION_ID:
+                if name != frozen.original_name:
+                    raise ModelError("context_access_changed", 403)
+                continue
+            conn = tx.get(McpConnection, UUID(frozen.config_ref))
             catalog_disabled = False
             if conn is not None and conn.catalog_item_id is not None:
                 cat = tx.get(PluginCatalogItem, conn.catalog_item_id)

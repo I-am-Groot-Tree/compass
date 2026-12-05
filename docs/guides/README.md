@@ -3,7 +3,7 @@
 本指南采用 **「总—分」结构**，面向《企业级Agent工程架构实战营》学员：
 
 - **总文档（本文 + 2 份前置参考）**：讲清楚三个信息源的分工、两种跟随开发方案、全局前置准备与跨 Tag 数据库原则。
-- **分文档（`lessons/lesson-15.md` ～ `lesson-30.md`）**：**每一课各自独立成篇**，从起点分支、本课环境变量、数据库迁移与 SQL、SDD 规格、开发步骤到验收调优全部按执行顺序写在一页里。做哪一课，只打开对应的那一篇文档即可。
+- **分文档（`lessons/lesson-15.md` ～ `lesson-31.md`）**：**每一课各自独立成篇**，从起点分支、本课环境变量、数据库迁移与 SQL、SDD 规格、开发步骤到验收调优全部按执行顺序写在一页里。做哪一课，只打开对应的那一篇文档即可。
 
 ---
 
@@ -13,7 +13,7 @@
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | **课程在线官网**      | [学习指南](https://shanggqm.github.io/compass/learning) · [随课技术方案](https://shanggqm.github.io/compass/resources) · [课程地图](https://shanggqm.github.io/compass/course) | 理解架构思路与图解版技术方案（`/course` 为总大纲视角，工程落地以 `/resources` 和 `mai-specs/` 为准）                      | 动手前 15～20 分钟，先懂“为什么这样设计” |
 | **仓库 `mai-specs/`** | `origin/main` 下的 `mai-specs/NNN-lesson-XX-*/`                                                                                                                                | **当课唯一 SDD 规格真源**（`BRIEF.md`、`spec/PRD.md`、`design/TECH_DESIGN.md` / `.html`、专项设计与 `test/TEST_PLAN.md`） | 本课设计、编码与验收全过程               |
-| **老师源码与检查点**  | `origin/main` 与各远端 Tag（`compass/L14-complete`、`lesson-23`～`30`）                                                                                                        | 完整参考实现、排查卡点、课后复盘或单课切入的新基线                                                                        | 卡点排查、课后对照复盘、跳过中间课次时   |
+| **老师源码与检查点**  | `origin/main` 与各远端 Tag（`compass/L14-complete`、`lesson-23`～`31`）                                                                                                        | 完整参考实现、排查卡点、课后复盘或单课切入的新基线                                                                        | 卡点排查、课后对照复盘、跳过中间课次时   |
 
 ---
 
@@ -23,7 +23,7 @@
 
 1. **跑通第 14 课基线**：按 [第 14 课前完整环境搭建与系统跑通指南](./pre-lesson-14-setup.md) 完成软件环境、`.env` 安全密钥、PostgreSQL 应用库与 111,055 单零售业务库（`compass_retail`）、`my-ai-infra` 接入、模型配置及可选 Langfuse 观测，跑通 `compass/L14-complete` 并打下本地标签 `my/L14-baseline`。
 2. **熟悉模型对接与省钱策略**：按需查阅 [模型供应商接入、路由与成本控制实战指南](./model-providers.md)（覆盖 DeepSeek / OpenAI / 阿里云百炼 / OpenRouter / 兼容网关配置、自动路由与第 23 课 Embedding）。
-3. **挂载只读参考目录（强烈推荐）**：切回 `compass/L14-complete` 后，当前目录只有第 14 课及之前的 `mai-specs/`。用 `git worktree` 在同级目录挂一份指向 `origin/main` 的只读参考目录，随时查阅或复制第 15～30 课的 SDD 与参考代码：
+3. **挂载只读参考目录（强烈推荐）**：切回 `compass/L14-complete` 后，当前目录只有第 14 课及之前的 `mai-specs/`。用 `git worktree` 在同级目录挂一份指向 `origin/main` 的只读参考目录，随时查阅或复制第 15～31 课的 SDD 与参考代码：
    ```bash
    # 在 compass 根目录执行一次
    git fetch --all --tags
@@ -56,20 +56,20 @@ flowchart LR
 
 ## 四、起点选择与跨 Tag 数据库对齐原则（3 条铁律）
 
-由于远端仓库当前已发布 `v0.0.1`、`compass/L14-complete` 与 `lesson-23-checkpoint-20261122` ～ `lesson-30-checkpoint-20261205`（第 15～22 课中间缺少独立远端 Tag；第 29 / 30 课请统一使用最新修订版 `lesson-29-checkpoint-20261205` 与 `lesson-30-checkpoint-20261205`），学员主要有两种跟练节奏：
+由于远端仓库当前已发布 `v0.0.1`、`compass/L14-complete` 与 `lesson-23-checkpoint-20261122` ～ `lesson-31-checkpoint-20261206`（第 15～22 课中间缺少独立远端 Tag；第 29 / 30 课请统一使用最新修订版 `lesson-29-checkpoint-20261205` 与 `lesson-30-checkpoint-20261205`），学员主要有两种跟练节奏：
 
-- **连贯演进流（推荐）**：基于 `compass/L14-complete` 切出个人分支 `my-practice`，按 `lesson-15` → `lesson-30` 逐课累加；每完成一课打个人标签 `my/LXX-done`。
-- **单课直切流（适合时间有限或跳过卡点）**：第 24～30 课任意一课，均可直接基于**上一课的远端 checkpoint Tag** 新开分支起步（具体命令写在每课独立手册的 Step 1～3）。
+- **连贯演进流（推荐）**：基于 `compass/L14-complete` 切出个人分支 `my-practice`，按 `lesson-15` → `lesson-31` 逐课累加；每完成一课打个人标签 `my/LXX-done`。
+- **单课直切流（适合时间有限或跳过卡点）**：第 24～31 课任意一课，均可直接基于**上一课的远端 checkpoint Tag** 新开分支起步（具体命令写在每课独立手册的 Step 1～3）。
 
 切换 Tag 时，数据库结构对齐遵守以下 **3 条铁律**：
 
 1. **每个 Tag 自带精确匹配的迁移与 SQL**：检出任意 Tag 后，该版本的迁移源、完整建库 SQL（`bootstrap.sql`）与任意区间增量 SQL（`upgrades/<from>__<to>.sql`）都在当前目录中，统一通过 `pnpm db:provision` + `pnpm db:migrate`（或 `pnpm db:apply-sql`）执行，不要用 `psql` 绕过受管校验手改表结构。
-2. **零售业务库只需准备一次**：111,055 单合成零售数据（无论是 `compass-retail.sql.gz` 导入的扁平 `compass_retail`，还是第 15 课用 `pnpm data:seed publish` 发布的带 `core` + RLS + `*_a_east` 受限库）从 `v0.0.1` 到第 30 课结构未变，切 Tag 时切勿随意 `docker compose down -v` 把数据卷删掉。
-3. **高版本回切低版本、或个人魔改分支对齐官方 Tag 时，使用「按 Tag 独立分库」**：Compass 从 L14 起原生支持带后缀的库名（`compass_web_<suffix>` 与 `compass_agent_<suffix>`，例如 `_l14`、`_l27`）。在 `.env` 给业务/迁移/调度连接加上后缀（`PROVISION_DATABASE_URL` 保持 `/compass` 不变，L19+ 可把 `COMPASS_REDIS_URL` 换到 `/1`），一套本地 PostgreSQL 容器即可无损并行托管多个 Tag 的独立库。
+2. **零售业务库只需准备一次**：111,055 单合成零售数据（无论是 `compass-retail.sql.gz` 导入的扁平 `compass_retail`，还是第 15 课用 `pnpm data:seed publish` 发布的带 `core` + RLS + `*_a_east` 受限库）从 `v0.0.1` 到第 31 课结构未变，切 Tag 时切勿随意 `docker compose down -v` 把数据卷删掉。
+3. **高版本回切低版本、或个人魔改分支对齐官方 Tag 时，使用「按 Tag 独立分库」**：Compass 从 L14 起原生支持带后缀的库名（`compass_web_<suffix>`、`compass_agent_<suffix>` 与 L31 起新增的 `compass_mcp_gateway_<suffix>`，例如 `_l14`、`_l27`、`_l31`）。在 `.env` 给业务/迁移/调度连接加上后缀（`PROVISION_DATABASE_URL` 保持 `/compass` 不变，L19+ 可把 `COMPASS_REDIS_URL` 换到 `/1`），一套本地 PostgreSQL 容器即可无损并行托管多个 Tag 的独立库。
 
 ---
 
-## 五、第 15～30 课独立跟随手册索引
+## 五、第 15～31 课独立跟随手册索引
 
 > 点击任意课次，即可进入该课**唯一且完整**的按步操作手册（含起点分支、增量 `.env`、数据库迁移与 SQL、SDD 规格复制、实施拆分与业务验收）。
 
@@ -95,13 +95,14 @@ flowchart LR
 | **L25** | [第 25 课｜长任务上下文治理](./lessons/lesson-25.md)                         | Goal 目标账本、跨轮自动续接、并发 Child Run 交接与轨迹抽屉下钻               | 个人 `my/L24-done` 或直切 `lesson-24-checkpoint-20261123`          | 含独立提示词方案 `PROMPT_DESIGN.md`   |
 | **L26** | [第 26 课｜ContextOps 与上下文安全体系](./lessons/lesson-26.md)              | 复用 Langfuse 底座、在线安全拦截 PEP、只读 ContextOps MCP、加密快照与 Replay | 个人 `my/L25-done` 或直切 `lesson-25-checkpoint-20261125`          | 推荐 `pnpm start --langfuse` 启动     |
 
-### 第七篇：工具治理、插件生态与场景 Skill（第 27～30 课）
+### 第七篇：工具治理、插件生态与场景 Skill（第 27～31 课）
 
-| 课次    | 独立跟随手册                                                                         | 本课核心能力                                                                                  | 起步基线（连贯 / 直切）                                   | 关联专项 Feature / 备注                                                  |
-| ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **L27** | [第 27 课｜内建工具体系诊断与场景化动态组装](./lessons/lesson-27.md)                 | 20 工具极简单一原语 ACI、`ActionableToolError` 自愈、三通道组装与 20 题基准                   | 个人 `my/L26-done` 或直切 `lesson-26-checkpoint-20261126` | 同期合并重构 `968-intent-taxonomy-global-assembly`                       |
-| **L28** | [第 28 课｜轻量插件市场、云端 MCP 与 Tool Search](./lessons/lesson-28.md)            | 点亮 Web 插件市场、云端/内网 Streamable HTTP MCP、双轨机审与 `tool_search`                    | 个人 `my/L27-done` 或直切 `lesson-27-checkpoint-20261128` | —                                                                        |
-| **L29** | [第 29 课｜场景 Skill（上）：渐进式加载与归因调优](./lessons/lesson-29.md)           | Skill L1–L3 渐进加载、PromptOps/NAS 不可变代次挂载、四维触发与 12 题归因调优                  | 个人 `my/L28-done` 或直切 `lesson-28-checkpoint-20261129` | 含 `SKILL_SOP_AND_TUNING.md`；最新检查点 `lesson-29-checkpoint-20261205` |
-| **L30** | [第 30 课｜场景 Skill（下）：脚本协同、文件自进化与高管看板](./lessons/lesson-30.md) | 点亮 Web 看板与报告空间、`DashboardSpec` 引擎、只读 `scripts/` 硬校验与 `learned/` 受控自进化 | 个人 `my/L29-done` 或直切 `lesson-29-checkpoint-20261205` | 最新远端检查点 `lesson-30-checkpoint-20261205`                           |
+| 课次    | 独立跟随手册                                                                         | 本课核心能力                                                                                     | 起步基线（连贯 / 直切）                                   | 关联专项 Feature / 备注                                                  |
+| ------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **L27** | [第 27 课｜内建工具体系诊断与场景化动态组装](./lessons/lesson-27.md)                 | 20 工具极简单一原语 ACI、`ActionableToolError` 自愈、三通道组装与 20 题基准                      | 个人 `my/L26-done` 或直切 `lesson-26-checkpoint-20261126` | 同期合并重构 `968-intent-taxonomy-global-assembly`                       |
+| **L28** | [第 28 课｜轻量插件市场、云端 MCP 与 Tool Search](./lessons/lesson-28.md)            | 点亮 Web 插件市场、云端/内网 Streamable HTTP MCP、双轨机审与 `tool_search`                       | 个人 `my/L27-done` 或直切 `lesson-27-checkpoint-20261128` | —                                                                        |
+| **L29** | [第 29 课｜场景 Skill（上）：渐进式加载与归因调优](./lessons/lesson-29.md)           | Skill L1–L3 渐进加载、PromptOps/NAS 不可变代次挂载、四维触发与 12 题归因调优                     | 个人 `my/L28-done` 或直切 `lesson-28-checkpoint-20261129` | 含 `SKILL_SOP_AND_TUNING.md`；最新检查点 `lesson-29-checkpoint-20261205` |
+| **L30** | [第 30 课｜场景 Skill（下）：脚本协同、文件自进化与高管看板](./lessons/lesson-30.md) | 点亮 Web 看板与报告空间、`DashboardSpec` 引擎、只读 `scripts/` 硬校验与 `learned/` 受控自进化    | 个人 `my/L29-done` 或直切 `lesson-29-checkpoint-20261205` | 最新检查点 `lesson-30-checkpoint-20261205`                               |
+| **L31** | [第 31 课｜企业级 MCP 工具网关、默认数据场景接入与 MCP App](./lessons/lesson-31.md)  | 独立 `apps/mcp-gateway`（RBAC/ABAC/凭据代理/防投毒/L3 HITL/审计）、三套数据 MCP 与 Chat MCP Apps | 个人 `my/L30-done` 或直切 `lesson-30-checkpoint-20261205` | 最新远端检查点 `lesson-31-checkpoint-20261206`                           |
 
-> 第 31 课（`965-lesson-31-enterprise-mcp-gateway`）待正式检查点发布后，将按相同格式新增 `lessons/lesson-31.md`。
+> 第 32 课及后续课次待正式检查点发布后，将按相同格式持续新增 `lessons/lesson-32.md` 等独立跟随手册。

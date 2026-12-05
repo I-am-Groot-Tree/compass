@@ -495,3 +495,54 @@ async def test_run_service_discovers_gateway_tools_with_journal_actor_context() 
             "caller_role": "root",
         }
     ]
+
+
+def test_require_tool_bindings_allows_frozen_gateway_tools_without_personal_connection() -> None:
+    """Regression: require_tool_bindings must accept frozen enterprise MCP Gateway tools
+    (GATEWAY_CONNECTION_ID) without requiring a personal McpConnection row in agent/main."""
+    from types import SimpleNamespace
+
+    from compass_agent.context_runtime.pipeline import require_tool_bindings
+    from compass_agent.models.errors import ModelError
+
+    tool_alias = "mcp_compass_dynamic_dashboard_mcp__render_dashboard_app"
+    trusted = TrustedContext(
+        actor_user_id=UUID("99500000-0000-4000-8000-000000000002"),
+        scope=TenantScope(
+            kind="tenant",
+            tenant_id=UUID("99500000-0000-4000-8000-000000000010"),
+            workspace_id=UUID("99500000-0000-4000-8000-000000000021"),
+        ),
+        purpose="chat",
+    )
+
+    class _FakeSession:
+        def __init__(self, binding: object | None) -> None:
+            self._binding = binding
+
+        def scalar(self, _stmt):
+            return self._binding
+
+        def get(self, _model, _pk):
+            return None
+
+    gw_binding = SimpleNamespace(
+        alias=tool_alias,
+        original_name=tool_alias,
+        config_ref=str(GATEWAY_CONNECTION_ID),
+        config_revision=1,
+    )
+    require_tool_bindings(_FakeSession(gw_binding), uuid4(), trusted, [tool_alias])
+
+    # A personal MCP binding whose McpConnection row is missing must still be rejected.
+    missing_personal = SimpleNamespace(
+        alias="mcp_deadbeef_1234",
+        original_name="some_personal_tool",
+        config_ref=str(uuid4()),
+        config_revision=1,
+    )
+    with pytest.raises(ModelError) as exc_info:
+        require_tool_bindings(
+            _FakeSession(missing_personal), uuid4(), trusted, ["mcp_deadbeef_1234"]
+        )
+    assert exc_info.value.code == "context_access_changed"
