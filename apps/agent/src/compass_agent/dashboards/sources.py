@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 import psycopg
 from psycopg import sql
 
+from compass_agent.context_runtime.source_access import recheck_enabled
 from compass_agent.dashboards.access import metric_grant, sql_grant
 from compass_agent.dashboards.replay import refresh_sql
 from compass_agent.data_connections.connections import DataConnections
@@ -23,6 +24,8 @@ from compass_agent.tools.contracts import ToolRejected
 
 def current_sources(store, tx, context, asset):
     """Read access metadata from Agent and Web; never replay a source query to render a card."""
+    if not recheck_enabled(store):
+        return set(asset.bindings_json["datasets"])
     targets = DataConnections(store.engine, store.source_settings).bindings_for_run(context.scope)
     current = {str(b.connection_id or b.workspace_id): b for b in targets}
     visible = set()
@@ -116,8 +119,9 @@ def fetch_rows(store, context, asset, binding, start, end):
         (b for b in connections if str(b.connection_id or b.workspace_id) == plan["connection_id"]),
         None,
     )
-    if not current or current.revision != plan.get(
-        "revision", binding["source"]["witness"].get("revision")
+    if not current or (
+        recheck_enabled(store)
+        and current.revision != plan.get("revision", binding["source"]["witness"].get("revision"))
     ):
         raise ModelError("source_access_denied", 403)
 

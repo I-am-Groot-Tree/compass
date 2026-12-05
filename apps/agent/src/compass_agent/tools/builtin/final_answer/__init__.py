@@ -59,7 +59,7 @@ async def complete(args, context):
     path = execution_path.get().split("/model:", 1)[0]
     artifact_format = args.get("artifactFormat")
     if artifact_format:
-        from compass_agent.context_runtime.source_access import read_private
+        from compass_agent.context_runtime.source_access import read_private, recheck_enabled
 
         store = getattr(journal, "store", None)
 
@@ -71,7 +71,7 @@ async def complete(args, context):
 
         if store and await asyncio.to_thread(fulfilled, store):
             args = {key: value for key, value in args.items() if key != "artifactFormat"}
-        elif any(
+        elif recheck_enabled(store) and any(
             ref.get("kind") == "transient"
             for item in getattr(journal, "answer_evidence", {}).get(path, {}).values()
             for ref in item.get("sourceRefs", [])

@@ -369,5 +369,28 @@
         }
       }
     ]
+  },
+  {
+    "number": 30,
+    "title": "脚本协同、文件自进化与高管看板报告构建",
+    "description": "复用 NAS 只读脚本挂载、双形态预计算物化存储（零打源库）、分级校验与轻量工作区文件自进化，点亮 Compass「看板」与「报告空间」。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "脚本协同、文件自进化与高管看板报告构建 · 技术方案",
+        "source": "mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/30/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/30/technical-design.md"
+        }
+      },
+      {
+        "id": "ui-prototype",
+        "title": "第 30 课 · 对话发布弹窗、看板与报告空间交互原型",
+        "source": "mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html",
+        "href": "/resources/lessons/30/ui-prototype.html"
+      }
+    ]
   }
 ]

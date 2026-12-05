@@ -47,7 +47,16 @@
         "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.html",
         "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
         "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.html",
-        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md"
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html"
       ],
       "outputs": [
         ".next/**",
@@ -107,7 +116,16 @@
         "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.html",
         "$TURBO_ROOT$/mai-specs/970-lesson-27-tool-diagnosis-dynamic-assembly/test/TOOL_BENCHMARK_REPORT.md",
         "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.html",
-        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md"
+        "$TURBO_ROOT$/mai-specs/969-lesson-28-custom-plugins-marketplace/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_SOP_AND_TUNING.md",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.html",
+        "$TURBO_ROOT$/mai-specs/967-lesson-29-skill-loader-attribution-skill/design/SKILL_BENCHMARK_REPORT.md",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/966-lesson-30-self-evolving-dashboard-skill/spec/dashboard-skill-prototype.html"
       ],
       "outputs": []
     }
