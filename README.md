@@ -86,14 +86,14 @@
   <img src="docs/assets/readme/course-progress.svg" alt="Compass 实战课程演进进度：已交付 20 / 33 课（61%）" width="100%" />
 </p>
 
-| 篇目与课次                 | 交付进度            | 核心能力                                                                                 | 远端检查点 / 跟练入口                                                                                                |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **前置基座（M0）**         | `██████████` `100%` | 双语言 Monorepo、Web 管理基座与 M0 验证链路                                              | [`v0.0.1`](https://github.com/shanggqm/compass/releases/tag/v0.0.1)                                                  |
-| **第四篇（L11～L14）**     | `██████████` `4/4`  | LLM Runtime、多模型路由、可靠执行、Langfuse 可观测                                       | `compass/L14-complete` · [L14 前搭建指南](docs/guides/pre-lesson-14-setup.md)                                        |
-| **第五篇（L15～L20）**     | `██████████` `6/6`  | ReAct 执行内核、Todo、Workflow、Sandbox、HITL、多副本调度                                | [L15～L20 独立手册](docs/guides/README.md#第五篇agent-核心与运行系统第-1520-课)                                      |
-| **第六篇（L21～L26）**     | `██████████` `6/6`  | Context Runtime / PromptOps、经营语义、RAG、压缩、长任务、ContextOps                     | `lesson-23` ～ `lesson-26` · [L21～L26 独立手册](docs/guides/README.md#第六篇context语义与证据第-2126-课)            |
-| **第七篇（L27～L31）**     | `████████░░` `4/5`  | 20 工具 ACI 重构、插件市场与 Tool Search、渐进 Skill、自进化看板、MCP 网关（L31 进行中） | `lesson-27` ～ `lesson-30` · [L27～L30 独立手册](docs/guides/README.md#第七篇工具治理插件生态与场景-skill第-2730-课) |
-| **第八～十篇（L32～L43）** | `░░░░░░░░░░` `0/12` | Memory 长期记忆（L32～L35）、EvalOps 受控发布（L36～L40）、系统集成演示（L41～L43）      | 规划中 · [课程任务地图](https://shanggqm.github.io/compass/course)                                                   |
+| 篇目与课次                 | 交付进度            | 核心能力                                                                                 | 远端检查点 / 跟练入口                                                                                                                                                    |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **前置基座（M0）**         | `██████████` `100%` | 双语言 Monorepo、Web 管理基座与 M0 验证链路                                              | [`v0.0.1`](https://github.com/shanggqm/compass/releases/tag/v0.0.1)                                                                                                      |
+| **第四篇（L11～L14）**     | `██████████` `4/4`  | LLM Runtime、多模型路由、可靠执行、Langfuse 可观测                                       | `compass/L14-complete` · [L14 前搭建指南](docs/guides/pre-lesson-14-setup.md)                                                                                            |
+| **第五篇（L15～L20）**     | `██████████` `6/6`  | ReAct 执行内核、Todo、Workflow、Sandbox、HITL、多副本调度                                | [L15～L20 独立手册](docs/guides/README.md#第五篇agent-核心与运行系统第-1520-课)                                                                                          |
+| **第六篇（L21～L26）**     | `██████████` `6/6`  | Context Runtime / PromptOps、经营语义、RAG、压缩、长任务、ContextOps                     | `lesson-23` ～ `lesson-26` · [L21～L26 独立手册](docs/guides/README.md#第六篇context语义与证据第-2126-课)                                                                |
+| **第七篇（L27～L31）**     | `████████░░` `4/5`  | 20 工具 ACI 重构、插件市场与 Tool Search、渐进 Skill、自进化看板、MCP 网关（L31 进行中） | `lesson-27` ～ `lesson-30-checkpoint-20261205`（L29/L30 均使用 `20261205` 版） · [L27～L30 独立手册](docs/guides/README.md#第七篇工具治理插件生态与场景-skill第-2730-课) |
+| **第八～十篇（L32～L43）** | `░░░░░░░░░░` `0/12` | Memory 长期记忆（L32～L35）、EvalOps 受控发布（L36～L40）、系统集成演示（L41～L43）      | 规划中 · [课程任务地图](https://shanggqm.github.io/compass/course)                                                                                                       |
 
 ---
 

@@ -10,6 +10,7 @@
 | **涉及子系统**    | `apps/agent`（Skill Loader、PromptOps 不可变代次发布、ContextOps Skill 投影）、`deploy/sandbox`（`sync_local_bundles.py` 与 NFS 只读卷）、`apps/web`（`/` Skill 触发、多模态归因卡片与 ContextOps 观测）、`contracts`                                                         |
 | **数据库变更**    | Web 保持 `0010_knowledge_library`；**Agent `0022 → 0023`**（`0023_skill_observability_summary.py`：ContextOps Skill 观测摘要列与索引）                                                                                                                                        |
 | **前置基线**      | 连贯流：个人 `my/L28-done` ｜ **直切流：`lesson-28-checkpoint-20261129`**                                                                                                                                                                                                     |
+| **参考检查点**    | **`lesson-29-checkpoint-20261205`**（已合入归因 Skill 调优、运行时与来源复核开关修复及 12 题三轮实测报告；请优先使用此版本，替代早期 `lesson-29-checkpoint-20261201`）                                                                                                        |
 
 ---
 
@@ -132,7 +133,7 @@ pnpm smoke --memory
 
 ### 6.3 复盘对照与保存个人检查点
 
-对比 `lesson-29-checkpoint-20261201`，重点复盘：**为什么 Skill 要按 L1–L3 渐进加载而不是一次性塞进系统提示词、不可变代次发布怎样避免在途 Run 读到半更新的 Skill 文件、如何量化评测一个无脚本 Skill 的调优收益**。完成后打标签：
+对比最新远端检查点 **`lesson-29-checkpoint-20261205`**（替代早期 `lesson-29-checkpoint-20261201`，已含归因 Skill 调优、稳定性修复与最新 12 题三轮对比报告），重点复盘：**为什么 Skill 要按 L1–L3 渐进加载以减少系统提示词膨胀、不可变代次发布怎样避免在途 Run 读到半更新的 Skill 文件、如何量化评测一个无脚本 Skill 的调优收益**。完成后打标签：
 
 ```bash
 git add -A

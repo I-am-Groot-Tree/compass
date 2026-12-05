@@ -56,7 +56,7 @@ flowchart LR
 
 ## 四、起点选择与跨 Tag 数据库对齐原则（3 条铁律）
 
-由于远端仓库当前已发布 `v0.0.1`、`compass/L14-complete` 与 `lesson-23-checkpoint-20261122` ～ `lesson-30-checkpoint-20261202`（第 15～22 课中间缺少独立远端 Tag），学员主要有两种跟练节奏：
+由于远端仓库当前已发布 `v0.0.1`、`compass/L14-complete` 与 `lesson-23-checkpoint-20261122` ～ `lesson-30-checkpoint-20261205`（第 15～22 课中间缺少独立远端 Tag；第 29 / 30 课请统一使用最新修订版 `lesson-29-checkpoint-20261205` 与 `lesson-30-checkpoint-20261205`），学员主要有两种跟练节奏：
 
 - **连贯演进流（推荐）**：基于 `compass/L14-complete` 切出个人分支 `my-practice`，按 `lesson-15` → `lesson-30` 逐课累加；每完成一课打个人标签 `my/LXX-done`。
 - **单课直切流（适合时间有限或跳过卡点）**：第 24～30 课任意一课，均可直接基于**上一课的远端 checkpoint Tag** 新开分支起步（具体命令写在每课独立手册的 Step 1～3）。
@@ -97,11 +97,11 @@ flowchart LR
 
 ### 第七篇：工具治理、插件生态与场景 Skill（第 27～30 课）
 
-| 课次    | 独立跟随手册                                                                         | 本课核心能力                                                                                  | 起步基线（连贯 / 直切）                                   | 关联专项 Feature / 备注                            |
-| ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| **L27** | [第 27 课｜内建工具体系诊断与场景化动态组装](./lessons/lesson-27.md)                 | 20 工具极简单一原语 ACI、`ActionableToolError` 自愈、三通道组装与 20 题基准                   | 个人 `my/L26-done` 或直切 `lesson-26-checkpoint-20261126` | 同期合并重构 `968-intent-taxonomy-global-assembly` |
-| **L28** | [第 28 课｜轻量插件市场、云端 MCP 与 Tool Search](./lessons/lesson-28.md)            | 点亮 Web 插件市场、云端/内网 Streamable HTTP MCP、双轨机审与 `tool_search`                    | 个人 `my/L27-done` 或直切 `lesson-27-checkpoint-20261128` | —                                                  |
-| **L29** | [第 29 课｜场景 Skill（上）：渐进式加载与归因调优](./lessons/lesson-29.md)           | Skill L1–L3 渐进加载、PromptOps/NAS 不可变代次挂载、四维触发与 12 题归因调优                  | 个人 `my/L28-done` 或直切 `lesson-28-checkpoint-20261129` | 含 `SKILL_SOP_AND_TUNING.md` 调优手册              |
-| **L30** | [第 30 课｜场景 Skill（下）：脚本协同、文件自进化与高管看板](./lessons/lesson-30.md) | 点亮 Web 看板与报告空间、`DashboardSpec` 引擎、只读 `scripts/` 硬校验与 `learned/` 受控自进化 | 个人 `my/L29-done` 或直切 `lesson-29-checkpoint-20261201` | 最新远端检查点 `lesson-30-checkpoint-20261202`     |
+| 课次    | 独立跟随手册                                                                         | 本课核心能力                                                                                  | 起步基线（连贯 / 直切）                                   | 关联专项 Feature / 备注                                                  |
+| ------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **L27** | [第 27 课｜内建工具体系诊断与场景化动态组装](./lessons/lesson-27.md)                 | 20 工具极简单一原语 ACI、`ActionableToolError` 自愈、三通道组装与 20 题基准                   | 个人 `my/L26-done` 或直切 `lesson-26-checkpoint-20261126` | 同期合并重构 `968-intent-taxonomy-global-assembly`                       |
+| **L28** | [第 28 课｜轻量插件市场、云端 MCP 与 Tool Search](./lessons/lesson-28.md)            | 点亮 Web 插件市场、云端/内网 Streamable HTTP MCP、双轨机审与 `tool_search`                    | 个人 `my/L27-done` 或直切 `lesson-27-checkpoint-20261128` | —                                                                        |
+| **L29** | [第 29 课｜场景 Skill（上）：渐进式加载与归因调优](./lessons/lesson-29.md)           | Skill L1–L3 渐进加载、PromptOps/NAS 不可变代次挂载、四维触发与 12 题归因调优                  | 个人 `my/L28-done` 或直切 `lesson-28-checkpoint-20261129` | 含 `SKILL_SOP_AND_TUNING.md`；最新检查点 `lesson-29-checkpoint-20261205` |
+| **L30** | [第 30 课｜场景 Skill（下）：脚本协同、文件自进化与高管看板](./lessons/lesson-30.md) | 点亮 Web 看板与报告空间、`DashboardSpec` 引擎、只读 `scripts/` 硬校验与 `learned/` 受控自进化 | 个人 `my/L29-done` 或直切 `lesson-29-checkpoint-20261205` | 最新远端检查点 `lesson-30-checkpoint-20261205`                           |
 
 > 第 31 课（`965-lesson-31-enterprise-mcp-gateway`）待正式检查点发布后，将按相同格式新增 `lessons/lesson-31.md`。

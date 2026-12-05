@@ -6,24 +6,26 @@
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **本课目标**      | 点亮 Web「看板」（`/boards`）与「报告空间」，构建声明式 `DashboardSpec` 看板报告资产引擎与双形态预计算刷新，升级 Skill 运行时支持沙箱只读挂载 `scripts/` 硬校验与工作区 `learned/` 受控文件自进化（四步 Evolution Gate），交付「高管经营看板与深度复盘报告构建 Skill」 |
 | **唯一 SDD 目录** | `mai-specs/966-lesson-30-self-evolving-dashboard-skill`                                                                                                                                                                                                                |
-| **在线图解方案**  | 本地打开 `../compass-ref/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html`                                                                                                                                                                |
+| **在线图解方案**  | https://shanggqm.github.io/compass/resources （左侧选第 30 课）或本地打开 `../compass-ref/mai-specs/966-lesson-30-self-evolving-dashboard-skill/design/TECH_DESIGN.html`                                                                                               |
 | **涉及子系统**    | `apps/agent`（`dashboards/` 资产与预计算刷新、`skills/` 脚本硬校验与 `learned/` 进化门禁、高管看板 Skill）、`apps/web`（对话预览与发布弹窗、`/boards` 看板页、报告空间、Skill 进化审核/回滚）、`contracts`                                                             |
 | **数据库变更**    | Web 保持 `0010_knowledge_library`；**Agent `0023 → 0024`**（`0024_dashboard_assets_and_skill_evolution.py`：预计算看板、报告资产、工作区 Skill 进化版本与刷新目标表）                                                                                                  |
-| **前置基线**      | 连贯流：个人 `my/L29-done` ｜ **直切流：`lesson-29-checkpoint-20261201`**                                                                                                                                                                                              |
+| **前置基线**      | 连贯流：个人 `my/L29-done` ｜ **直切流：`lesson-29-checkpoint-20261205`**（请使用最新修订版，替代早期 `lesson-29-checkpoint-20261201`）                                                                                                                                |
+| **参考检查点**    | **`lesson-30-checkpoint-20261205`**（已合入第 29 课稳定性修复、第 30 课来源复核开关适配、课程阅读版方案与官网资源登记；请优先使用此版本，替代早期 `lesson-30-checkpoint-20261202`）                                                                                    |
 
 ---
 
 ## Step 1：确定起点与代码分支
 
 - **方式 A（连贯演进流）**：继续在个人开发分支 `my-practice`（基于 `my/L29-done`）开发。
-- **方式 B（单课直切流｜基于第 29 课官方检查点起步）**：
+- **方式 B（单课直切流｜基于第 29 课最新官方检查点起步）**：
   ```bash
   git fetch --all --tags
-  git checkout -b practice/lesson-30 lesson-29-checkpoint-20261201
+  git checkout -b practice/lesson-30 lesson-29-checkpoint-20261205
   pnpm install --frozen-lockfile
   pnpm setup
   mai sync
   ```
+  > 请优先基于 **`lesson-29-checkpoint-20261205`** 起步（已包含第 29 课归因 Skill 调优与运行时稳定性修复，替代早期 `lesson-29-checkpoint-20261201`）。
 
 ---
 
@@ -40,7 +42,7 @@
 - **Agent 主库（`agent/main`：`0023 → 0024`）**：
   - 新增迁移：`0024_dashboard_assets_and_skill_evolution.py`（新增预计算看板资产、报告资产、工作区 `learned/` 进化任务与版本表、定时刷新目标表）。
   - 派生增量 SQL：`apps/agent/db/main/sql/upgrades/0023__0024.sql`。
-- **直切流（基于 `lesson-29-checkpoint-20261201`）**：若使用按 Tag 分库，在 `.env` 将库名改为 `compass_web_l30` / `compass_agent_l30` 并先跑 `pnpm db:up && pnpm db:provision -F web && pnpm db:provision -F agent && pnpm db:migrate && pnpm db:seed` 及教学/语义包。
+- **直切流（基于 `lesson-29-checkpoint-20261205`）**：若使用按 Tag 分库，在 `.env` 将库名改为 `compass_web_l30` / `compass_agent_l30` 并先跑 `pnpm db:up && pnpm db:provision -F web && pnpm db:provision -F agent && pnpm db:migrate && pnpm db:seed` 及教学/语义包。
 - **实现完 `0024` 迁移后执行**：
   ```bash
   pnpm db:sql -F agent && pnpm db:sql:check -F agent
@@ -123,7 +125,7 @@ pnpm smoke --memory
 
 ### 6.3 复盘对照与保存个人检查点
 
-对比 `lesson-30-checkpoint-20261202`，重点复盘：**为什么让 LLM 输出声明式 `DashboardSpec` JSON + 沙箱脚本硬校验比直接让 LLM 手写前端代码更可靠、L0 只读内核与 L1 工作区 `learned/` 双层隔离怎样避免指令腐化和多租户污染**。完成后打标签：
+对比最新远端检查点 **`lesson-30-checkpoint-20261205`**（替代早期 `lesson-30-checkpoint-20261202`），重点复盘：**为什么让 LLM 输出声明式 `DashboardSpec` JSON + 沙箱脚本硬校验比直接让 LLM 手写前端代码更可靠、L0 只读内核与 L1 工作区 `learned/` 双层隔离怎样避免指令腐化和多租户污染**。完成后打标签：
 
 ```bash
 git add -A
