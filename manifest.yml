@@ -2,9 +2,9 @@ id: compass
 title: Compass 电商经营分析 Agent
 status: active
 version: 0.0.1
-updated: 2026-12-02
+updated: 2026-12-06
 scope: cross-course-learner-project
-implementation_stage: lesson-30-dashboard-skill
+implementation_stage: lesson-32-memory-foundation
 repository_url: https://github.com/shanggqm/compass
 scaffold_release: v0.0.1
 course_submodule_path: learner-kit/code/compass
@@ -13,6 +13,7 @@ canonical:
   source: .
   verification: docs/verification.md
   database_migrations: docs/database-migrations.md
+  memory_foundation: apps/memory/db/main/README.md
   coding_style: docs/coding-style.md
   local_start: scripts/start.mjs
   local_stop: scripts/stop.mjs
@@ -81,6 +82,6 @@ related_apps:
     status: review
   memory:
     path: apps/memory
-    responsibility: independent-python-memory-service-scaffold
+    responsibility: scoped-memory-preload-search-save-and-forget
     port: 8103
     status: review

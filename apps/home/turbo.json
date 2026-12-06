@@ -76,7 +76,10 @@
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.md",
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/chat-mcp-apps-prototype.html",
-        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html"
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html",
+        "$TURBO_ROOT$/mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/_design/**"
       ],
       "outputs": [
         ".next/**",
@@ -87,7 +90,8 @@
         "public/resources/business-schema.json",
         "public/resources/system-schema.json",
         "public/resources/system-data-model.md",
-        "public/resources/lessons/**"
+        "public/resources/lessons/**",
+        "public/resources/_design/**"
       ],
       "env": ["HOME_STATIC_EXPORT", "HOME_STANDALONE", "NEXT_PUBLIC_HOME_BASE_PATH"]
     },
@@ -165,7 +169,10 @@
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.html",
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/design/CODE_DESIGN.md",
         "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/chat-mcp-apps-prototype.html",
-        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html"
+        "$TURBO_ROOT$/mai-specs/965-lesson-31-enterprise-mcp-gateway/spec/prototypes/mcp-gateway-console-prototype.html",
+        "$TURBO_ROOT$/mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.html",
+        "$TURBO_ROOT$/mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.md",
+        "$TURBO_ROOT$/mai-specs/_design/**"
       ],
       "outputs": []
     }

@@ -166,8 +166,18 @@ export async function main(args) {
       env.COMPASS_LANGFUSE_BASE_URL = "http://127.0.0.1:8104";
     }
     env.COMPASS_OBSERVABILITY_ENABLED = String(langfuse);
-    await run("pnpm", ["db:provision", "-F", "agent", "-F", "mcp-gateway"]);
-    await run("pnpm", ["db:migrate", "-F", "web", "-F", "agent", "-F", "mcp-gateway"]);
+    await run("pnpm", ["db:provision", "-F", "agent", "-F", "memory", "-F", "mcp-gateway"]);
+    await run("pnpm", [
+      "db:migrate",
+      "-F",
+      "web",
+      "-F",
+      "agent",
+      "-F",
+      "memory",
+      "-F",
+      "mcp-gateway",
+    ]);
     await run("pnpm", ["db:seed", "-F", "mcp-gateway"]);
     if (!homeAssetsReady())
       await run("pnpm", ["--dir", "apps/home", "exec", "node", "scripts/prepare-assets.mjs"]);

@@ -22,7 +22,7 @@ globalThis.fetch = async (url) => {
   let body = 'Compass';
   let status = path === '/api/web/v1/session' ? 401 : 200;
   if (path.includes('overview')) body = {source:'synthetic-fixture', revenue_minor:4000000, orders:397, days:3};
-  if (url.includes(':8103/')) body = {status:'ok',service:'compass-memory',stage:'scaffold'};
+  if (url.includes(':8103/')) body = {status:'ok',service:'compass-memory',stage:'foundation'};
   if (url.includes(':8105/')) body = path.includes('oauth-protected-resource') ? {resource:'http://127.0.0.1:8105/mcp'} : {status:'ready'};
   if (path.endsWith('.json')) body = {domains:[]};
   if (${JSON.stringify(fail)} && url.includes(${JSON.stringify(fail)})) status = 503;

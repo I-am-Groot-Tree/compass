@@ -114,6 +114,10 @@ def test_grouped_showcases_follow_publication_and_snapshot_restore(system):
             return {g.title: [s.question for s in g.suggestions] for g in cards.analysis}
 
     original = groups()
+    assert original["第 32 课 · 跨会话记忆"] == [
+        catalog.bundled()[f"support/starters/analysis/lesson32-{step}.md"].strip()
+        for step in ("save", "use", "forget", "verify")
+    ]
     body = json.loads(catalog.bundled()[path])
     body["questions"]["pos-first-report-brief"] = "在线调整后的经营报告问题"
     save(client, path, json.dumps(body, ensure_ascii=False))

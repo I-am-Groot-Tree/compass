@@ -679,20 +679,28 @@ class ExecutionJournal:
                 raise RecoveryStop(error.code) from None
         self.publisher.require_owner()
 
-    def has_step(self, key):
+    def has_step(self, key, *, accepted_only=False):
         if self.rebuilding and key in self._preloaded_accepted:
             return True
+        query = select(AgentStep.id).where(
+            AgentStep.run_id == self.run_id, AgentStep.node_key == key
+        )
+        if accepted_only:
+            query = query.where(AgentStep.accepted_attempt_id.is_not(None))
         with Session(self.store.engine) as tx:
-            return (
-                tx.scalar(
-                    select(AgentStep.id).where(
-                        AgentStep.run_id == self.run_id, AgentStep.node_key == key
-                    )
-                )
-                is not None
-            )
+            return tx.scalar(query) is not None
 
-    def prepare(self, kind, key, inputs, definition, *, frame_factory=None, receive_frame=None):
+    def prepare(
+        self,
+        kind,
+        key,
+        inputs,
+        definition,
+        *,
+        frame_factory=None,
+        receive_frame=None,
+        frame_is_current=None,
+    ):
         if self.rebuilding and key in self._preloaded_accepted:
             (
                 step_id,
@@ -803,7 +811,28 @@ class ExecutionJournal:
                 ).all()
                 if attempts and attempts[-1].status in {"dispatched", "unknown", "incomplete"}:
                     raise RecoveryStop("execution_unknown")
-                if attempts and attempts[-1].status == "prepared":
+                if (
+                    frame_is_current is not None
+                    and frame is not None
+                    and not frame_is_current(frame)
+                ):
+                    # The persisted attempt was prepared against older optional context.
+                    # Preserve its private receipt and journal the replacement before dispatch.
+                    if any(a.dispatched_at for a in attempts):
+                        raise ModelError("context_access_changed", 403)
+                    assert frame_factory is not None and receive_frame is not None
+                    frame = frame_factory(tx)
+                    inputs = frame["input"]
+                    request_digest = digest(inputs)
+                    step.prepared_context = self.store.private.seal(
+                        run.id, "model-frame", {**frame, "inputDigest": request_digest}
+                    )
+                    step.input_sha256 = request_digest
+                    if attempts and attempts[-1].status == "prepared":
+                        attempts[-1].status, attempts[-1].finished_at = "canceled", now()
+                    tx.flush()
+                    receive_frame(frame, False)
+                elif attempts and attempts[-1].status == "prepared":
                     attempts[-1].execution_epoch = self.epoch
                     return step.id, attempts[-1].id, None
                 number = len(attempts) + 1
@@ -1168,6 +1197,7 @@ class ExecutionJournal:
         budget=None,
         frame_factory=None,
         receive_frame=None,
+        frame_is_current=None,
         revalidate=None,
         yield_boundary=True,
         settled_on_return=False,
@@ -1180,6 +1210,8 @@ class ExecutionJournal:
                 if frame_factory is not None
                 else {}
             )
+            if frame_is_current is not None:
+                options["frame_is_current"] = frame_is_current
             step_id, attempt_id, saved = await asyncio.to_thread(
                 self.prepare, kind, key, inputs, definition, **options
             )

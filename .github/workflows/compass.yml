@@ -39,6 +39,7 @@ jobs:
               for name in ('COMPASS_RUNTIME_STATE_KEY', 'COMPASS_MODEL_ENCRYPTION_KEY'):
                   output.write(name + '=' + Fernet.generate_key().decode() + '\n')
               output.write('COMPASS_AGENT_SERVICE_TOKEN=' + secrets.token_urlsafe(32) + '\n')
+              output.write('COMPASS_MEMORY_INTERNAL_TOKEN=' + secrets.token_urlsafe(32) + '\n')
               output.write('COMPASS_SCHEDULER_TOKEN=' + secrets.token_urlsafe(32) + '\n')
               output.write('MCP_GATEWAY_SERVICE_SECRET=' + secrets.token_urlsafe(32) + '\n')
               output.write('MCP_GATEWAY_ENCRYPTION_KEY=' + secrets.token_hex(32) + '\n')
@@ -50,6 +51,13 @@ jobs:
         env:
           MCP_GATEWAY_TEST_ADMIN_URL: postgresql://compass:compass_local_only@127.0.0.1:55432/compass
         run: pnpm test:integration -F mcp-gateway
+      - name: Memory PostgreSQL migrations and isolation
+        env:
+          MEMORY_TEST_PG_CONTAINER: compass-postgres-1
+          MEMORY_TEST_ADMIN_URL: postgresql://compass:compass_local_only@127.0.0.1:55432/compass
+          MEMORY_TEST_MIGRATION_DATABASE_URL: postgresql://compass_memory_migrator:compass_memory_migration_local_only@127.0.0.1:55432/compass_memory_test_ci
+          MEMORY_TEST_DATABASE_URL: postgresql://compass_memory_runtime:compass_memory_runtime_local_only@127.0.0.1:55432/compass_memory_test_ci
+        run: pnpm test:integration -F memory
       - name: Agent replica and Scheduler recovery
         env:
           PYTHONPATH: apps/agent/tests/replica_e2e
@@ -105,6 +113,7 @@ jobs:
           mkdir -p work/993
           pnpm test:setup -F web -- --fixture teaching
           pnpm --filter @compass/web exec playwright install --with-deps chromium
+          pnpm test:e2e -F web -- memory-foundation.spec.ts -g 记忆导航
           DURABLE_MATRIX_FILE="$PWD/work/lesson-19/durable-matrix.json" pnpm test:e2e -F web -- durable-history.spec.ts
           start_agent() {
             PYTHONPATH=apps/agent/tests uv run --locked uvicorn "$1" --host 127.0.0.1 --port 8013 --timeout-graceful-shutdown 3 >> work/993/agent-browser.log 2>&1 &

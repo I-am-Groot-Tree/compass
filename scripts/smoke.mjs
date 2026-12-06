@@ -64,9 +64,9 @@ if (selected?.includes("memory") || process.argv.includes("--memory")) {
   assert.deepEqual(await response.json(), {
     status: "ok",
     service: "compass-memory",
-    stage: "scaffold",
+    stage: "foundation",
   });
-  console.log("Smoke passed: Memory scaffold readiness.");
+  console.log("Smoke passed: Memory database, pgvector and foundation migration ready.");
 }
 if (selected?.includes("mcp-gateway") || process.argv.includes("--mcp-gateway")) {
   const gateway = (!local && process.env.MCP_GATEWAY_URL) || "http://127.0.0.1:8105";

@@ -32,7 +32,7 @@ V2 按 [Runtime 目录说明](src/compass_agent/llm/README.md)和[模型应用�
 
 完整零售业务数据由独立的 [tools/data-seed](../../tools/data-seed/README.md) 生成、校验和发布，使用 `pnpm data:seed`。工具及其零售迁移、测试已移出 Agent；Agent 包和运行镜像只携带自身代码。
 
-`AGENT_API_URL` 为 Web 的内部 HTTP 接口地址配置，Compose 内服务地址为 `http://agent:8102`。统一 Dispatcher、个人 MCP 与本地 Sandbox 控制见下文第 18 课；Memory Tools 按后续切片接入。
+`AGENT_API_URL` 为 Web 的内部 HTTP 接口地址配置，Compose 内服务地址为 `http://agent:8102`。统一 Dispatcher、个人 MCP 与本地 Sandbox 控制见下文第 18 课；跨会话记忆见下文第 32 课。
 
 本期顺序执行内核位于 `src/compass_agent/runtime/`；已交付的单次模型调用仍位于 `src/compass_agent/llm/runtime.py`。持久任务、状态、恢复与人工确认由 runtime 内部模块分工管理；模块职责和目录规则见 [LLM Runtime 说明](src/compass_agent/llm/README.md#目录演进)。
 
@@ -207,3 +207,16 @@ Agent/main 0021 后，生产入口 `tools/sandbox/shared.py` 按 tenant/workspac
 日计划按自己的时区刷新前一日。销量等流量指标按日和维度保存，毛利率由分子、分母分别汇总后相除，日均使用有观测值的日期数。库存、期末余额和排名可以单独保存最新截面。读取与筛选查询 Agent 自有表。数据源授权复核可能读取源端权限元数据。部分数据集更新失败时保留该数据集已有值，其余数据集可以继续更新。
 
 工作区可将可复用的修订保存在 Skill 的 `learned/` 白名单文件中。正常完成的 Run 才会提交修订。管理员可读取差异、修改与回滚，历史版本保留。[Skill 使用说明](src/compass_agent/prompts/skills/executive_dashboard_and_report/SKILL.md) · [0024 迁移](db/main/README.md) · [业务验收](../../mai-specs/966-lesson-30-self-evolving-dashboard-skill/test/TEST_PLAN.md)
+
+## 第 32 课跨会话记忆
+
+Agent 从本库的会话消息构建近期提问窗口，通过 `MEMORY_API_URL` 和 `COMPASS_MEMORY_INTERNAL_TOKEN` 访问[独立 Memory 服务](../memory/README.md)。用户可在普通 Chat 显式保存偏好、记录带有效期的业务例外或要求遗忘。保存默认为个人可见。显式要求共享给团队时，Chat 会展示本条记忆的正文和范围，用户确认后同一工作区成员才可读取。普通记忆只对本人可见。明确要求团队共享时，主对话会展示这条记忆的正文和标签，用户逐条确认后同事才能读取。按关键词遗忘时仅匹配当前用户创建的生效记忆，多项同词需先明确目标。新会话会预加载生效中的偏好和例外；分析场景还可调用 `memory_search`。记忆依赖超时后，分析使用其余可用上下文继续。
+
+新安装在 PromptOps 导入随包资产并整体发布。已有发布库升级时，先备份 Agent 库并停止该库的 Agent 副本与 Scheduler，待执行租约释放，从根目录运行以下命令。第一条预览，第二条备份提示词、同步新声明并允许服务按新版策略注册。已有在线修改如发生冲突，先在 PromptOps 合并对应资产。
+
+```bash
+uv run --env-file .env --locked python -m compass_agent.promptops.sync
+uv run --env-file .env --locked python -m compass_agent.promptops.sync --apply --reset-runtime-policy
+```
+
+启动后打开新会话。新 Run 固定当前发布中的 `shared/fragments/memory-policy.md` 和三个 `tools/memory_*.json`；旧 Run 继续使用自己的发布快照。

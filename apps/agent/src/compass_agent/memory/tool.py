@@ -1,0 +1,157 @@
+"""Registration and durable receipts for the three model-facing memory operations."""
+
+from collections.abc import Awaitable, Callable
+
+from pydantic import BaseModel, ConfigDict
+
+from compass_agent.execution_context import current_execution, execution_path, recorded
+from compass_agent.memory.client import MemoryServiceClient, MemoryServiceError
+from compass_agent.prompt_assets import tool_text
+from compass_agent.schemas import ToolDefinition, ToolFunction
+from compass_agent.tools.catalog_contracts import ToolSpec
+from compass_agent.tools.contracts import (
+    ExecutionReceipt,
+    InProcessBinding,
+    RegisteredTool,
+    ToolExecutionContext,
+    ToolGovernance,
+    ToolPolicy,
+)
+from compass_agent.tools.errors import ActionableToolError, ActionableToolRejected
+from compass_agent.tools.registry import bounded_payload, parse_arguments
+from compass_agent.tools.schema_compact import compact_json_schema
+
+
+class Arguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def memory_tool(
+    name: str,
+    arguments: type[Arguments],
+    operation: Callable[[MemoryServiceClient, dict, ToolExecutionContext], Awaitable[dict]],
+    *,
+    writes: bool,
+    prepare_approval=None,
+) -> ToolSpec:
+    schema = compact_json_schema(arguments.model_json_schema())
+
+    def definition(_catalog):
+        return ToolDefinition(
+            function=ToolFunction(name=name, description=tool_text(name), parameters=schema)
+        )
+
+    def register(catalog):
+        client = catalog.memory
+        assert client is not None
+
+        def authorize(_, execution):
+            execution.require_running()
+            if execution.owner != client.owner:
+                raise ActionableToolRejected(
+                    ActionableToolError(
+                        "memory_scope_denied",
+                        "permission_denied",
+                        "本次工具绑定属于其他用户或工作区。",
+                        next_action="请从当前工作区重新发起对话。",
+                    )
+                )
+            if writes and (
+                execution.caller != "model"
+                or execution.trusted.purpose != "chat"
+                or execution_path.get() != "root"
+                or getattr(current_execution.get(), "scheduled", False)
+            ):
+                raise ActionableToolRejected(
+                    ActionableToolError(
+                        "memory_model_required",
+                        "permission_denied",
+                        "用户记忆变更仅供主对话直接调用。",
+                        next_action="在主对话处理用户明确的记忆请求。",
+                    )
+                )
+
+        async def execute(raw, execution):
+            async def invoke():
+                try:
+                    result = await operation(client, raw, execution)
+                except MemoryServiceError as exc:
+                    if exc.status in {401, 403}:
+                        error = ActionableToolError(
+                            "memory_permission_denied",
+                            "permission_denied",
+                            "当前身份无法使用记忆服务。",
+                            next_action="说明权限限制并继续处理当前问题。",
+                        )
+                    elif exc.status in {409, 422}:
+                        error = ActionableToolError(
+                            "invalid_memory_item",
+                            "fix_arguments",
+                            "记忆参数与当前可操作的条目不匹配。",
+                            next_action="核对记忆正文、类型和标识后再试。",
+                        )
+                    else:
+                        error = ActionableToolError(
+                            "memory_unavailable",
+                            "retry_transient",
+                            "记忆服务暂时不可用。",
+                            retryable=True,
+                            next_action="继续当前任务；变更结果待确认，先查询再决定是否重试。",
+                        )
+                    return {
+                        "status": "error",
+                        "cleanup": "confirmed",
+                        "reason_code": error.code,
+                        "payload": error.payload(),
+                    }
+                except ActionableToolRejected as exc:
+                    return {
+                        "status": "rejected",
+                        "cleanup": "not_started",
+                        "reason_code": exc.code,
+                        "payload": exc.error.payload(),
+                    }
+                return {"status": "ok", "cleanup": "confirmed", "payload": result}
+
+            # Freeze the original response so reconstruction never repeats a completed deletion.
+            receipt = await recorded(
+                "tool",
+                f"physical:{execution.call_id}",
+                {"tool": name, "args": raw, "owner": [str(v) for v in execution.owner]},
+                invoke,
+                dict,
+                definition={"environment": "in_process", "tool": name},
+            )
+            return ExecutionReceipt(execution.call_id, **receipt)
+
+        return RegisteredTool(
+            name,
+            definition(catalog),
+            ToolPolicy("local_artifact" if writes else "read_only"),
+            InProcessBinding(execute),
+            parse_arguments,
+            authorize,
+            bounded_payload,
+            parallel_safe=not writes,
+            prepare_approval=prepare_approval,
+        )
+
+    return ToolSpec(
+        name,
+        "builtin",
+        "memory",
+        definition,
+        lambda catalog: catalog.memory is not None,
+        context_factory=register,
+        public_projection="status_only",
+        classify_intent=writes,
+        governance=ToolGovernance(
+            channel="always_on" if writes else "scene_routed",
+            pack="core_base" if writes else "deep_analysis_pack",
+            scheduler_allowed=not writes,
+            subagent_allowed=not writes,
+            default_tasks=frozenset()
+            if writes
+            else frozenset({"data_analysis", "business_report"}),
+        ),
+    )

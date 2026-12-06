@@ -1,0 +1,52 @@
+{
+  "type": "function",
+  "function": {
+    "name": "memory_save",
+    "description": "- 用户明确要求跨会话记住信息时调用。每条保存一个独立事实，默认使用 user。用户明确要求团队共享时选择 workspace，用户在确认卡批准后同事可读。按成功回执的 scope_level 告知实际可见范围。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "description": "精炼的一条偏好、例外或经验，至多 500 字。",
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "memory_type": {
+          "description": "记忆类型，分开保存偏好与有期限的业务背景。",
+          "enum": [
+            "user_preference",
+            "business_exception",
+            "action_tracking",
+            "decision_trace",
+            "analytical_heuristic",
+            "entity_alias"
+          ],
+          "type": "string"
+        },
+        "scope_level": {
+          "description": "默认为个人 user；仅在用户明确要求工作区共享时选择 workspace。",
+          "enum": ["user", "workspace"],
+          "type": "string"
+        },
+        "valid_days": {
+          "maximum": 3650,
+          "minimum": 0,
+          "type": "integer",
+          "description": "有效天数。中期记忆省略时取 60 天，长期记忆省略时持续有效。"
+        },
+        "entity_tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array",
+          "description": "至多八个关联实体或业务域关键词。"
+        }
+      },
+      "required": ["content", "memory_type", "scope_level"],
+      "type": "object"
+    }
+  },
+  "examples": []
+}

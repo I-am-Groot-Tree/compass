@@ -10,6 +10,7 @@ from compass_agent.context_runtime.compaction import (
     summarize,
 )
 from compass_agent.context_runtime.history import TurnGroup, historical_messages, load_history
+from compass_agent.context_runtime.memory_provider import memory_position
 from compass_agent.context_runtime.pipeline import FRAME_BYTE_LIMIT, canonical, input_budget
 from compass_agent.context_runtime.selection import SelectionState, select_history
 from compass_agent.context_runtime.source_access import allows, record_sources
@@ -91,6 +92,16 @@ class ContextOptimizer:
                 ],
             }
         )
+        original_messages = value.messages
+        # Place the optional observation next to the owner question even when history
+        # selection restores turns between the fixed system prefix and the active turn.
+        memory = []
+        index = memory_position(value.messages, frame["receipt"].get("memoryMessageDigest"))
+        if index is not None:
+            memory = [value.messages[index]]
+            value = value.model_copy(
+                update={"messages": [*value.messages[:index], *value.messages[index + 1 :]]}
+            )
         if self.plain_tool_prefix:
             # A retained tool exchange produced without reasoning has no native
             # reasoning state. Keep that mode across subsequent calls and replay.
@@ -131,7 +142,7 @@ class ContextOptimizer:
 
         def measured(candidate):
             extra = frame["receipt"]["budget"].get("protocolExtra", 0)
-            if frame.get("continuation") and candidate.messages == value.messages:
+            if frame.get("continuation") and candidate.messages == original_messages:
                 extra += frame["receipt"]["budget"].get("continuationExtra", 0)
             return request_size(candidate) + extra
 
@@ -141,6 +152,7 @@ class ContextOptimizer:
                     "messages": [
                         *fixed,
                         *historical_messages(retained, project_tools=bool(value.thinking)),
+                        *memory,
                         *self.active,
                     ]
                 }
@@ -217,7 +229,7 @@ class ContextOptimizer:
                         for part in (snapshot.segments or ({"text": snapshot.text},))
                     ]
                     base = value.model_copy(
-                        update={"messages": [*fixed, *summary_messages, *active_tail]}
+                        update={"messages": [*fixed, *summary_messages, *memory, *active_tail]}
                     )
                     remaining = min(
                         int(effective_limit * 0.2),
@@ -231,6 +243,7 @@ class ContextOptimizer:
                                     *fixed,
                                     *summary_messages,
                                     *historical_messages(tail, project_tools=bool(value.thinking)),
+                                    *memory,
                                     *active_tail,
                                 ]
                             }
@@ -255,7 +268,7 @@ class ContextOptimizer:
         if measured(result) > hard:
             raise ContextLimit()
         validate_messages(result.messages)
-        changed = result.messages != value.messages
+        changed = result.messages != original_messages
         if changed:
             update: dict = {"continuation_token": None}
             if frame.get("continuation") or any(m.role == "tool" for m in result.messages):

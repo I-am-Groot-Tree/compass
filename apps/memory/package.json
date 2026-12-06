@@ -7,6 +7,12 @@
     "build": "uv build --package compass-memory --out-dir dist",
     "lint": "uv run --locked ruff check . && uv run --locked ruff format --check .",
     "typecheck": "uv run --locked pyright --project ../../pyproject.toml src tests",
-    "test": "uv run --locked pytest tests"
+    "test": "uv run --locked pytest tests",
+    "db:provision": "uv run --locked python scripts/database.py provision",
+    "db:migrate": "uv run --locked python scripts/database.py migrate",
+    "db:apply-sql": "uv run --locked python scripts/database.py apply-sql",
+    "db:sql": "uv run --locked python scripts/database.py sql",
+    "db:sql:check": "uv run --locked python scripts/database.py sql --check",
+    "test:integration": "uv run --locked pytest -q integration"
   }
 }

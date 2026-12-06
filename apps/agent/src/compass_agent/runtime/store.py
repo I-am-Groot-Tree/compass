@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4, uuid5
 
@@ -192,6 +193,12 @@ class RuntimeStore:
 
         self.contextops: ContextOpsRecorder | None = None
 
+    @cached_property
+    def recent_prompts(self):
+        from compass_agent.memory.recent_prompts import RecentPrompts
+
+        return RecentPrompts.from_settings(self.engine, self.source_settings)
+
     @contextmanager
     def transaction(self, *, admission=False):
         with Session(self.engine, expire_on_commit=False) as tx, tx.begin():
@@ -367,13 +374,16 @@ class RuntimeStore:
         if context.scope.kind != "tenant":
             raise ModelError("forbidden", 403)
         with self.transaction(admission=True) as tx:
-            return self.submit_in_transaction(
+            receipt = self.submit_in_transaction(
                 tx,
                 command,
                 context,
                 imported_history=imported_history,
                 run_environment=run_environment,
             )
+
+        self.recent_prompts.invalidate(context)
+        return receipt
 
     @staticmethod
     def submission_payload(command):
@@ -502,11 +512,17 @@ class RuntimeStore:
             config["contextRuntime"]["answerProtocol"] = 3
             config["contextRuntime"]["completionReview"] = 1
             config["contextRuntime"]["toolRequirements"] = 1
+            from compass_agent.memory.client import MEMORY_TOOL_NAMES
             from compass_agent.promptops.reader import PromptReader
 
-            if "tools/run_skill_script.json" in PromptReader.published_paths(
-                tx, config["contextRuntime"]["generation"]
-            ):
+            paths = PromptReader.published_paths(tx, config["contextRuntime"]["generation"])
+            memory_paths = {
+                "shared/fragments/memory-policy.md",
+                *(f"tools/{name}.json" for name in MEMORY_TOOL_NAMES),
+            }
+            if memory_paths <= paths:
+                config["contextRuntime"]["memoryVersion"] = 1
+            if "tools/run_skill_script.json" in paths:
                 config["contextRuntime"]["skillScripts"] = 1
             exact(
                 tx,

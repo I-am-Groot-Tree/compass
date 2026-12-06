@@ -328,6 +328,7 @@ class DurableRuntime:
     async def wait_access(self, context, run_id, wait_id, *, approval):
         kind = await asyncio.to_thread(self.hitl.authorization_kind, run_id, wait_id, context)
         if kind in {
+            "memory_share",
             "semantic_choice",
             "semantic_result_choice",
             "semantic_draft",

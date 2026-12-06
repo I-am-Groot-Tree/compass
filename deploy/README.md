@@ -24,7 +24,7 @@ pnpm deploy:down         # 整个项目停止，保留数据卷和镜像
 1. 检查参数和本机 Docker socket，将后续 Docker 调用固定到该地址；固定 Compose 文件和 `compass` 项目名。忽略 `COMPOSE_FILE`、`COMPOSE_PROFILES`、`COMPOSE_PROJECT_NAME` 等环境覆盖，禁止 TCP/SSH 远程端点。
 2. 获取 `work/local-deploy.lock`，检查所需端口、已有数据库健康；不结束开发进程。运行中的同项目同服务端口允许复用。
 3. Web 执行 `pnpm contracts:check`；有漂移时先运行 `pnpm contracts`。home 从规范源准备素材。构建所选应用及迁移镜像，复用 Docker 构建缓存；构建失败时旧应用继续运行。
-4. 等待 PostgreSQL 健康（仅 Web / Agent 需要），停止所选应用。每次显式运行所属迁移容器：Agent 执行 Alembic 与幂等 seed；Web 执行已有供应和迁移，不自动写教学账号。
+4. 等待 PostgreSQL 健康（Web、Agent、Memory 与 MCP 网关需要），停止所选应用。每次显式运行所属迁移容器：Agent 执行 Alembic 与幂等 seed；Web 执行已有供应和迁移；Memory 供应独立逻辑库、安装 pgvector 并升级至当前版本。
 5. 重建所选应用并等待健康检查（最多 120 秒），执行固定本机地址的 smoke；随后启动 Scheduler 并检查角色租约。部署核对 Agent 副本数与各容器健康状态，端到端验收覆盖实际领取和触发。
 
 任一步失败即退出非零，不启动后续阶段，不自动清卷或回滚数据库；迁移失败后所选应用保持停止，修复原因后重跑。跨应用迁移不具备原子性，恢复遵循各所有者数据库规范。部署脚本只创建部署锁等临时文件，不记录凭据；异常终止遗留锁时先核对 `owner.json` 的 PID，再删除过期锁。
@@ -38,7 +38,7 @@ CI 复用同一 `pnpm run deploy` 入口，之前执行 `pnpm check` 和 `pnpm b
 - `containers/home.Dockerfile`：消费部署入口生成的 public 素材，使用 standalone 构建；复制 static/public，非 root 运行。直接调用 Compose 构建 home 前，先执行 `node apps/home/scripts/prepare-assets.mjs`。
 - `containers/agent.Dockerfile`：uv 冻结安装当前 API 所需生产依赖；独立非 root 用户。
 - `containers/web.Dockerfile`：BuildKit 缓存依赖下载，pnpm 冻结安装，构建 Next.js standalone，运行时只复制追踪产物与 static，非 root 用户。
-- `containers/memory.Dockerfile` 安装 Memory 的 Python 生产依赖并提供健康检查。
+- `containers/memory.Dockerfile` 安装 Memory 的生产依赖，同时供迁移任务与服务使用。服务通过就绪探针核验 PostgreSQL、pgvector 和版本。
 - Python 迁移文件随 API 镜像交付；迁移任务先成功，API 再启动。生产部署需分离数据库迁移凭据。
 - Web 镜像消费已生成且通过 CI 校验的契约；本地修改 DTO 后先运行 `pnpm contracts`。
 

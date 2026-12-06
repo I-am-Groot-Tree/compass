@@ -86,8 +86,8 @@ def build_pool(case: dict) -> dict[str, RegisteredTool]:
     entries = {
         spec.name: _entry(spec.name, spec.definition(context), spec.governance)
         for spec in TOOLS
-        # This frozen comparison uses a generation without an active script-capable package.
-        if spec.name != "run_skill_script"
+        # The L27 publication predates executable Skills and cross-session Memory.
+        if spec.capability not in {"skill_script", "memory"}
     }
     if case["pool_size"] == 49:
         # A pre-discovered capacity fixture. Ordinary MCP discovery is tested elsewhere.

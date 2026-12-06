@@ -21,7 +21,7 @@
 - `export-contracts.py` / `contracts.mjs`：串行生成及检查网络契约。
 - `check-workspace.py`：检查 Python / pnpm 内部依赖图与 Python 跨 app 导入。
 - `doctor.mjs`：检查 Node、pnpm、uv、Docker Compose 和 Docker daemon。
-- `smoke.mjs`：访问实际运行的 Web、BFF、Agent、PostgreSQL 合成数据链路，不缓存；`pnpm smoke --web` 仅验证 Web 存活、就绪和登录门禁；`pnpm smoke --memory` 同时检查独立 Memory 脚手架的 readiness。
+- `smoke.mjs`：访问实际运行的 Web、BFF、Agent、PostgreSQL 合成数据链路，不缓存；`pnpm smoke --web` 仅验证 Web 存活、就绪和登录门禁；`pnpm smoke --memory` 同时检查独立 Memory 数据库、pgvector 扩展和迁移版本的 readiness。
 
 部署入口使用 `smoke --local --apps <逗号分隔的应用名>`，固定 loopback 地址且不加载根 `.env`；按所选应用检查 home 页面/素材、Web 登录门禁、Agent seed 或 Memory 就绪。Worker 由部署脚本检查容器运行状态。
 

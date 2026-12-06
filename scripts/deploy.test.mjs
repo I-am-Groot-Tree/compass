@@ -21,16 +21,28 @@ function fixture(
         "scheduler",
         "migrate",
         "web-migrate",
+        "memory-migrate",
         "mcp-gateway-migrate",
         "postgres",
         "redis",
       ].map((app) => [
         app,
         {
-          build: [...apps, "migrate", "web-migrate", "mcp-gateway-migrate"].includes(app),
-          ports: ["agent", "scheduler", "migrate", "web-migrate", "mcp-gateway-migrate"].includes(
-            app,
-          )
+          build: [
+            ...apps,
+            "migrate",
+            "web-migrate",
+            "memory-migrate",
+            "mcp-gateway-migrate",
+          ].includes(app),
+          ports: [
+            "agent",
+            "scheduler",
+            "migrate",
+            "web-migrate",
+            "memory-migrate",
+            "mcp-gateway-migrate",
+          ].includes(app)
             ? []
             : [
                 {
@@ -140,14 +152,14 @@ test("full deploy checks contracts, builds first, migrates on every run and veri
   assert.ok(index("--force-recreate") < index("scripts/smoke.mjs"));
   assert.equal(
     f.calls.filter((call) => call.args.includes("run") && call.args.includes("--rm")).length,
-    3,
+    4,
   );
   const smoke = f.calls.find((call) => call.args.includes("scripts/smoke.mjs"));
   assert.deepEqual(smoke.args.slice(-3), ["--local", "--apps", apps.join(",")]);
   await f.invoke(["up"]);
   assert.equal(
     f.calls.filter((call) => call.args.includes("run") && call.args.includes("--rm")).length,
-    6,
+    8,
   );
   assert.equal(existsSync(path.join(f.workspace, "work/local-deploy.lock")), false);
 });
@@ -176,8 +188,8 @@ for (const app of apps)
         ? ["web-migrate"]
         : app === "agent"
           ? ["migrate"]
-          : app === "mcp-gateway"
-            ? ["mcp-gateway-migrate"]
+          : ["memory", "mcp-gateway"].includes(app)
+            ? [`${app}-migrate`]
             : [],
     );
     assert.equal(

@@ -116,6 +116,8 @@ services:
       COMPASS_RUNTIME_TENANT_BACKLOG: ${COMPASS_RUNTIME_TENANT_BACKLOG:-20}
       COMPASS_RUNTIME_TENANT_OVERRIDES: ${COMPASS_RUNTIME_TENANT_OVERRIDES:-{}}
       COMPASS_RUNTIME_LEASE_SECONDS: ${COMPASS_RUNTIME_LEASE_SECONDS:-15}
+      MEMORY_API_URL: http://memory:8103
+      COMPASS_MEMORY_INTERNAL_TOKEN: ${COMPASS_MEMORY_INTERNAL_TOKEN:-compass_memory_internal_local_only}
       COMPASS_WEB_AUTHZ_URL: http://web:8100/api/internal/analysis/authorize
       DATABASE_URL: ${COMPASS_AGENT_RUNTIME_URL:-postgresql+psycopg://compass_agent_runtime:compass_agent_runtime_local_only@postgres:5432/compass_agent}
       COMPASS_DEMO_ENABLED: "true"
@@ -272,11 +274,33 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-  memory:
+  memory-migrate:
     profiles: [memory]
-    build:
+    build: &memory-build
       context: ../..
       dockerfile: deploy/containers/memory.Dockerfile
+    environment:
+      MEMORY_DATABASE_URL: &memory-runtime-url postgresql+psycopg://compass_memory_runtime:compass_memory_runtime_local_only@postgres:5432/compass_memory
+      MEMORY_MIGRATION_DATABASE_URL: postgresql+psycopg://compass_memory_migrator:compass_memory_migration_local_only@postgres:5432/compass_memory
+      MEMORY_PROVISION_DATABASE_URL: postgresql://compass:compass_local_only@postgres:5432/compass
+    command:
+      [
+        "/bin/sh",
+        "-ec",
+        "python scripts/database.py provision && python scripts/database.py migrate",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  memory:
+    profiles: [memory]
+    build: *memory-build
+    environment:
+      MEMORY_DATABASE_URL: *memory-runtime-url
+      COMPASS_MEMORY_INTERNAL_TOKEN: ${COMPASS_MEMORY_INTERNAL_TOKEN:-compass_memory_internal_local_only}
+    depends_on:
+      memory-migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8103:8103"
     healthcheck:

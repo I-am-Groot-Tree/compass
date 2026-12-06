@@ -872,3 +872,32 @@ def test_confirmed_meaning_updates_fixed_context_across_incremental_steps_and_re
             assert result["contextOptimization"]["active"] == first["contextOptimization"]["active"]
 
     asyncio.run(scenario())
+
+
+def test_memory_stays_next_to_current_question_and_out_of_reusable_history():
+    from hashlib import sha256
+
+    journal, models, control, _ = setup()
+    question = ChatMessage(role="user", content="当前问题")
+    system = ChatMessage(role="system", content="固定系统")
+    optimizer, draft, frame = optimizer_frame(journal, [system, question])
+    optimizer.groups = [group(1)]
+    xml = "<memory_context>已核对的本轮记忆</memory_context>"
+    frame["input"]["request"]["messages"].insert(1, {"role": "user", "content": xml})
+    frame["receipt"]["memoryMessageDigest"] = sha256(xml.encode()).hexdigest()
+    result = asyncio.run(
+        optimizer.optimize(
+            frame,
+            models,
+            None,
+            control,
+            None,
+            None,
+            ModelTokenLimits(max_input_tokens=100000, max_output_tokens=2048),
+            draft,
+        )
+    )
+    messages = result["input"]["request"]["messages"]
+    assert [m["content"] for m in messages[-2:]] == [xml, "当前问题"]
+    assert [m["content"] for m in result["contextOptimization"]["active"]] == ["当前问题"]
+    assert result["contextOptimization"]["fixedCount"] == 1

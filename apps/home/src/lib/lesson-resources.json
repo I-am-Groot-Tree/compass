@@ -536,5 +536,22 @@
         "href": "/resources/lessons/31/mcp-gateway-console-prototype.html"
       }
     ]
+  },
+  {
+    "number": 32,
+    "title": "Memory 分层架构与独立服务边界",
+    "description": "建立短中长三层记忆 Walking Skeleton：短期近期提问复用 agent/main 与 Redis 旁路缓存（单条超长裁剪 + 2800 Tokens 分块预算），独立 apps/memory 极简 1 表承载中长期记忆，配套 3 个正交 Memory 工具。",
+    "artifacts": [
+      {
+        "id": "technical-design",
+        "title": "Memory 分层架构与独立服务边界 · 技术方案（Walking Skeleton）",
+        "source": "mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.html",
+        "href": "/resources/lessons/32/technical-design.html",
+        "markdown": {
+          "source": "mai-specs/964-lesson-32-memory-layered-architecture/design/TECH_DESIGN.md",
+          "href": "/resources/lessons/32/technical-design.md"
+        }
+      }
+    ]
   }
 ]

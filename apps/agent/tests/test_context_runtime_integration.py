@@ -1067,3 +1067,187 @@ def test_answer_protocol_uses_generic_loop_private_submission_and_durable_replay
             assert final_text(store, tx, run_id) == done.final_answer
     finally:
         engine.dispose()
+
+
+def test_memory_recent_chat_visibility_and_cache_recovery(targets, monkeypatch):
+    from compass_agent.context_runtime.memory_provider import render_memory
+    from compass_agent.memory.recent_prompts import RecentPrompts
+    from compass_agent.runtime.session_management import update_session
+    from compass_agent.schemas import SessionMutation
+
+    from .test_goal_runtime_integration import command, publish
+
+    url, _ = targets("recent_focus")
+    db.migrate()
+    engine = create_engine(url)
+    store = RuntimeStore(
+        engine,
+        Fernet.generate_key().decode(),
+        settings=Settings(compass_context_runtime_enabled=False),
+    )
+    store.ready = True
+    scope = TenantScope(kind="tenant", tenant_id=uuid4(), workspace_id=uuid4())
+    owner = CHAT.model_copy(update={"scope": scope})
+    reader = store.recent_prompts
+    key = reader.key(owner)
+    cache = reader.cache
+    assert cache.ping()
+
+    def submit(question, actor=owner):
+        return store.submit(command().model_copy(update={"question": question}), actor)
+
+    try:
+        samples = [f"第 {i} 个渠道表现如何？" for i in range(20)]
+        samples[-5:] = [
+            "好的",
+            "谢谢",
+            "渠道明细\n" + "|数据|成本|\n" * 500 + "请对比趋势",
+            "开头" + "经营" * 1500 + "最后看毛利",
+            "新版问题",
+        ]
+        receipts = [submit(text) for text in samples]
+        current = submit("本轮新问题不要重复放入关注窗口")
+        for other in (
+            owner.model_copy(update={"actor_user_id": uuid4()}),
+            owner.model_copy(update={"scope": scope.model_copy(update={"workspace_id": uuid4()})}),
+            owner.model_copy(update={"scope": scope.model_copy(update={"tenant_id": uuid4()})}),
+        ):
+            submit("其他范围的问题绝不展示", other)
+        focus = reader.read(owner, UUID(current["runId"]))
+        summaries = [summary for _, summary in focus]
+        assert len(focus) == 12
+        assert summaries[:3] == [
+            samples[-1],
+            samples[-2][:180] + "…" + samples[-2][-55:],
+            "渠道明细 [含代码/数据片段] 请对比趋势",
+        ]
+        assert max(map(len, summaries)) <= 240
+        assert not {
+            "好的",
+            "谢谢",
+            "其他范围的问题绝不展示",
+            "本轮新问题不要重复放入关注窗口",
+        }.intersection(summaries)
+        assert 0 < cache.ttl(key) <= 600
+        assert reader.read(owner, UUID(current["runId"])) == focus
+        xml = render_memory({}, focus, [])
+        assert xml and len(xml.encode()) <= 2800
+        section = xml[
+            xml.index("<recent_user_focus>") : xml.index("</recent_user_focus>")
+            + len("</recent_user_focus>")
+        ]
+        assert len(section.encode()) <= 700 and summaries[0] in section
+
+        # Use an unavailable Redis endpoint through deletion; the original live cache
+        # retains its stale value and must be discarded as soon as Redis returns.
+        disconnected = RecentPrompts.from_settings(
+            engine,
+            store.source_settings.model_copy(update={"compass_redis_url": "redis://127.0.0.1:1/0"}),
+        )
+        monkeypatch.setattr(store, "recent_prompts", disconnected)
+        assert disconnected.read(owner, UUID(current["runId"])) == focus
+        deleted = receipts[-1]
+        run_id = UUID(deleted["runId"])
+        epoch = store.claim(run_id, uuid4())
+        store.finish(run_id, epoch, "canceled", reason="canceled")
+        publish(store, run_id)
+        update_session(store, UUID(deleted["sessionId"]), SessionMutation(requestId=uuid4()), owner)
+        assert summaries[0] not in [
+            text for _, text in disconnected.read(owner, UUID(current["runId"]))
+        ]
+        assert summaries[0] not in [text for _, text in reader.read(owner, UUID(current["runId"]))]
+        monkeypatch.setattr(store, "recent_prompts", reader)
+        submit("又一个经营问题")
+        assert not cache.exists(key)
+    finally:
+        cache.delete(key)
+        engine.dispose()
+
+
+def test_restored_unsent_model_rechecks_memory_and_replays_accepted_call(targets, monkeypatch):
+    from compass_agent.context_runtime.model_step import call_model
+    from compass_agent.runtime.entities import AgentAttempt
+    from compass_agent.runtime.journal import RecoveryStop
+
+    from .test_goal_runtime_integration import command
+
+    url, _ = targets("memory_resume")
+    db.migrate()
+    engine = install_prompts(create_engine(url))
+    store = RuntimeStore(
+        engine,
+        Fernet.generate_key().decode(),
+        settings=Settings(compass_context_runtime_enabled=True),
+    )
+    store.ready = True
+    request = command()
+    rid = UUID(store.submit(request, CHAT)["runId"])
+    epoch = store.claim(rid, uuid4())
+    model_step = SimpleNamespace(id=uuid4(), prepared_request=None)
+    route = RunRoute(
+        PROVIDER_ID,
+        1,
+        "fixture",
+        "SC-01",
+        "",
+        False,
+        False,
+        deliverable="business_qa",
+        limits=LIMITS,
+    )
+    draft = GenerateInput(
+        messages=[ChatMessage(role="user", content=request.question)], max_tokens=1024
+    )
+    supplied = ["<memory_context>原例外等候遗忘</memory_context>", None]
+    sent = []
+
+    async def memory(*_args, **_kwargs):
+        return supplied.pop(0)
+
+    async def physical(_step, current, *_args, **_kwargs):
+        sent.append(current.model_dump_json())
+        return AgentCallResponse.model_validate(model_result(text="完成").model_dump())
+
+    async def pause():
+        raise RecoveryStop("user_paused")
+
+    def worker():
+        journal = ExecutionJournal(store, LocalPublisher(), rid, epoch)
+        journal.context_phase = "generate"
+        journal.context_questions["root"] = request.question
+        journal.capabilities = lambda: capability_grants(CHAT)
+        return journal
+
+    async def model(journal):
+        return await call_model(
+            journal,
+            SimpleNamespace(models=SimpleNamespace(), _invoke_model_live=physical),
+            model_step,
+            draft,
+            route,
+            CHAT,
+            None,
+            None,
+            None,
+        )
+
+    try:
+        first = worker()
+        monkeypatch.setattr("compass_agent.context_runtime.memory_provider.load_memory", memory)
+        monkeypatch.setattr(first, "gate", pause)
+        with pytest.raises(RecoveryStop):
+            asyncio.run(model(first))
+        assert not sent and "原例外等候遗忘" in str(model_step.prepared_request)
+        asyncio.run(model(worker()))
+        asyncio.run(model(worker()))
+        assert len(sent) == 1 and "原例外等候遗忘" not in sent[0] and not supplied
+        with Session(engine) as tx:
+            attempts = tx.scalars(
+                select(AgentAttempt).where(AgentAttempt.run_id == rid).order_by(AgentAttempt.number)
+            ).all()
+            assert [(a.status, a.dispatched_at is not None) for a in attempts] == [
+                ("canceled", False),
+                ("completed", True),
+            ]
+    finally:
+        engine.dispose()

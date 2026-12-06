@@ -34,6 +34,12 @@
 
 文档工具在首次调用时固定当前获准资料，无库或无索引文档返回空状态，空库跳过 Embedding。模型可继续选择其他工具。新 Run 的交付校验使用通用来源、取值、计算和同主模型审阅；零售包核验仅保留在旧协议恢复路径。
 
+## 跨会话记忆
+
+启用 Memory 服务并发布三个工具声明后，新 Run 从可信身份取得租户、工作区和用户。主对话常驻 `memory_save`、`memory_forget`。保存各条独立记忆时，默认采用个人作用域，中期例外缺省有效期为 60 天。工作区共享需要当前用户在 Chat 中确认对应条目。遗忘使用上下文中的 ID，或使用正文关键词定位唯一精确匹配。分析、归因、复盘或显式翻查按需装配 `memory_search`；检索回执保留匹配层级，最近条目兜底只作背景参考。三项操作经 `MEMORY_API_URL` 调用独立服务，使用 `COMPASS_MEMORY_INTERNAL_TOKEN` 鉴权，单次请求的总时限为 1.5 秒。
+
+首次升级已有 PromptOps 发布库时，从根目录加载根环境，执行 `uv run --env-file .env --package compass-agent python -m compass_agent.promptops.sync` 预览，再加 `--apply` 发布。已开始的 Run 继续使用其冻结清单。
+
 ## 默认装配
 
 Runtime 默认工具集为空。产品入口 compass_definition() 装配 todo、database、python、workflow 及经授权的定时任务工具：
@@ -76,7 +82,7 @@ ToolSpec / RegisteredTool 的 evidence_adapter 负责把已授权回执适配为
 
 ## 第 27 课装配与恢复
 
-`ToolSpec` 分离模型声明、Runtime 适配与 `ToolGovernance`。`assembler.py` 先做权限交集，再按 `always_on`、`user_selected`、`scene_routed` 合流。常驻底座 11 项；深度分析补充 Todo、Python 与子任务；长任务、工作流、语义治理与个人扩展按选择和场景启用。治理能力要求 `semantic_maintainer`，子任务仅继承只读且无审批的父级可见工具，定时 Run 剔除 `schedule_write`。子任务保留可选 `maxSteps`（3–8）供模型按调查与汇报所需步骤分配，仍受父级总预算约束。工作流子任务参数错误返回具体字段和修正方式。缺少指标执行绑定时返回使用获准明细即时计算的指引，权限拒绝维持原行为。
+`ToolSpec` 分离模型声明、Runtime 适配与 `ToolGovernance`。`assembler.py` 先做权限交集，再按 `always_on`、`user_selected`、`scene_routed` 合流。底座工具常驻；深度分析补充 Todo、Python 与子任务；长任务、工作流、语义治理与个人扩展按选择和场景启用。治理能力要求 `semantic_maintainer`，子任务仅继承只读且无审批的父级可见工具，定时 Run 剔除 `schedule_write`。子任务保留可选 `maxSteps`（3–8）供模型按调查与汇报所需步骤分配，仍受父级总预算约束。工作流子任务参数错误返回具体字段和修正方式。缺少指标执行绑定时返回使用获准明细即时计算的指引，权限拒绝维持原行为。
 
 `RunConstraints.toolSelection` 持久保存并由 Goal 后续轮次继承。意图识别独立输出所需静态工具，装配仍受权限、角色与声明预算约束；工作入口冻结该需求以及计划、目标及草稿标志；工作步骤保持工具序列不变，预算收口只保留 `final_answer`，回答阶段清空工具。阶段转换决定随 Run 保存，换 Worker 后沿原决定恢复。旧 Run 从冻结声明恢复并继续原输入和答案协议。上下文编译改变已封存的消息前缀时，先核对原输入仍匹配续接摘要，再移除续接令牌、使用安全处理后的完整历史；原输入不匹配时仍由模型协议拒绝。
 

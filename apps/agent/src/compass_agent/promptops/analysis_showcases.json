@@ -112,5 +112,26 @@
         }
       }
     ]
+  },
+  {
+    "title": "第 32 课 · 跨会话记忆",
+    "suggestions": [
+      {
+        "label": "记住我的汇报偏好和阶段例外",
+        "path": "analysis/lesson32-save.md"
+      },
+      {
+        "label": "新会话 · 看看本月经营情况",
+        "path": "analysis/lesson32-use.md"
+      },
+      {
+        "label": "忘掉华南仓搬迁例外",
+        "path": "analysis/lesson32-forget.md"
+      },
+      {
+        "label": "新会话 · 检查遗忘结果",
+        "path": "analysis/lesson32-verify.md"
+      }
+    ]
   }
 ]

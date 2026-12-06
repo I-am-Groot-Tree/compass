@@ -1,0 +1,24 @@
+{
+  "type": "function",
+  "function": {
+    "name": "memory_forget",
+    "description": "- 用户明确要求遗忘某条记忆时调用。优先使用已注入或已检索的记忆 ID；缺少 ID 时用正文精确关键词定位。多条匹配时请用户指明目标，按删除回执确认结果。",
+    "parameters": {
+      "additionalProperties": false,
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "description": "上下文或检索回执中的精确记忆 ID，优先使用。"
+        },
+        "query": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string",
+          "description": "缺少 ID 时填写正文中的精确关键词，至多 200 字。"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "examples": []
+}

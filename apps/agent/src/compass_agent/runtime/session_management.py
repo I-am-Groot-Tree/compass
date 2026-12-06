@@ -91,6 +91,7 @@ def update_session(
     if not rename:
         from compass_agent.tools.result_store import ToolResultStore
 
+        store.recent_prompts.invalidate(context)
         try:
             ToolResultStore(store.source_settings.compass_context_results_root).remove_session(
                 session_id

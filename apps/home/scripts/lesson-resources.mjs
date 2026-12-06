@@ -77,6 +77,7 @@ export async function prepareLessonResources(app, lessonNumber) {
   if (lessonNumber === undefined) {
     await rm(path.join(app, "public/resources/lessons"), { recursive: true, force: true });
   }
+  let needsReviewDesignAssets = false;
   for (const { source, sourceRel, destination, resolveLink } of files) {
     await mkdir(path.dirname(destination), { recursive: true });
     if (!resolveLink) {
@@ -84,6 +85,7 @@ export async function prepareLessonResources(app, lessonNumber) {
       continue;
     }
     const rawHtml = await readFile(source, "utf8");
+    if (rawHtml.includes("../../_design/")) needsReviewDesignAssets = true;
     const html = rawHtml
       .replace(
         /<a\b[^>]*\bhref=(["'])([^"'#?]+)(?:[?#][^"']*)?\1[^>]*>([\s\S]*?)<\/a>/gi,
@@ -104,12 +106,23 @@ export async function prepareLessonResources(app, lessonNumber) {
       html.replace(
         "</head>",
         `<style id="home-reader-overrides">
-          .topbar { display: none !important; }
+          .topbar, .doc-topbar { display: none !important; }
           html { scroll-padding-top: 16px !important; }
           [id] { scroll-margin-top: 16px !important; }
         </style></head>`,
       ),
     );
+  }
+  if (needsReviewDesignAssets) {
+    const designSrc = useReference
+      ? path.join(reference, "_design")
+      : path.resolve(app, "../../mai-specs/_design");
+    const designDst = path.join(app, "public/resources/_design");
+    await mkdir(designDst, { recursive: true });
+    for (const filename of ["review-base.css", "project-theme.css", "review-runtime.js"]) {
+      const srcFile = path.join(designSrc, filename);
+      if (existsSync(srcFile)) await copyFile(srcFile, path.join(designDst, filename));
+    }
   }
   if (lessonNumber !== undefined) {
     const directory = path.join(app, "public/resources/lessons", String(lessonNumber));

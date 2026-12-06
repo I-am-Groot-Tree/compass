@@ -565,6 +565,12 @@ class RunService(RuntimeTurn):
             tool_searcher = _search
             skill_loader = _load_skill
             capabilities = capabilities | {"tool_search", "skill_loader"}
+        memory = None
+        if modern and journal.context_binding.get("memoryVersion") == 1:
+            from compass_agent.memory.client import MemoryServiceClient
+
+            memory = MemoryServiceClient.from_settings(journal.store.source_settings, context)
+            capabilities |= {"memory"}
         goals = None
         if (
             answer_protocol
@@ -578,6 +584,7 @@ class RunService(RuntimeTurn):
         catalog = CatalogContext(
             frozenset(capabilities),
             goals=goals,
+            memory=memory,
             result_reader=result_reader.read if result_reader else None,
             tool_searcher=tool_searcher,
             skill_loader=skill_loader,

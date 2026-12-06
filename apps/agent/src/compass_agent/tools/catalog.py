@@ -5,6 +5,9 @@ from compass_agent.tools.builtin.database_query import SPEC as DATABASE_QUERY
 from compass_agent.tools.builtin.final_answer import SPEC as FINAL_ANSWER
 from compass_agent.tools.builtin.goal import SPEC as GOAL
 from compass_agent.tools.builtin.load_skill import SPEC as LOAD_SKILL
+from compass_agent.tools.builtin.memory_forget import SPEC as MEMORY_FORGET
+from compass_agent.tools.builtin.memory_save import SPEC as MEMORY_SAVE
+from compass_agent.tools.builtin.memory_search import SPEC as MEMORY_SEARCH
 from compass_agent.tools.builtin.python_analysis import SPEC as PYTHON_ANALYSIS
 from compass_agent.tools.builtin.read_tool_result import SPEC as READ_TOOL_RESULT
 from compass_agent.tools.builtin.run_skill_script import SPEC as RUN_SKILL_SCRIPT
@@ -40,6 +43,9 @@ TOOLS: tuple[ToolSpec, ...] = (
     CREATE_WORKFLOW,
     SCHEDULE_READ,
     SCHEDULE_WRITE,
+    MEMORY_SAVE,
+    MEMORY_FORGET,
+    MEMORY_SEARCH,
     SEARCH_SEMANTICS,
     SEARCH_DOCUMENTS,
     READ_DOCUMENT,

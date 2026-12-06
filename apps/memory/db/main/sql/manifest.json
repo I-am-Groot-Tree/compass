@@ -1,0 +1,22 @@
+{
+  "owner": "memory/main",
+  "feature": "964",
+  "from": "0000",
+  "to": "0001_memory_foundation",
+  "engine": "PostgreSQL 17 + pgvector",
+  "tool": "Alembic 1.20.0",
+  "sourceRevision": "working-tree; fixed by source SHA-256",
+  "sources": {
+    "migrations/versions/0001_memory_foundation.py": "f9681403a392838432f79b730ee62b6f4ac4ec796236427a5ec3601881330f44"
+  },
+  "files": {
+    "bootstrap.sql": "c772bfce64d733e44d9dd2cb4bb44c7f65e49d3e2846cfbf80953c237c7943dc",
+    "upgrades/0000__0001_memory_foundation.sql": "c772bfce64d733e44d9dd2cb4bb44c7f65e49d3e2846cfbf80953c237c7943dc"
+  },
+  "generate": "pnpm db:sql -F memory",
+  "apply": "pnpm db:apply-sql -F memory -- --from 0000 --to 0001_memory_foundation",
+  "prerequisites": "provisioned empty memory/main, pgvector and dedicated roles",
+  "transaction": "one managed transaction guarded by a PostgreSQL advisory lock",
+  "dataImpact": "creates memory_items and Alembic version ledger",
+  "recovery": "stop Memory writes; restore verified backup before removing a populated table"
+}

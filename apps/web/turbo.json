@@ -10,6 +10,10 @@
         "$TURBO_EXTENDS$",
         "WEB_TEST_WORKFLOW",
         "WEB_TEST_TOOL_RUNTIME",
+        "COMPASS_MEMORY_LIVE_E2E",
+        "COMPASS_MEMORY_E2E_PROVIDER",
+        "MEMORY_API_URL",
+        "COMPASS_MEMORY_INTERNAL_TOKEN",
         "DURABLE_MATRIX_FILE"
       ]
     },

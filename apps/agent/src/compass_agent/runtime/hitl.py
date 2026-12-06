@@ -124,6 +124,7 @@ class HumanDecisions:
             kind
             if kind
             in {
+                "memory_share",
                 "schedule_owner",
                 "semantic_choice",
                 "semantic_result_choice",

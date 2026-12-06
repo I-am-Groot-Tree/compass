@@ -17,6 +17,7 @@ from compass_agent.tools.registry import bounded_payload, parse_arguments
 
 if TYPE_CHECKING:
     from compass_agent.documents.service import DocumentTools
+    from compass_agent.memory.client import MemoryServiceClient
     from compass_agent.scheduler.service import ScheduleService
     from compass_agent.semantic.service import RegistryTools
 
@@ -36,6 +37,7 @@ class CatalogContext:
     skill_loader: Callable | None = None
     skill_script: Callable | None = None
     goals: object | None = None
+    memory: MemoryServiceClient | None = None
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,7 @@ class ToolSpec:
     evidence_adapter: Callable | None = None
     fingerprint: Callable | None = None
     public_projection: Literal["normal", "status_only"] = "normal"
+    classify_intent: bool = False
 
     def current_definition(self, context):
         from compass_agent.execution_context import current_execution

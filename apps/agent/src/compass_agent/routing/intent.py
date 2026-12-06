@@ -45,7 +45,11 @@ def bind_tool_requirements(journal, declarations):
         return
     from compass_agent.tools.catalog import TOOLS
 
-    optional = {spec.name for spec in TOOLS if spec.governance.channel != "always_on"}
+    optional = {
+        spec.name
+        for spec in TOOLS
+        if spec.governance.channel != "always_on" or spec.classify_intent
+    }
     journal.routing_tools = {
         declaration.function.name: declaration.function.description[:400]
         for declaration in declarations

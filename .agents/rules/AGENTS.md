@@ -21,7 +21,7 @@ Compass 的开发源码维护在 `https://github.com/shanggqm/compass`。课程�
 | `apps/home/`          | 独立官网与课程指南；`src/app/` 页面，`src/components/` 交互，`scripts/prepare-assets.mjs` 派生分发素材。               |
 | `apps/web/`           | 产品 Web / BFF；`src/server/modules/` 身份/权限/审计/通知，`db/main/` 独立迁移；`src/generated/` 保留 Agent 演示契约。 |
 | `apps/agent/`         | 推理与 Runtime 后台；`src/compass_agent/` 演示 API 与运行状态，`migrations/` 管理应用库，`seed.py` 初始化三天样本。    |
-| `apps/memory/`        | `src/compass_memory/` 独立记忆服务脚手架，目前提供健康检查。                                                           |
+| `apps/memory/`        | `src/compass_memory/` 独立记忆库、内部保存/加载/检索/遗忘端点和数据库就绪检查。                                        |
 | `packages/`           | 共享包准入说明；达到复用条件后再提取代码。                                                                             |
 | `contracts/`          | 从 Agent DTO 和路由生成的 OpenAPI / JSON Schema。                                                                      |
 | `deploy/`             | `compose/` 本地服务编排、`containers/` 应用镜像、零售部署配置模板。                                                    |
@@ -44,7 +44,7 @@ Compass 的开发源码维护在 `https://github.com/shanggqm/compass`。课程�
 | 安装依赖       | `pnpm install --frozen-lockfile`；`pnpm setup`                                              | 后者执行 uv 锁定安装全部 Python 包并生成契约；仅开发 home 可省略。                                                     |
 | 环境诊断       | `pnpm doctor`                                                                               | 检查 Node、pnpm、uv、Docker Compose 与 daemon。                                                                        |
 | 启动数据库     | `pnpm db:up`                                                                                | 启动本地 PostgreSQL，宿主机端口 55432。                                                                                |
-| 初始化应用数据 | `pnpm db:migrate`；`pnpm db:seed`                                                           | 首次先执行 `pnpm db:provision -F web`；迁移 Web/Agent，默认 seed 只写 Agent 三天样本；按 `-F` 选择应用。               |
+| 初始化应用数据 | `pnpm db:migrate`；`pnpm db:seed`                                                           | 首次供应所选应用的独立库；迁移 Web/Agent/Memory，默认 seed 只写 Agent 三天样本；按 `-F` 选择应用。                     |
 | 停止与重启     | `pnpm stop`；`pnpm restart [-- --langfuse]`                                                 | 停止受管应用和依赖容器，保留数据卷；重启自动清理 8100–8103 占用及同仓库启动器，默认不启 Langfuse。                     |
 | 一键启动       | `pnpm start`；`pnpm start --langfuse`                                                       | 前者启动应用与所需本地依赖，后者追加 Langfuse；要求已完成首次初始化。                                                  |
 | 开发           | `pnpm dev`；`pnpm dev -F home`                                                              | 前者启动全部四个应用；`-F` 可选 `home`、`web`、`agent`、`memory`，支持重复筛选。                                       |
@@ -55,7 +55,7 @@ Compass 的开发源码维护在 `https://github.com/shanggqm/compass`。课程�
 | 契约生成与检查 | `pnpm contracts`；`pnpm contracts:check`                                                    | 前者更新生成文件，后者在临时目录重新生成并比对，无需数据库或运行中的 API。                                             |
 | 构建           | `pnpm build`；`pnpm build -F <短名>`                                                        | 构建 Next.js 与 Python 分发包；Web build / typecheck 自动先生成契约。                                                  |
 | 本机部署       | `pnpm run deploy [app]`；`pnpm deploy:status`；`pnpm deploy:logs [app]`；`pnpm deploy:down` | 省略 app 部署全部四个应用；仅本机 Docker，按序构建、迁移和验收，停止保留数据卷。                                       |
-| 链路检查       | `pnpm smoke`；`pnpm smoke --memory`                                                         | 需要已启动的 Web、Agent 与已迁移且已 seed 的数据库；后者另验证 Memory 健康检查。                                       |
+| 链路检查       | `pnpm smoke`；`pnpm smoke --memory`                                                         | 需要已启动的 Web、Agent 与已迁移且已 seed 的数据库；后者另验证 Memory 数据库、pgvector 和迁移版本就绪。                |
 | 业务数据工具   | `pnpm data:seed <子命令>`                                                                   | 生成、校验、发布、回切和 SQL 导出参数见 [数据操作说明](../../docs/data-seeding.md)；发布会创建数据库 / schema 和账号。 |
 | 停止数据库     | `pnpm db:down`                                                                              | 保留数据卷；完整 app profile 的启停见 [部署说明](../../deploy/README.md)。                                             |
 
@@ -71,7 +71,7 @@ Compass 的开发源码维护在 `https://github.com/shanggqm/compass`。课程�
 - 演示接口只返回固定合成数据，需显式设置 `COMPASS_DEMO_ENABLED=true`；关闭时返回 404，不接收租户、SQL 或自由代码输入。
 - `db:seed` 必须保持幂等；空数据、数据库不可用或缺少迁移时不得报告查询成功。`/healthz` 只检查进程，Agent `/readyz` 检查数据库与初始表。
 - BFF 对上游数据做 JSON Schema 运行时校验；成功和失败响应均 `no-store`，上游失败或契约不兼容统一返回 503，隐藏内部错误详情。
-- 本地登录、数据库会话、租户与个人权限、设置、Web 通知/审计、模型 Provider 管理、能力测试和 LiteLLM 生成调用已接入；生成模型的接入与 Chat 按 SDK 协议能力、平台配置和权限开放；持久 Session / Run / SSE、恢复与人工确认、统一工具调度、个人 MCP 和 OpenSandbox + NFS 本地环境已接入；OIDC、云端隔离部署与 EvalOps 尚未交付；Memory 健康检查仅代表脚手架入口可用；Agent 多副本消费持久队列并支持跨实例接管，同镜像 Scheduler 负责定时交付。消费验收检查实际领取与推进。
+- 本地登录、数据库会话、租户与个人权限、设置、Web 通知/审计、模型 Provider 管理、能力测试和 LiteLLM 生成调用已接入；生成模型的接入与 Chat 按 SDK 协议能力、平台配置和权限开放；持久 Session / Run / SSE、恢复与人工确认、统一工具调度、个人 MCP 和 OpenSandbox + NFS 本地环境已接入；OIDC、云端隔离部署与 EvalOps 尚未交付；Memory 就绪探针校验独立数据库、pgvector 和迁移版本；Agent 多副本消费持久队列并支持跨实例接管，同镜像 Scheduler 负责定时交付。消费验收检查实际领取与推进。
 - 涉及零售数据时遵守 [数据操作说明](../../docs/data-seeding.md)：保持可复现摘要与私有运行记录分离，保留旧库和旧活动清单；合成结果不用于宣称真实市场因果关系。
 
 ### 架构边界
@@ -84,7 +84,7 @@ Compass 的开发源码维护在 `https://github.com/shanggqm/compass`。课程�
 - 当前 Agent HTTP 契约唯一源为 `apps/agent/src/compass_agent/schemas.py` 与 FastAPI 路由；修改源后运行 `pnpm contracts`，禁止手改 `contracts/*.json` 和 `apps/web/src/generated/`。
 - 数据库变更必须在 SDD 设计登记 owner、起止版本、源路径、SQL 交付、发布与恢复顺序；实现同步模型与派生 SQL，评审核对不可变历史，验收验证空库、旧库、权限、生成一致性和恢复。此规则适用于 simple / standard；需求目录链接迁移真源，不另建可编辑副本。首次接入数据库时同时交付工具入口，禁止虚构命令或声称尚未实现的 CI 门禁已生效。
 - 应用迁移与零售迁移使用独立入口和版本表；API 导入、契约导出及启动不隐式迁移 schema。零售工具使用专用 `COMPASS_RETAIL_*` 配置，禁止复用应用 `DATABASE_URL`。
-- Memory 持久化接入时由该 app 管理独立 schema、账号与迁移，不读取 Agent 数据库配置。
+- Memory 拥有独立逻辑库、运行账号及迁移，内部请求按租户、工作区和用户限制读写。近期提问由 Agent 从会话消息读取。
 
 ### 工程约定
 

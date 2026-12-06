@@ -117,7 +117,7 @@ Agent 决策权标签页使用 `public/resources/agent-authority-architecture.pn
 
 ## 课程资料维护
 
-“课程资料”栏目位于 `/resources`，左侧按课号（当前包含第二篇 AI Coding 第 07–09 课及第 11–31 课）呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认打开首个已登记课次，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址，需要附带静态图片等依赖时可通过 `assets` 数组同步分发。
+“课程资料”栏目位于 `/resources`，左侧按课号（当前包含第二篇 AI Coding 第 07–09 课及第 11–32 课）呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认打开首个已登记课次，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址，需要附带静态图片等依赖时可通过 `assets` 数组同步分发。
 
 第二篇 AI Coding 篇的 HTML 资产统一保存在 `docs/assets/ai-coding/`，包括第 07 课「企业级 AI Coding 之法」（方法论导航、SDD、CE、Verify、Skill）、第 08 课「企业级 AI Coding 之术」（实战经验导航与 6 个专题及主题配图）和第 09 课「企业级 AI Coding 之器」（五种 SDD 脚手架日常开发流程对比）；分发脚本按源路径解析嵌套相对链接（如 `../index.html`、`../ce/method.html`），并移除未发布的相对 Markdown 链接。
 
@@ -145,3 +145,5 @@ node apps/home/scripts/lesson-resources.mjs --lesson 24
 第 27 课「内建工具体系诊断与场景化动态组装」提供[主技术方案](/resources?lesson=27&doc=technical-design)、[工具契约对照详单](/resources?lesson=27&doc=tool-contracts)与[新旧工具体系 20 题实测报告](/resources?lesson=27&doc=tool-benchmark-report)，三份阅读页均附 Markdown 下载；代码设计附录保留在 Feature 中，可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 27` 单课刷新。
 
 第 28 课「轻量插件市场、云端 MCP 接入与 Tool Search」提供[技术方案](/resources?lesson=28&doc=technical-design)，阅读页附 Markdown 下载；可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 28` 单课刷新。
+
+第 32 课「Memory 分层架构与独立服务边界」提供[技术方案（Walking Skeleton）](/resources?lesson=32&doc=technical-design)，阅读页附 Markdown 下载；分发脚本自动同步 `mai-specs/_design/` 至 `public/resources/_design/`，可通过 `node apps/home/scripts/lesson-resources.mjs --lesson 32` 单课刷新。

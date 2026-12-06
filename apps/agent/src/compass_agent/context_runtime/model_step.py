@@ -236,12 +236,38 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
         route.binding_version,
     )
 
+    memory_enabled = binding.get("memoryVersion") == 1 and path == "root" and phase != "identify"
+    memory_context = None
+    memory_digest = None
+
     async def read_inputs():
-        # Restoring an immutable frame uses its recorded inputs. Current permissions and
-        # source access are still checked by revalidate() before using the saved result.
-        if await asyncio.to_thread(journal.has_step, node_key):
+        nonlocal draft, memory_context, memory_digest
+        # Accepted calls replay their recorded inputs. Unsent memory-enabled frames
+        # must check the current scope again before the journal can dispatch them.
+        lookup = {"accepted_only": True} if memory_enabled else {}
+        if await asyncio.to_thread(journal.has_step, node_key, **lookup):
             return None
         permitted = await journal.capabilities() if journal.capabilities else {}
+        if memory_enabled and permitted.get("analysis") and permitted.get("model"):
+            from compass_agent.context_runtime.memory_provider import load_memory
+
+            memory_context = await load_memory(
+                journal.store,
+                trusted,
+                journal.run_id,
+                journal.context_questions.get(path, ""),
+                search=route.requires_plan
+                or route.deliverable == "data_analysis"
+                or "memory_search" in getattr(route, "required_tools", ()),
+            )
+            memory_digest = hashlib.sha256((memory_context or "").encode()).hexdigest()
+            if (
+                draft.continuation_token
+                and (previous or {}).get("memorySourceDigest") != memory_digest
+            ):
+                draft = draft.model_copy(
+                    update={"continuation_token": None, "thinking": False, "reasoning_effort": None}
+                )
         issue = binding.get("registryIssue") or getattr(journal, "registry_issue", None)
         registry_context = {"items": [], "resolution": issue} if issue else None
         if not issue and (
@@ -423,6 +449,8 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
             permitted,
             journal.store.metric_catalog,
             registry_context=registry_context,
+            memory_context=memory_context,
+            memory_enabled=memory_enabled,
             run_facts=getattr(journal, "prompt_facts", None),
             variables={
                 **report_variables(
@@ -456,6 +484,8 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
             reviewing=getattr(journal, "answer_turn", {}).get(path, {}).get("purpose") == "verify",
         )
         value, continuation = reconcile_continuation(draft, value, continuation)
+        if memory_digest:
+            value.receipt["memorySourceDigest"] = memory_digest
         value.receipt["ownerDecisionDigest"] = decision_digest
         data = value.request.model_dump(mode="json", exclude={"continuation_token"})
         return {
@@ -676,6 +706,11 @@ async def call_model(journal, executor, step, draft, route, trusted, control, bu
             budget=budget,
             frame_factory=frame_factory,
             receive_frame=receive,
+            frame_is_current=(
+                lambda frame: frame["receipt"].get("memorySourceDigest") == memory_digest
+            )
+            if memory_enabled
+            else None,
             revalidate=revalidate,
             # Review results remain durably checkpointed. Complete the delivery check
             # on this worker so the final reserve does not require a full journal replay.

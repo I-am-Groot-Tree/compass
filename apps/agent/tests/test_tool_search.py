@@ -57,6 +57,9 @@ def _static_entries(*, include_searcher: bool = True) -> dict[str, RegisteredToo
     )
     out: dict[str, RegisteredTool] = {}
     for spec in TOOLS:
+        # This MCP comparison runs with no Memory service configured.
+        if spec.capability == "memory" and not spec.available(ctx):
+            continue
         defn = spec.definition(ctx)
         if defn is None:
             continue
