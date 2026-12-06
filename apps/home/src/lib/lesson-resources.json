@@ -1,5 +1,110 @@
 [
   {
+    "number": 7,
+    "title": "企业级 AI Coding 之法",
+    "description": "SDD 深度实践、CE 三级上下文工程、Verify 验证方法与 Skill 资产治理。",
+    "artifacts": [
+      {
+        "id": "overview",
+        "title": "AI Coding 之法 · 方法论导航",
+        "source": "docs/assets/ai-coding/lesson-07/index.html",
+        "href": "/resources/lessons/7/overview.html"
+      },
+      {
+        "id": "sdd",
+        "title": "SDD 深度实践方法论",
+        "source": "docs/assets/ai-coding/lesson-07/sdd/method.html",
+        "href": "/resources/lessons/7/sdd.html"
+      },
+      {
+        "id": "ce",
+        "title": "CE 三级上下文工程方法论",
+        "source": "docs/assets/ai-coding/lesson-07/ce/method.html",
+        "href": "/resources/lessons/7/ce.html"
+      },
+      {
+        "id": "verify",
+        "title": "Verify：识别错、漏、假、慢",
+        "source": "docs/assets/ai-coding/lesson-07/verify/method.html",
+        "href": "/resources/lessons/7/verify.html"
+      },
+      {
+        "id": "skill",
+        "title": "Skill 资产与治理方法论",
+        "source": "docs/assets/ai-coding/lesson-07/skill/method.html",
+        "href": "/resources/lessons/7/skill.html"
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "title": "企业级 AI Coding 之术",
+    "description": "Prompt、上下文工程、任务拆解、Loop Engineering、Hooks 与多 Agent 编排 47 条实战经验。",
+    "artifacts": [
+      {
+        "id": "overview",
+        "title": "AI Coding 之术 · 实战经验导航",
+        "source": "docs/assets/ai-coding/lesson-08/index.html",
+        "href": "/resources/lessons/8/overview.html"
+      },
+      {
+        "id": "prompt-task-control",
+        "title": "Prompt 实战经验（10 条）",
+        "source": "docs/assets/ai-coding/lesson-08/prompt-task-control/best_practices.html",
+        "href": "/resources/lessons/8/prompt-task-control.html"
+      },
+      {
+        "id": "context-engineering",
+        "title": "上下文工程实战经验（10 条）",
+        "source": "docs/assets/ai-coding/lesson-08/context-engineering/best_practices.html",
+        "href": "/resources/lessons/8/context-engineering.html"
+      },
+      {
+        "id": "task-decomposition",
+        "title": "任务拆解实战经验（7 条）",
+        "source": "docs/assets/ai-coding/lesson-08/task-decomposition/best_practices.html",
+        "href": "/resources/lessons/8/task-decomposition.html"
+      },
+      {
+        "id": "loop-engineering",
+        "title": "Loop Engineering 实战经验（10 条）",
+        "source": "docs/assets/ai-coding/lesson-08/loop-engineering/best_practices.html",
+        "href": "/resources/lessons/8/loop-engineering.html"
+      },
+      {
+        "id": "hooks-skills-automation",
+        "title": "Hooks 实战经验（4 条）",
+        "source": "docs/assets/ai-coding/lesson-08/hooks-skills-automation/best_practices.html",
+        "href": "/resources/lessons/8/hooks-skills-automation.html"
+      },
+      {
+        "id": "multi-agent-orchestration",
+        "title": "多 Agent 编排实战经验（6 条）",
+        "source": "docs/assets/ai-coding/lesson-08/multi-agent-orchestration/best_practices.html",
+        "href": "/resources/lessons/8/multi-agent-orchestration.html"
+      }
+    ],
+    "assets": [
+      {
+        "source": "docs/assets/ai-coding/lesson-08/visuals/topic-illustrations.png",
+        "href": "/resources/lessons/8/visuals/topic-illustrations.png"
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "title": "企业级 AI Coding 之器",
+    "description": "Spec Kit、OpenSpec、cc-sdd、BMAD-METHOD 与 GSD Core 五种 SDD 脚手架日常开发流程对比。",
+    "artifacts": [
+      {
+        "id": "sdd-scaffolds-comparison",
+        "title": "五种 SDD 脚手架：日常开发流程对比",
+        "source": "docs/assets/ai-coding/lesson-09/daily-development-comparison.html",
+        "href": "/resources/lessons/9/sdd-scaffolds-comparison.html"
+      }
+    ]
+  },
+  {
     "number": 11,
     "title": "统一模型调用与 Runtime",
     "description": "模型接入、调用协议与 Runtime 的核心设计。",

@@ -3,6 +3,39 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+const EXTERNAL_HREF = /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i;
+
+function buildLinkResolver(lesson) {
+  const byCanonicalSource = new Map();
+  const basenameCounts = new Map();
+  const byBasename = new Map();
+  const publishedTargets = new Set();
+  for (const item of lesson.artifacts) {
+    const destName = path.posix.basename(item.href);
+    publishedTargets.add(destName);
+    const sourceKey = item.source ? path.posix.normalize(item.source) : undefined;
+    if (sourceKey) byCanonicalSource.set(sourceKey, destName);
+    const base = path.posix.basename(item.source ?? item.href);
+    basenameCounts.set(base, (basenameCounts.get(base) ?? 0) + 1);
+    byBasename.set(base, destName);
+  }
+  for (const [base, count] of basenameCounts) {
+    if (count > 1) byBasename.delete(base);
+  }
+  return (sourceRel, rawTarget) => {
+    const normalized = rawTarget.replace(/^\.\//, "");
+    if (sourceRel) {
+      const resolved = path.posix.normalize(
+        path.posix.join(path.posix.dirname(sourceRel), normalized),
+      );
+      if (byCanonicalSource.has(resolved)) return byCanonicalSource.get(resolved);
+    }
+    if (byBasename.has(normalized)) return byBasename.get(normalized);
+    if (publishedTargets.has(normalized)) return normalized;
+    return undefined;
+  };
+}
+
 export async function prepareLessonResources(app, lessonNumber) {
   const lessons = JSON.parse(
     await readFile(path.join(app, "src/lib/lesson-resources.json"), "utf8"),
@@ -13,22 +46,29 @@ export async function prepareLessonResources(app, lessonNumber) {
     lessonNumber === undefined ? lessons : lessons.filter((item) => item.number === lessonNumber);
   if (!selected.length) throw new Error("Unknown lesson " + lessonNumber);
   const files = selected.flatMap((lesson) => {
-    const links = new Map(
-      lesson.artifacts.map((item) => [
-        path.posix.basename(item.source ?? item.href),
-        path.posix.basename(item.href),
-      ]),
-    );
-    return lesson.artifacts.flatMap((artifact) => {
+    const resolveLink = buildLinkResolver(lesson);
+    const artifactFiles = lesson.artifacts.flatMap((artifact) => {
       const editions = artifact.markdown ? [artifact, artifact.markdown] : [artifact];
       return editions.map((edition) => ({
         source: useReference
           ? path.join(reference, "lessons", String(lesson.number), path.basename(edition.href))
           : path.resolve(app, "../..", edition.source),
+        sourceRel: edition.source ? path.posix.normalize(edition.source) : undefined,
         destination: path.join(app, "public", edition.href),
-        links: edition === artifact ? links : undefined,
+        resolveLink: edition === artifact ? resolveLink : undefined,
       }));
     });
+    const assetFiles = (lesson.assets ?? []).map((asset) => {
+      const relativeHref = path.posix.relative(`/resources/lessons/${lesson.number}`, asset.href);
+      return {
+        source: useReference
+          ? path.join(reference, "lessons", String(lesson.number), relativeHref)
+          : path.resolve(app, "../..", asset.source),
+        destination: path.join(app, "public", asset.href),
+        resolveLink: undefined,
+      };
+    });
+    return [...artifactFiles, ...assetFiles];
   });
   // Check every source before refreshing the generated directory.
   for (const { source } of files) {
@@ -37,23 +77,28 @@ export async function prepareLessonResources(app, lessonNumber) {
   if (lessonNumber === undefined) {
     await rm(path.join(app, "public/resources/lessons"), { recursive: true, force: true });
   }
-  for (const { source, destination, links } of files) {
+  for (const { source, sourceRel, destination, resolveLink } of files) {
     await mkdir(path.dirname(destination), { recursive: true });
-    if (!links) {
+    if (!resolveLink) {
       await copyFile(source, destination);
       continue;
     }
-    const published = new Set([...links.keys(), ...links.values()]);
-    const html = (await readFile(source, "utf8"))
+    const rawHtml = await readFile(source, "utf8");
+    const html = rawHtml
       .replace(
-        /<a\b[^>]*\bhref=(["'])(?:\.\/)?([^"'/?#]+\.html)(?:[?#][^"']*)?\1[^>]*>([\s\S]*?)<\/a>/gi,
-        (match, _quote, target, label) => (published.has(target) ? match : label),
+        /<a\b[^>]*\bhref=(["'])([^"'#?]+)(?:[?#][^"']*)?\1[^>]*>([\s\S]*?)<\/a>/gi,
+        (match, _quote, target, label) => {
+          if (EXTERNAL_HREF.test(target)) return match;
+          if (/\.html$/i.test(target)) return resolveLink(sourceRel, target) ? match : label;
+          if (/\.md$/i.test(target)) return label;
+          return match;
+        },
       )
-      .replace(
-        /href=(["'])(?:\.\/)?([^"'#?]+)([?#][^"']*)?\1/g,
-        (match, quote, target, suffix = "") =>
-          links.has(target) ? `href=${quote}${links.get(target)}${suffix}${quote}` : match,
-      );
+      .replace(/href=(["'])([^"'#?]+)([?#][^"']*)?\1/g, (match, quote, target, suffix = "") => {
+        if (EXTERNAL_HREF.test(target) || !/\.html$/i.test(target)) return match;
+        const mapped = resolveLink(sourceRel, target);
+        return mapped ? `href=${quote}${mapped}${suffix}${quote}` : match;
+      });
     await writeFile(
       destination,
       html.replace(

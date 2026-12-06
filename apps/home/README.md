@@ -117,7 +117,9 @@ Agent 决策权标签页使用 `public/resources/agent-authority-architecture.pn
 
 ## 课程资料维护
 
-“课程资料”栏目位于 `/resources`，左侧按第 11–28 课呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认第 11 课，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址。
+“课程资料”栏目位于 `/resources`，左侧按课号（当前包含第二篇 AI Coding 第 07–09 课及第 11–31 课）呈现可折叠的课程树，点击子项后右侧 iframe 加载对应 HTML。阅读地址使用课号和文档 ID，例如 `/resources?lesson=15&doc=technical-design`，支持直接打开、刷新和浏览器前进后退。无课号时默认打开首个已登记课次，已知课号下省略或填错文档 ID 时打开该课首份文档。索引真源为 [lesson-resources.json](src/lib/lesson-resources.json)，每课的 `artifacts` 数组可登记多个 HTML 产物；每项记录稳定 ID、展示标题、Compass 根目录下的源路径和访问地址，需要附带静态图片等依赖时可通过 `assets` 数组同步分发。
+
+第二篇 AI Coding 篇的 HTML 资产统一保存在 `docs/assets/ai-coding/`，包括第 07 课「企业级 AI Coding 之法」（方法论导航、SDD、CE、Verify、Skill）、第 08 课「企业级 AI Coding 之术」（实战经验导航与 6 个专题及主题配图）和第 09 课「企业级 AI Coding 之器」（五种 SDD 脚手架日常开发流程对比）；分发脚本按源路径解析嵌套相对链接（如 `../index.html`、`../ce/method.html`），并移除未发布的相对 Markdown 链接。
 
 当前第 11、12 课使用 `TECH_DESIGN.compact.html`；第 13–20 课使用各自 `design/TECH_DESIGN.html` 的学员阅读版。第 21–23 课分别收录 Context Runtime 与 PromptOps、企业经营语义层与零售语义资产、Agentic Search 与华东 GMV 向量检索案例。设计与 HTML 继续在对应 Feature 维护。`dev` / `build` 通过 [lesson-resources.mjs](scripts/lesson-resources.mjs) 将登记文件同步到 `public/resources/lessons/<课号>/<产物>.html`，生成文件不提交 Git。新增产物时同步登记 `turbo.json` 的 build / test 源文件输入，确保更新后刷新构建缓存。
 

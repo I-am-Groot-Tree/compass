@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="AI Coding 三级上下文工程：全局原则、仓库约束与个人记忆，配套 SVG 图解、完整示例、my-ai-infra 目录规范与 Skill 调用案例。"><title>AI Coding三级上下文工程方法论 · 企业级Agent工程架构实战营</title><style>
+:root{--ink:#112b50;--muted:#536780;--line:#dce5ee;--paper:#fff;--blue:#2463bb;--orange:#ec5a36;--soft:#f5f8fc;--mint:#218167}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}body{margin:0;color:var(--ink);background:var(--paper);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button,summary{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}button{border:1px solid var(--line);background:white;border-radius:7px;padding:7px 13px;color:var(--ink)}button:hover{background:var(--soft)}.skip{position:absolute;left:10px;top:-80px;background:white;padding:10px;z-index:5}.skip:focus{top:10px}.layout{max-width:1540px;margin:auto;display:grid;grid-template-columns:224px minmax(0,1fr);gap:58px;padding:0 44px}.rail{position:sticky;top:0;height:100vh;padding:39px 0 28px;display:flex;flex-direction:column;border-right:1px solid var(--line)}.brand{font-weight:850;font-size:30px;letter-spacing:-1px}.brand span{color:var(--orange)}.rail small{color:var(--muted);font-size:12px}.rail nav{margin-top:36px;padding-right:20px;display:grid;gap:5px}.rail nav a{display:flex;gap:12px;align-items:center;padding:8px 9px;border-radius:6px;color:var(--muted);font-size:14px;line-height:1.5}.rail nav a b{font-size:11px;color:#8397b1;font-variant-numeric:tabular-nums}.rail nav a.active{color:var(--blue);background:#eaf2ff;font-weight:700}.rail-foot{margin-top:auto;padding-top:22px;padding-right:20px;line-height:1.6;font-size:12px;color:var(--muted)}.rail-foot a{display:block;margin-top:10px}main{min-width:0}header{padding:64px 0 40px;border-bottom:1px solid var(--line)}.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(32px,3.25vw,52px);line-height:1.24;margin:15px 0 21px;letter-spacing:-1.5px}h1 em{color:var(--blue);font-style:normal}header .intro{max-width:810px;font-size:18px;color:var(--muted);line-height:1.9}header .lead-line{font-size:22px;font-weight:650;margin:0 0 11px}.journey{display:flex;align-items:center;gap:10px;margin:30px 0;color:#7188a5;font-size:13px;flex-wrap:wrap}.journey span{color:var(--ink);padding-bottom:6px;border-bottom:3px solid #c7dff9}.journey span:nth-of-type(2){border-color:#b7dfd0}.journey span:nth-of-type(3){border-color:#f5d695}.journey span:nth-of-type(4){border-color:#efbfce}.journey span:nth-of-type(5){border-color:#cdc3ec}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:13px}.toolbar a{padding:7px 10px}.method{padding:45px 0 42px;border-bottom:1px solid var(--line);scroll-margin-top:0}.section-head{display:flex;align-items:flex-start;gap:17px;margin-bottom:23px}.number{font-size:37px;line-height:1.2;font-weight:750;letter-spacing:-2px;color:#c3d5ec;min-width:48px}h2{font-size:28px;line-height:1.3;margin:0 0 7px}.model{font-size:14px;color:var(--blue);font-weight:600}.core{font-size:20px;font-weight:650;line-height:1.7;margin:0 0 15px}.method-body{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:30px;align-items:start}.visual{margin:0;background:#f8fafd;border:1px solid #e5ecf4;border-radius:12px;padding:15px 13px 10px}.diagram{display:block;width:100%;height:auto;font-family:inherit}figcaption{font-size:12px;color:var(--muted);padding:10px 8px 2px;text-align:center;line-height:1.7}.copy p{font-size:15px;color:var(--muted);margin:0 0 13px}.copy ul{list-style:none;padding:0;margin:14px 0 0}.copy li{font-size:14px;line-height:1.9;margin:0 0 11px;padding-left:19px;position:relative}.copy li:before{content:"";width:5px;height:5px;background:var(--blue);position:absolute;top:10px;left:1px;border-radius:50%}.stop{margin-top:20px;padding:12px 16px;background:#eef7f3;border-left:3px solid #64b59b;font-size:13px;line-height:1.8}.stop b{color:#237f65;margin-right:8px}.implementation{margin-top:24px;padding:18px 22px;border:1px solid #d9e5f3;border-left:3px solid var(--blue);border-radius:0 9px 9px 0;background:#f7faff}.impl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}.impl-head h3{font-size:15px;margin:0}.status{font-size:11px;color:#516982;border-bottom:1px solid #cad8e8;padding:1px 0}.implementation p{font-size:14px;line-height:1.9;margin:6px 0;color:#35506f}.implementation .boundary{color:#6b5a42;font-size:13px}.sources{display:flex;flex-wrap:wrap;gap:8px 21px;margin-top:10px;font-size:12px}.sources a:after{content:' ↗';font-size:11px}details{margin-top:17px;border-top:1px dashed var(--line);padding-top:12px}summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink);padding:4px 0}details p{font-size:14px;color:var(--muted);margin:8px 0;max-width:850px}.risk-controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.risk-controls button{padding:5px 9px;font-size:12px;border-radius:4px}.risk-controls button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}#risk-output{font-size:13px;min-height:57px;margin:10px 0 0;color:var(--muted)}.closing{padding:40px 0 60px}.closing strong{font-size:23px}.closing p{font-size:14px;color:var(--muted);max-width:860px}.closing .colophon{font-size:12px;padding-top:18px;border-top:1px solid var(--line)}.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--blue);z-index:10}.mobile-top{display:none}.to-top{position:fixed;right:20px;bottom:20px;background:white;border:1px solid var(--line);border-radius:50%;width:39px;height:39px;text-align:center;line-height:36px;box-shadow:0 2px 7px #142c5010}
+
+/* CE adaptation: matched to the adjacent SDD reading page. */
+:root{--warm:#fff0dc;--green-soft:#e6f4ee;--blue-soft:#e5efff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.rail nav{gap:9px}.rail nav a{padding:11px 9px}.rail nav a b{font-size:12px}.rail-foot .related{padding-top:13px;margin-top:13px;border-top:1px solid var(--line)}
+header{padding-bottom:35px}header .intro{max-width:810px;margin-bottom:24px}.journey{gap:20px}.journey span{font-weight:600}.journey span:last-child{border-color:#f3d19c}
+.method{padding:43px 0}.section-head{margin-bottom:22px}.model{font-size:15px;line-height:1.85;font-weight:500;max-width:820px}.method h3{font-size:20px;line-height:1.5;margin:29px 0 14px}.method-body{gap:27px;align-items:center}.method-body>*{min-width:0}.method-body .table-scroll{margin:0}.copy p{font-size:15px}.core{font-size:20px}.section-intro{font-size:16px;line-height:1.9;color:var(--muted);margin:0 0 22px}.section-intro strong{color:var(--ink)}
+.visual{padding:14px 12px 10px}.wide-visual{margin:0 0 25px;max-width:none}.svg-scroll{overflow-x:auto;overscroll-behavior-x:contain}.svg-scroll:focus-visible,.table-scroll:focus-visible{outline:3px solid var(--blue);outline-offset:4px}.diagram{min-width:440px}.wide-visual .diagram{min-width:670px}figcaption{font-size:12px;text-align:left;padding:9px 8px 2px}
+.table-scroll{overflow-x:auto;margin:24px 0;overscroll-behavior-x:contain}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.8;text-align:left}th,td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}thead th{font-size:12px;color:var(--muted);background:var(--soft);font-weight:650}tbody th{font-weight:650;min-width:98px}td{color:#38516e}table code{font-size:12px;overflow-wrap:anywhere}.comparison{min-width:680px}.comparison th,.comparison td{width:25%}
+p code,li code,td code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88em;background:#eef3f8;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}.principle-line{font-size:15px;padding:17px 20px;margin:24px 0;background:#eef7f3;border-radius:8px;line-height:1.9}.principle-line strong{color:#176b55}.small-note{font-size:12px;color:var(--muted);margin:15px 0 0}
+.example{border:1px solid var(--line);border-radius:9px;padding:0;margin-top:25px;overflow:hidden}.example summary{padding:16px 19px;display:flex;align-items:center;justify-content:space-between;gap:15px;font-weight:650;list-style:none;font-size:14px;background:#f7faff}.example summary::-webkit-details-marker{display:none}.example summary:before{content:'+';font-size:22px;color:var(--blue);font-weight:500}.example[open] summary:before{content:'−'}.example summary>span:first-child{flex:1}.summary-hint{font-size:12px;color:var(--muted);font-weight:400}.example summary:hover{background:#edf4fe}.example-note{max-width:none;padding:0 19px;margin:14px 0!important;font-size:13px!important;color:var(--muted)}
+.command-terminal{margin:0 13px 13px;overflow:hidden;border:1px solid #353940;border-radius:8px;background:#202226;box-shadow:0 5px 14px #112b5012}.terminal-chrome{min-height:43px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px;background:#2b2d32;border-bottom:1px solid #383b42;color:#bfc5cf;font:11px ui-monospace,SFMono-Regular,Consolas,monospace}.dots{display:flex;gap:6px}.dots i{display:block;width:10px;height:10px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}.copy-button{background:#353940;border-color:#59616e;color:#eef3f9;font-size:12px;padding:4px 9px}.copy-button:hover{background:#485363}.command-terminal pre{margin:0;padding:22px;color:#e1e4eb;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}.command-terminal code{font-family:ui-monospace,SFMono-Regular,Consolas,"PingFang SC",monospace}.code-heading{color:#81d6ff;font-weight:650}.code-emphasis{color:#b5dda0}
+.boundary-pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:24px 0}.boundary-pair article{padding:17px 19px;background:#f7f9fc;border-radius:8px}.boundary-pair h3{font-size:16px;margin:0 0 5px}.boundary-pair p{margin:0;color:var(--muted);font-size:14px}.boundary-pair article:last-child{background:#fff6e9}
+.toast{position:fixed;left:50%;bottom:25px;transform:translateX(-50%);background:var(--ink);color:white;border-radius:6px;padding:10px 18px;z-index:30;font-size:14px;box-shadow:0 4px 20px #112b5026}.toast:empty{display:none}.closing p{line-height:1.9}.closing{padding:35px 0 50px}button:disabled{cursor:wait;opacity:.65}
+@media(min-width:1450px){.method-body{gap:35px}}
+@media(max-width:1200px){.layout{grid-template-columns:180px minmax(0,1fr);gap:32px;padding:0 28px}.rail nav a{font-size:13px}.rail nav{padding-right:12px}.method-body{grid-template-columns:1fr}.method-body .visual{max-width:700px}.method-body .diagram{max-height:370px}.rail-foot{font-size:11px}}
+@media(max-width:700px){.layout{display:block;padding:0 20px}.rail{position:static;height:auto;padding:22px 0 8px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:26px}.rail small,.rail-foot{display:none}.rail nav{display:flex;overflow-x:auto;margin-top:12px;padding:0 0 8px;gap:3px}.rail nav a{white-space:nowrap;padding:9px 10px;font-size:12px;gap:7px}.rail nav a b{font-size:10px}header{padding:28px 0}.eyebrow{font-size:10px;letter-spacing:1px}h1{font-size:34px;letter-spacing:-1px}header .lead-line{font-size:19px}header .intro{font-size:15px}.journey{font-size:12px;gap:15px;margin:22px 0}.toolbar{font-size:12px;gap:6px}.toolbar button{min-height:42px;padding:7px 10px}.method{padding:30px 0}.number{font-size:30px;min-width:36px}.section-head{gap:12px}.section-intro{font-size:15px}h2{font-size:25px}.model{font-size:13px}.visual{padding:9px 5px}.svg-scroll:after{content:"左右滑动查看完整图解";display:block;position:sticky;left:0;width:100%;font-size:11px;color:var(--muted);padding:9px 8px 0;box-sizing:border-box}.diagram{min-width:440px}.wide-visual .diagram{min-width:660px}.method-body{gap:19px}.table-scroll{margin:19px 0}table{font-size:13px}th,td{padding:10px 8px}.principle-line{font-size:13px;padding:14px}.boundary-pair{grid-template-columns:1fr;gap:13px}.boundary-pair article{padding:15px}.example summary{padding:13px 12px;font-size:13px}.summary-hint{font-size:11px}.example-note{padding:0 12px}.command-terminal{margin:0 7px 8px}.command-terminal pre{padding:15px 12px;font-size:12px}.terminal-chrome{gap:8px;padding:6px 8px}.terminal-chrome>span:nth-child(2){font-size:10px}.copy-button{font-size:11px;min-height:32px}.dots{gap:4px}.dots i{width:8px;height:8px}.closing strong{font-size:20px}.to-top{right:10px;bottom:10px}.toast{width:max-content;max-width:90%;bottom:20px}.sources{gap:8px 14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{@page{size:A4;margin:15mm}body{font-size:10pt}.layout{display:block;padding:0;max-width:none}.rail,.toolbar,.progress,.to-top,.copy-button,.summary-hint,.toast{display:none!important}header{padding:0 0 18px}h1{font-size:28pt}header .intro{font-size:11pt}.method{break-before:page;padding:15px 0;border:0}.section-head{break-after:avoid}h2{font-size:23pt}.model{font-size:10pt}.method-body{display:block}.visual{break-inside:avoid;margin-bottom:15px;max-width:none!important}.svg-scroll,.table-scroll{overflow:visible}.diagram,.wide-visual .diagram{min-width:0;max-height:260px}.comparison{min-width:0}.table-scroll table{font-size:9pt}th,td{padding:6px}tr{break-inside:avoid}thead{display:table-header-group}.example{overflow:visible;border:0;break-before:page}.example summary{padding:8px 0;background:none;break-after:avoid}.example summary:before{display:none}.example>*:not(summary){display:block!important}.example-note{padding:0}.command-terminal{margin:10px 0;overflow:visible;box-shadow:none;border-color:#ccd4df;background:white}.terminal-chrome{background:#f0f3f7;color:#344865;border-color:#ccd4df}.dots{display:none}.command-terminal pre{font-size:8.5pt;color:#112b50;padding:12px;white-space:pre-wrap}.code-heading{color:#164e91}.code-emphasis{color:#21664e}.closing{padding:20px 0}.closing .colophon{font-size:9pt}a{color:inherit}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.lesson-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0;border-bottom:1px solid var(--line);font-size:13px}.lesson-nav a{display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);text-decoration:none}.lesson-nav a:last-child{color:var(--blue);background:var(--soft)}.lesson-nav a:hover{border-color:var(--blue)}.lesson-nav.bottom{margin:24px 0 40px;border-top:1px solid var(--line);border-bottom:0}.lesson-nav .position{font-size:12px;color:var(--muted)}@media(max-width:700px){.lesson-nav{font-size:12px;gap:8px}.lesson-nav .position{width:100%;order:-1}.lesson-nav a{padding:8px 11px}}@media print{.lesson-nav{display:none!important}}
+/* Governance: annotated directory tree and compact invocation examples. */
+.context-tree{margin:0;border-radius:10px;box-shadow:none;background:#202226}
+.context-tree code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}.tree-scroll-hint{display:none}
+.context-tree pre{padding:24px 26px;font-size:16px;line-height:1.85;white-space:pre;overflow-x:auto;overflow-wrap:normal;overscroll-behavior-x:contain}
+.context-tree pre:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.tree-comment{color:#b3bdcd}.tree-l1{color:#89caff}.tree-l2{color:#92dfc0}.tree-l3{color:#ffce8b}
+.context-path-note{margin:14px 0 28px;font-size:13px;line-height:1.9}
+.context-cases{border-top:1px solid var(--line)}
+.context-case{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:24px 0;border-bottom:1px solid var(--line)}
+.case-scope{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--mint)}
+.context-case:nth-child(2) .case-scope{color:#a75a15}.context-case:nth-child(3) .case-scope{color:var(--blue)}
+.case-label h4{font-size:17px;line-height:1.6;margin:5px 0 8px}.case-label a{font-size:12px;overflow-wrap:anywhere}
+.case-content{min-width:0}.case-content blockquote{margin:0;padding:12px 16px;background:#f4f8fc;border-left:3px solid #b9cfe8;border-radius:0 6px 6px 0;font-size:14px;line-height:1.9}
+.case-content p{font-size:13px;line-height:1.9;color:var(--muted);margin:10px 0 0}
+.context-sources{margin-top:18px;font-size:12px;color:var(--muted)}.context-sources p{margin:0}.context-sources .sources{margin-top:6px}
+@media(max-width:1000px){.context-case{grid-template-columns:180px minmax(0,1fr);gap:18px}}
+@media(max-width:700px){.tree-scroll-hint{display:block;color:#b3bdcd;font-size:11px;margin:0;padding:0 16px 12px}.context-tree pre{padding:18px 16px;font-size:13px}.context-case{grid-template-columns:1fr;gap:12px;padding:20px 0}.case-label h4{margin:4px 0}.case-content blockquote{font-size:13px;padding:11px 13px}.context-path-note{font-size:12px}.context-sources{font-size:11px}}
+@media print{.tree-scroll-hint{display:none}.context-tree pre{font-size:7.5pt;padding:12px;line-height:1.8;overflow:visible;white-space:pre}.tree-comment{color:#465b72}.tree-l1{color:#164e91}.tree-l2{color:#21664e}.tree-l3{color:#98531c}.context-path-note{font-size:9pt;margin:10px 0 18px}.context-case{grid-template-columns:150px minmax(0,1fr);gap:15px;padding:16px 0;break-inside:avoid}.case-content blockquote{font-size:9pt}.case-content p{font-size:9pt}.context-sources{font-size:8pt}}
+</style></head>
+<body id="top"><a class="skip" href="#content">跳至正文</a><div class="progress" aria-hidden="true"></div>
+<div class="layout"><aside class="rail"><a class="brand" href="#top" aria-label="CE 返回顶部">CE<span>.</span></a><small>三级上下文工程 / 3 LEVELS</small><nav aria-label="方法目录">
+<a href="#overview"><b>01</b>整体架构</a><a href="#l1"><b>L1</b>全局公共原则</a><a href="#l2"><b>L2</b>仓库公共约束</a><a href="#l3"><b>L3</b>仓库个人记忆</a><a href="#governance"><b>05</b>治理架构</a></nav>
+<div class="rail-foot">企业级Agent工程架构实战营<br>第 07 课 · AI Coding 之法<a href="method.md">方法论原文 ↗</a><a href="../../../my-ai-infra/README.md">my-ai-infra 项目 ↗</a><a class="related" href="../sdd/method.html">SDD 深度实践方法论 ↗</a></div></aside>
+<main id="content"><nav class="lesson-nav" aria-label="专题翻页"><a href="../index.html">← 返回首页</a><span class="position">02 / 04 · SDD → CE → Verify → Skill</span><a href="../verify/method.html">下一页：VERIFY →</a></nav><header><div class="eyebrow">CONTEXT ENGINEERING / 工程方法</div><h1>AI Coding<br><em>三级上下文工程方法论</em></h1><p class="lead-line">让原则、规范与个人偏好，各有归属。</p><p class="intro">把稳定的工程方法、团队约束和个人习惯分开维护，在任务中按需组合。减少重复解释与约束遗漏，让经过确认的经验参与下一次协作。</p><div class="journey" aria-label="三级上下文的作用"><span>L1 提供默认方法</span><span>L2 明确项目约束</span><span>L3 调整协作方式</span></div><div class="toolbar"><button id="print" type="button">打印 / 保存 PDF</button><button id="toggle-examples" type="button" aria-expanded="false" aria-controls="example-l1 example-l2 example-l3">展开全部示例</button><a href="#overview">阅读架构 ↓</a></div></header>
+<section class="method" id="overview" aria-labelledby="title-overview"><div class="section-head"><span class="number">01</span><div><h2 id="title-overview">整体架构</h2><div class="model">按作用域与共享边界分层，在具体任务中装配最小充分上下文。</div></div></div><figure class="visual wide-visual"><div class="svg-scroll" tabindex="0" role="region" aria-label="图解，可横向滚动"><svg class="diagram" viewBox="0 0 930 490" role="img" aria-labelledby="overview-title overview-desc" xmlns="http://www.w3.org/2000/svg"><title id="overview-title">三级上下文共同服务当前任务</title><desc id="overview-desc">L1、L2、L3 并列进入上下文选择，当前任务补充目标、代码与验收依据；执行后经核实与确认再沉淀。</desc><defs><marker id="overview-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#446b9d"/></marker></defs><rect x="30" y="28" width="260" height="118" rx="12" fill="#e5efff" stroke="#c9d9ed"/><text x="58" y="61" text-anchor="start" font-size="16" font-weight="750" fill="#446b9d">L1</text><text x="160" y="94" text-anchor="middle" font-size="24" font-weight="700" fill="#142c50">全局公共原则</text><text x="160" y="124" text-anchor="middle" font-size="16" font-weight="500" fill="#142c50">所有项目 · 默认方法</text><path d="M160 146 V184 H460 V209" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#overview-arrow)"/><rect x="330" y="28" width="260" height="118" rx="12" fill="#e6f4ee" stroke="#c9d9ed"/><text x="358" y="61" text-anchor="start" font-size="16" font-weight="750" fill="#446b9d">L2</text><text x="460" y="94" text-anchor="middle" font-size="24" font-weight="700" fill="#142c50">仓库公共约束</text><text x="460" y="124" text-anchor="middle" font-size="16" font-weight="500" fill="#142c50">团队共享 · 项目规则</text><path d="M460 146 V184 H460 V209" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#overview-arrow)"/><rect x="630" y="28" width="260" height="118" rx="12" fill="#fff0dc" stroke="#c9d9ed"/><text x="658" y="61" text-anchor="start" font-size="16" font-weight="750" fill="#446b9d">L3</text><text x="760" y="94" text-anchor="middle" font-size="24" font-weight="700" fill="#142c50">仓库个人记忆</text><text x="760" y="124" text-anchor="middle" font-size="16" font-weight="500" fill="#142c50">个人私有 · 协作偏好</text><path d="M760 146 V184 H460 V209" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#overview-arrow)"/><rect x="235" y="212" width="450" height="94" rx="12" fill="#112b50" stroke="#112b50"/><text x="460" y="249" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">为当前任务选择上下文</text><text x="460" y="279" text-anchor="middle" font-size="17" font-weight="500" fill="#d7e6fb">核对作用域 · 场景 · 权威性 · 时效</text><rect x="30" y="335" width="260" height="92" rx="12" fill="#fff" stroke="#c9d9ed"/><text x="160.0" y="378.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">当前任务</text><text x="160.0" y="406.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">目标 / 代码 / 验收依据</text><path d="M160 335 V259 H229" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#overview-arrow)"/><path d="M460 306 V337" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#overview-arrow)"/><rect x="335" y="340" width="555" height="87" rx="12" fill="#eaf2ff" stroke="#c9d9ed"/><text x="612.5" y="380.5" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">理解 → 实现 → 验证 → 交付</text><text x="612.5" y="408.5" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">用当前证据判断结果</text><path d="M891 384 H913 V10 H460 V22" fill="none" stroke="#446b9d" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#overview-arrow)"/><path d="M913 10 H760 V22" fill="none" stroke="#446b9d" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#overview-arrow)"/><text x="604" y="466" text-anchor="middle" font-size="16" font-weight="500" fill="#536780">经核实与确认后，按作用域修订长期上下文</text></svg></div><figcaption>三个层级表达适用范围与共享边界；执行时还要补齐当前任务的事实。</figcaption></figure><p class="section-intro"><strong>L1 提供默认方法，L2 明确项目约束，L3 调整个人协作方式。</strong>三层共同支持执行，当前任务还要补充具体目标、相关代码与验收依据。</p><div class="table-scroll" tabindex="0" role="region" aria-label="L1、L2、L3 对比"><table class="comparison"><caption class="sr-only">L1、L2、L3 对比</caption><thead><tr><th scope="col">维度</th><th scope="col">L1 全局公共原则</th><th scope="col">L2 仓库公共约束</th><th scope="col">L3 仓库个人记忆</th></tr></thead><tbody><tr><th scope="row">适用范围</th><td>所有项目</td><td>当前仓库</td><td>个人在当前仓库的工作</td></tr><tr><th scope="row">核心内容</th><td>通用方法与工程原则</td><td>项目事实与团队规则</td><td>稳定偏好与协作习惯</td></tr><tr><th scope="row">维护者</th><td>个人或组织平台团队</td><td>仓库维护团队</td><td>开发者本人</td></tr><tr><th scope="row">更新时机</th><td>通用工作方法变化</td><td>项目事实、规范变化</td><td>本人表达或修订长期偏好</td></tr><tr><th scope="row">是否进入业务仓库</th><td>否</td><td>是</td><td>否</td></tr></tbody></table></div><div class="principle-line"><strong>冲突处理：</strong>核对信息的来源、适用范围与时效。个人偏好须遵守团队强制约束，涉及业务承诺或权限的冲突应明确提出。</div><p class="small-note">“公共”指可复用或团队共享。三级模型属于治理约定，文件是否被读取、何时生效，需要通过具体工具的入口落实。</p></section><section class="method" id="l1" aria-labelledby="title-l1"><div class="section-head"><span class="number">L1</span><div><h2 id="title-l1">全局公共原则</h2><div class="model">跨项目、跨技术栈成立的工作方法，为 AI 建立稳定的工程行为基线。</div></div></div><p class="section-intro">只保留能改变行动的原则，具体业务规则、技术栈和目录约定留给 L2。</p><div class="method-body"><figure class="visual "><div class="svg-scroll" tabindex="0" role="region" aria-label="图解，可横向滚动"><svg class="diagram" viewBox="0 0 600 360" role="img" aria-labelledby="principles-title principles-desc" xmlns="http://www.w3.org/2000/svg"><title id="principles-title">L1 通用工程行为闭环</title><desc id="principles-desc">理解目标、控制复杂度、聚焦修改、验证结果；失败时带着证据继续调查。</desc><defs><marker id="principles-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#446b9d"/></marker></defs><rect x="25" y="25" width="260" height="100" rx="12" fill="#eef4fc" stroke="#c9d9ed"/><text x="155.0" y="72.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">理解目标</text><text x="155.0" y="100.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">需求 / 约束 / 现状</text><rect x="315" y="25" width="260" height="100" rx="12" fill="#eef4fc" stroke="#c9d9ed"/><text x="445.0" y="72.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">控制复杂度</text><text x="445.0" y="100.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">复用 / 最小必要方案</text><rect x="315" y="185" width="260" height="100" rx="12" fill="#eef4fc" stroke="#c9d9ed"/><text x="445.0" y="232.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">聚焦修改</text><text x="445.0" y="260.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">范围 / 风格 / 授权</text><rect x="25" y="185" width="260" height="100" rx="12" fill="#eef4fc" stroke="#c9d9ed"/><text x="155.0" y="232.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">验证结果</text><text x="155.0" y="260.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">证据 / 风险 / 交付</text><path d="M285 75 H308" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#principles-arrow)"/><path d="M445 125 V178" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#principles-arrow)"/><path d="M315 235 H292" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#principles-arrow)"/><path d="M155 185 V132" fill="none" stroke="#446b9d" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#principles-arrow)"/><text x="300" y="334" text-anchor="middle" font-size="17" font-weight="600" fill="#142c50">复杂任务拆步骤，小型修复直接定位与验证</text></svg></div><figcaption>跨项目保留方法，任务复杂度决定执行步骤。</figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="L1 适合存放的内容"><table><caption class="sr-only">L1 适合存放的内容</caption><thead><tr><th scope="col">内容类型</th><th scope="col">内容示例</th></tr></thead><tbody><tr><th scope="row">需求与代码理解</th><td>明确预期行为；修改前阅读实现、调用方和相关测试</td></tr><tr><th scope="row">设计与复用</th><td>优先满足当前需求的简单方案；复用已有能力</td></tr><tr><th scope="row">变更边界</th><td>修改聚焦任务；保留无关改动；清理本次引入的无用代码</td></tr><tr><th scope="row">执行与排障</th><td>按复杂度拆解；先收集证据，再修复根因</td></tr><tr><th scope="row">验证与交付</th><td>用可观察的结果判断完成；如实报告未验证项</td></tr><tr><th scope="row">安全与授权</th><td>保护凭据；在授权范围内执行有外部副作用的操作</td></tr></tbody></table></div></div><details class="example" id="example-l1"><summary><span>完整示例 · AGENTS.md · 全局原则</span><span class="summary-hint">展开阅读</span></summary><p class="example-note">参考 <a href="karpathy-claude.md">Karpathy 风格指令样例</a>，沿用短原则与具体动作，补充代码调查、授权边界和验证证据。</p><div class="command-terminal"><div class="terminal-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>AGENTS.md · 全局原则</span><button type="button" class="copy-button" data-copy="code-l1" aria-label="复制 AGENTS.md · 全局原则 示例">复制示例</button></div><pre><code id="code-l1"><span class="code-heading"># AGENTS.md</span>
+
+跨项目的 AI Coding 工作原则。按任务复杂度裁剪执行步骤。
+
+<span class="code-heading">## 1. Think Before Coding</span>
+
+<span class="code-emphasis">**先理解目标和现状，再动手。**</span>
+
+- 明确预期行为、约束和验收条件。
+- 阅读相关实现、调用方和测试，能从仓库确认的信息先自行调查。
+- 说明影响方案的关键假设；业务含义仍不明确时，提出具体问题。
+- 有多种合理方案时，给出推荐和主要取舍。
+
+<span class="code-heading">## 2. Simplicity First</span>
+
+<span class="code-emphasis">**用最少的必要复杂度解决当前问题。**</span>
+
+- 优先复用现有组件、接口和工程约定。
+- 只实现当前需要的功能，避免为假设中的需求增加抽象与配置。
+- 对真实的失败场景做好处理，满足已明确的安全与可靠性要求。
+- 如果方案明显偏重，先检查是否存在更直接的实现。
+
+<span class="code-heading">## 3. Surgical Changes</span>
+
+<span class="code-emphasis">**每一处修改都能说明与任务的关系。**</span>
+
+- 保持既有代码风格，保留用户的无关修改。
+- 不顺带重构其他模块；发现关联问题时说明影响。
+- 清理本次修改造成的无用导入、变量和函数。
+- 不写入密钥；执行删除、发布或共享环境变更前核对授权范围。
+
+<span class="code-heading">## 4. Goal-Driven Execution</span>
+
+<span class="code-emphasis">**定义成功条件，执行到验证完成。**</span>
+
+- 小型修复直接定位与验证；复杂任务拆成可独立检查的步骤。
+- 修复故障时先复现或收集证据，验证修复覆盖了原始问题。
+- 按改动风险运行相关检查，复用已有测试，补齐必要覆盖。
+- 验证失败时调查原因并修复，不通过吞异常或削弱检查掩盖问题。
+- 交付时说明改了什么、如何验证、还有什么未验证。</code></pre></div></details></section><section class="method" id="l2" aria-labelledby="title-l2"><div class="section-head"><span class="number">L2</span><div><h2 id="title-l2">仓库公共约束</h2><div class="model">团队共同维护项目事实与工程规则，让 AI 知道改哪里、守住什么、如何验收。</div></div></div><p class="section-intro">优先记录局部代码难以推断的架构约束、业务不变量和验证要求。入口保持精简，详细知识通过路径按需读取。</p><div class="method-body"><figure class="visual "><div class="svg-scroll" tabindex="0" role="region" aria-label="图解，可横向滚动"><svg class="diagram" viewBox="0 0 600 350" role="img" aria-labelledby="repo-title repo-desc" xmlns="http://www.w3.org/2000/svg"><title id="repo-title">L2 短入口与详细参考文档</title><desc id="repo-desc">AGENTS.md 保留项目约束、命令和知识导航；按任务读取架构、契约和开发文档。</desc><defs><marker id="repo-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#446b9d"/></marker></defs><rect x="20" y="25" width="225" height="235" rx="12" fill="#e6f4ee" stroke="#c9d9ed"/><text x="132" y="64" text-anchor="middle" font-size="23" font-weight="700" fill="#142c50">AGENTS.md</text><text x="132" y="98" text-anchor="middle" font-size="16" font-weight="500" fill="#218167">项目入口</text><text x="132" y="143" text-anchor="middle" font-size="17" font-weight="500" fill="#142c50">必须保持的约束</text><text x="132" y="181" text-anchor="middle" font-size="17" font-weight="500" fill="#142c50">开发与验证命令</text><text x="132" y="219" text-anchor="middle" font-size="17" font-weight="500" fill="#142c50">按任务查阅的路径</text><rect x="315" y="25" width="265" height="72" rx="12" fill="#fff" stroke="#c9d9ed"/><text x="447.5" y="58.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">架构与模块</text><text x="447.5" y="86.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">边界 / 依赖 / 系统职责</text><path d="M245 143 H280 V61 H308" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#repo-arrow)"/><rect x="315" y="115" width="265" height="72" rx="12" fill="#fff" stroke="#c9d9ed"/><text x="447.5" y="148.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">契约与业务</text><text x="447.5" y="176.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">幂等 / 租户 / 生命周期</text><path d="M245 143 H280 V151 H308" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#repo-arrow)"/><rect x="315" y="205" width="265" height="72" rx="12" fill="#fff" stroke="#c9d9ed"/><text x="447.5" y="238.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">操作与验证</text><text x="447.5" y="266.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">环境 / 测试 / 迁移</text><path d="M245 143 H280 V241 H308" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#repo-arrow)"/><text x="300" y="324" text-anchor="middle" font-size="17" font-weight="600" fill="#142c50">一个权威来源，入口只保留必要规则与导航</text></svg></div><figcaption>完整知识留在原文档，入口说明何时需要读。</figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="L2 适合存放的内容"><table><caption class="sr-only">L2 适合存放的内容</caption><thead><tr><th scope="col">内容类型</th><th scope="col">内容示例</th></tr></thead><tbody><tr><th scope="row">项目职责与技术栈</th><td>异步任务服务；API 与 Worker 独立部署</td></tr><tr><th scope="row">架构与模块边界</th><td>API 通过 Scheduler 提交任务；领域层不依赖队列 SDK</td></tr><tr><th scope="row">业务不变量</th><td>数据按租户隔离；同一幂等键不得重复创建任务</td></tr><tr><th scope="row">数据与接口契约</th><td>消息变更兼容旧消费者；金额统一使用分</td></tr><tr><th scope="row">开发与变更规则</th><td>客户端从契约生成；已发布迁移通过新迁移修订</td></tr><tr><th scope="row">验证与操作边界</th><td>调度修改须测重试和恢复；生产变更须有授权</td></tr><tr><th scope="row">知识导航</th><td>修改任务状态前读取生命周期文档</td></tr></tbody></table></div></div><details class="example" id="example-l2"><summary><span>完整示例 · AGENTS.md · 仓库约束</span><span class="summary-hint">展开阅读</span></summary><p class="example-note">虚构的多租户任务服务示例。命令与路径用于展示具体写法，实际使用时应替换为仓库中已核实的入口。</p><div class="command-terminal"><div class="terminal-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>AGENTS.md · 仓库约束</span><button type="button" class="copy-button" data-copy="code-l2" aria-label="复制 AGENTS.md · 仓库约束 示例">复制示例</button></div><pre><code id="code-l2"><span class="code-heading"># AGENTS.md</span>
+
+本仓库提供多租户异步任务服务，负责提交、调度、执行和状态查询。
+技术栈为 Python、PostgreSQL、Redis，版本与依赖以 pyproject.toml 和锁文件为准。
+
+<span class="code-heading">## 1. Know Where to Change</span>
+
+<span class="code-emphasis">**沿既有边界修改。**</span>
+
+- src/api/：鉴权、参数校验和提交入口。
+- src/services/：调度与业务逻辑。
+- src/repositories/：数据库访问与租户过滤。
+- src/workers/：任务执行；状态更新通过统一状态服务完成。
+- API 不直接执行长任务，统一通过 Scheduler 提交。
+- 外部 HTTP 调用使用 src/infra/http_client.py。
+
+<span class="code-heading">## 2. Preserve the Contracts</span>
+
+<span class="code-emphasis">**租户隔离、幂等与兼容性必须保持。**</span>
+
+- 租户身份来自服务端鉴权上下文，不信任请求体提供的身份。
+- 创建任务以 (tenant_id, request_id) 幂等，重复提交返回原任务。
+- API 与 Worker 独立发布，队列消息必须兼容尚未升级的消费者。
+- 已发布迁移保持不变；结构变更新增迁移，说明回滚或补偿方案。
+- 不手动修改生成客户端，不在日志中输出令牌和敏感数据。
+- 生产数据修改、部署和发布必须在当前任务授权范围内执行。
+
+<span class="code-heading">## 3. Verify the Change</span>
+
+<span class="code-emphasis">**按变更类型提供验证证据。**</span>
+
+以下命令在仓库根目录执行：
+
+- make install：安装开发依赖。
+- make dev：启动本地服务。
+- make check：代码检查、类型检查和单元测试。
+- make test-integration：集成测试，需先启动本地 PostgreSQL 与 Redis。
+- make test-contracts：API 与队列消息兼容性测试。
+
+修改代码后运行 make check，并按范围追加：
+
+- 调度、重试、取消或恢复：运行 make test-integration。
+- API 或队列消息：运行 make test-contracts。
+- 数据模型：在隔离数据库验证迁移及恢复方案。
+
+报告实际执行的命令与结果；未执行的检查标明原因。
+
+<span class="code-heading">## 4. Read on Demand</span>
+
+<span class="code-emphasis">**遇到相关任务，再读取详细规范。**</span>
+
+| 涉及内容 | 查阅入口 |
+|---|---|
+| 模块依赖与系统边界 | .my-ai-infra/references/architecture.md |
+| 任务状态、重试与取消 | .my-ai-infra/references/task-lifecycle.md |
+| 租户权限与数据隔离 | .my-ai-infra/references/tenant-isolation.md |
+| 开发环境、测试与迁移 | .my-ai-infra/references/development.md |
+
+规范、命令或契约变化时，同步维护对应文档与本文件入口。
+当前需求与进度保留在任务文档中。</code></pre></div></details></section><section class="method" id="l3" aria-labelledby="title-l3"><div class="section-head"><span class="number">L3</span><div><h2 id="title-l3">仓库个人记忆</h2><div class="model">保留本人在当前项目中稳定、可执行的协作偏好，减少反复纠正。</div></div></div><p class="section-intro">个人记忆保持私有，在项目强制约束与当前明确要求内适用；不扩大操作授权。</p><div class="method-body"><figure class="visual "><div class="svg-scroll" tabindex="0" role="region" aria-label="图解，可横向滚动"><svg class="diagram" viewBox="0 0 600 415" role="img" aria-labelledby="memory-title memory-desc" xmlns="http://www.w3.org/2000/svg"><title id="memory-title">L3 按项目、状态和场景召回</title><desc id="memory-desc">本人确认的稳定偏好经过项目、approved 状态和任务场景筛选后读取；仍须遵守团队约束。</desc><defs><marker id="memory-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#446b9d"/></marker></defs><rect x="30" y="25" width="540" height="75" rx="12" fill="#fff0dc" stroke="#c9d9ed"/><text x="300.0" y="59.5" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">本人表达与确认</text><text x="300.0" y="87.5" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">稳定 · 可执行 · 有复用价值</text><path d="M300 100 V125" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#memory-arrow)"/><rect x="30" y="132" width="170" height="90" rx="12" fill="#fff0dc" stroke="#c9d9ed"/><text x="115.0" y="174.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">项目</text><text x="115.0" y="202.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">当前 projectId</text><path d="M200 177 H208" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#memory-arrow)"/><rect x="215" y="132" width="170" height="90" rx="12" fill="#e6f4ee" stroke="#c9d9ed"/><text x="300.0" y="174.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">状态</text><text x="300.0" y="202.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">approved</text><path d="M385 177 H393" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#memory-arrow)"/><rect x="400" y="132" width="170" height="90" rx="12" fill="#e5efff" stroke="#c9d9ed"/><text x="485.0" y="174.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">场景</text><text x="485.0" y="202.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">如 design</text><path d="M485 222 V246 H300 V262" fill="none" stroke="#446b9d" stroke-width="2"  marker-end="url(#memory-arrow)"/><rect x="80" y="269" width="440" height="78" rx="12" fill="#eef4fc" stroke="#c9d9ed"/><text x="300.0" y="305.0" text-anchor="middle" font-size="20" font-weight="700" fill="#142c50">相关偏好进入当前任务</text><text x="300.0" y="333.0" text-anchor="middle" font-size="15" font-weight="500" fill="#142c50">保留适用条件与边界</text><text x="300" y="390" text-anchor="middle" font-size="17" font-weight="600" fill="#142c50">团队强制约束与当前明确要求持续适用</text></svg></div><figcaption>只读与当前任务有关的偏好，控制数量与上下文预算。</figcaption></figure><div class="table-scroll" tabindex="0" role="region" aria-label="L3 适合存放的内容"><table><caption class="sr-only">L3 适合存放的内容</caption><thead><tr><th scope="col">内容类型</th><th scope="col">内容示例</th></tr></thead><tbody><tr><th scope="row">方案取舍偏好</th><td>比较方案时先说明如何扩展已有 Scheduler</td></tr><tr><th scope="row">开发节奏偏好</th><td>中大型需求先评审方案；局部低风险修复直接推进</td></tr><tr><th scope="row">验证关注点</th><td>调度变更的交付说明重点展示取消与恢复的验证结果</td></tr><tr><th scope="row">评审偏好</th><td>先讲正确性与可靠性，再讲可选改进</td></tr><tr><th scope="row">协作与表达偏好</th><td>先给推荐结论和取舍；完成后简述验证结果</td></tr><tr><th scope="row">经验形成的调查习惯</th><td>排查重复任务时优先检查租约日志，同时验证其他原因</td></tr></tbody></table></div></div><div class="boundary-pair"><article><h3>偏好：希望如何协作</h3><p>例如“讨论方案先给推荐与取舍”。以本人表达和确认为依据，可直接指导协作方式。</p></article><article><h3>经验：曾观察到什么</h3><p>例如“历史上租约续期失败引起过重复执行”。作为调查线索，使用时核实当前代码与证据。</p></article></div><p class="small-note">my-ai-infra 当前的记忆能力聚焦个人偏好。可复核的项目事实回到 L2 或故障文档；经验形成的调查习惯，经本人确认后再保存。</p><details class="example" id="example-l3"><summary><span>完整示例 · personal_memory.md</span><span class="summary-hint">展开阅读</span></summary><p class="example-note">假定示例中的偏好均已由本人明确确认。接入现有记忆工具时，使用其 memory.md 路径与条目格式，填写真实来源。</p><div class="command-terminal"><div class="terminal-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>personal_memory.md</span><button type="button" class="copy-button" data-copy="code-l3" aria-label="复制 personal_memory.md 示例">复制示例</button></div><pre><code id="code-l3"><span class="code-heading"># Repository Personal Memory</span>
+
+范围：当前任务服务仓库。所有者：当前开发者。可见性：个人私有。
+以下偏好在项目强制约束和当前明确要求内适用。
+
+<span class="code-heading">## 1. Design Preferences</span>
+
+<span class="code-emphasis">**先给推荐方案和关键取舍。**</span>
+
+- 讨论调度架构时，先评估现有 Scheduler 的扩展能力。
+- 引入新组件时，说明当前需求、已有能力缺口和维护成本。
+- 中大型需求先完成方案评审，再进入实现；局部低风险修复直接推进。
+
+<span class="code-heading">## 2. Review Preferences</span>
+
+<span class="code-emphasis">**把注意力放在影响交付的问题上。**</span>
+
+- 优先报告正确性、租户隔离、消息兼容性和故障恢复问题。
+- 区分阻塞问题与可选改进，每项说明证据、影响和建议。
+- 对风格差异沿用仓库约定，减少低收益的重构建议。
+
+<span class="code-heading">## 3. Investigation Preferences</span>
+
+<span class="code-emphasis">**让历史经验帮助定位，让当前证据决定结论。**</span>
+
+- 排查重复任务时，优先查看租约续期日志、任务状态和幂等保护。
+- 核对当前版本的调度机制，再判断历史排查路径是否仍适用。
+- 调度变更的交付说明中，单独列出取消、重试和恢复的验证结果。
+
+<span class="code-heading">## 4. Collaboration Preferences</span>
+
+<span class="code-emphasis">**先给结论，保留必要依据。**</span>
+
+- 方案说明先列推荐、依据与主要取舍，再展开细节。
+- 能从代码和文档确认的问题自行调查，需要业务决策时集中提出。
+- 交付简述修改范围、实际验证结果和待处理事项。</code></pre></div></details></section><section class="method" id="governance" aria-labelledby="title-governance">
+<div class="section-head"><span class="number">05</span><div><h2 id="title-governance">治理架构</h2><div class="model">三个层级，各有文件位置；一份正文，按需引用。</div></div></div>
+<p class="section-intro">把 L1、L2、L3 对应到文件位置：个人库保存通用原则与个人偏好，业务仓库保存团队共享约束。</p>
+<div class="command-terminal context-tree">
+<div class="terminal-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>my-ai-infra · 上下文目录</span><button type="button" class="copy-button" data-copy="code-context-tree" aria-label="复制上下文目录">复制目录</button></div>
+<pre tabindex="0" role="region" aria-label="L1、L2、L3 上下文目录，可横向滚动"><code id="code-context-tree">~/.my-ai-infra/                       <span class="tree-comment"># 个人库，位于业务仓库之外</span>
+├── AGENTS.md                         <span class="tree-comment"># <b class="tree-l1">L1：</b>全局公共原则（本文约定）</span>
+├── memory.md                         <span class="tree-comment"># 可选：跨项目个人偏好</span>
+└── projects/
+    └── {projectId}/
+        ├── PROJECT.md                <span class="tree-comment"># 项目身份与绑定信息</span>
+        └── memory.md                 <span class="tree-comment"># <b class="tree-l3">L3：</b>当前项目的个人记忆</span>
+
+&lt;repository&gt;/                         <span class="tree-comment"># 业务仓库，团队共同维护</span>
+├── AGENTS.md → .agents/rules/AGENTS.md
+├── .agents/
+│   └── rules/
+│       └── AGENTS.md                 <span class="tree-comment"># <b class="tree-l2">L2：</b>项目规则正文与知识入口</span>
+├── .my-ai-infra.json                 <span class="tree-comment"># 记录 projectId，关联个人记忆</span>
+└── .my-ai-infra/
+    └── references/                   <span class="tree-comment"># <b class="tree-l2">L2：</b>详细资料（本文目录约定）</span>
+        ├── architecture.md           <span class="tree-comment"># 架构与模块边界</span>
+        └── development.md            <span class="tree-comment"># 开发与验证说明</span></code></pre>
+<p class="tree-scroll-hint">左右滑动查看完整目录 →</p>
+</div>
+<p class="small-note context-path-note">L1 全局原则文件需另接入使用中的 Coding 工具；L2 详细资料可沿用已有 <code>docs/</code> 等目录，通过规则文件引用；L3 使用工具实际的 <code>memory.md</code>，对应前文的 <code>personal_memory.md</code> 示例。</p>
+<h3>上下文工程相关 Skill 案例</h3>
+<div class="context-cases">
+<article class="context-case">
+<div class="case-label"><span class="case-scope">L2 · Prompt</span><h4>整理仓库公共约束</h4><a href="../../../my-ai-infra/assets/prompts/my-init-repo-memory.md">my-init-repo-memory ↗</a></div>
+<div class="case-content"><blockquote>用 my-init-repo-memory，依据当前仓库的代码、脚本和文档，更新 AGENTS.md，整理开发命令、业务约束和按需阅读入口。</blockquote><p>读取仓库事实，精简或更新规则正文；已有软链接时维护 <code>.agents/rules/AGENTS.md</code> 并保留入口。后续任务可快速找到项目约束与相关资料。</p></div>
+</article>
+<article class="context-case">
+<div class="case-label"><span class="case-scope">L3 · Skill</span><h4>记住项目内的协作偏好</h4><a href="../../../my-ai-infra/assets/skills/my-create-memory/SKILL.md">my-create-memory ↗</a></div>
+<div class="case-content"><blockquote>用 my-create-memory 记住：以后在这个项目讨论技术方案时，先给出满足当前验收的最小方案，再说明扩展选项。</blockquote><p>按用户明确表达提炼偏好，去重后写入个人库 <code>projects/{projectId}/memory.md</code>，后续设计任务按场景读取；团队规范仍由 L2 维护。</p></div>
+</article>
+<article class="context-case">
+<div class="case-label"><span class="case-scope">当前任务 · Skill</span><h4>收拢需求上下文</h4><a href="../../../my-ai-infra/assets/skills/my-create-feature/SKILL.md">my-create-feature ↗</a></div>
+<div class="case-content"><blockquote>用 my-create-feature 新建“订单导出”（order-export）：让运营按日期导出订单，减少手工整理。将我提供并允许归档的需求说明和接口资料收进上下文包。</blockquote><p>创建 <code>mai-specs/NNN-order-export/BRIEF.md</code> 与 <code>context/_INDEX.md</code>，归档素材、登记来源与阅读入口。任务资料随 Feature 维护，长期规则保持精简。</p></div>
+</article>
+</div>
+<div class="context-sources"><p>以上为调用示例，实际产出取决于项目与输入。目录和能力依据本地 my-ai-infra 工作区核对（2026-10-18）。</p><div class="sources"><a href="../../../my-ai-infra/docs/usage.md">项目规则与装配</a><a href="../../../my-ai-infra/docs/memory.md">个人记忆</a></div></div>
+</section>
+<footer class="closing"><strong>让每次协作，都从已确认的上下文开始。</strong><p>先明确规则的适用范围，再为当前任务选择必要信息。用真实执行结果检验上下文的价值，持续维护准确、精简、可执行的内容。</p><p class="colophon">内容依据 <a href="method.md">CE 方法论原文</a>，视觉延续 <a href="../sdd/method.html">SDD 深度实践方法论</a>；4 幅图解采用原生 SVG，治理架构以注释目录树和调用案例呈现。示例用于教学，具体命令、目录和个人偏好需按实际项目核实。HTML 为离线阅读呈现，正文维护以 Markdown 为准。源码链接需保留仓库相对目录。企业级Agent工程架构实战营 · 第 07 课。</p></footer>
+<nav class="lesson-nav bottom" aria-label="页尾专题翻页"><a href="../index.html">← 返回首页</a><span class="position">02 / 04 · SDD → CE → Verify → Skill</span><a href="../verify/method.html">下一页：VERIFY →</a></nav></main></div><a class="to-top" href="#top" aria-label="返回顶部">↑</a><div class="toast" role="status" aria-live="polite"></div>
+<script>
+const sections=[...document.querySelectorAll('.method')],links=[...document.querySelectorAll('.rail nav a')],examples=[...document.querySelectorAll('.example')],toggle=document.querySelector('#toggle-examples');
+let ticking=false,toastTimer;
+function update(){let current=sections[0];for(const section of sections){if(section.getBoundingClientRect().top<=innerHeight*.28)current=section}links.forEach(a=>{const active=a.hash==='#'+current.id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});const max=document.documentElement.scrollHeight-innerHeight;document.querySelector('.progress').style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';ticking=false}
+addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(update);ticking=true}},{passive:true});addEventListener('resize',update);update();
+function syncExamples(){const all=examples.every(d=>d.open);toggle.textContent=all?'收起全部示例':'展开全部示例';toggle.setAttribute('aria-expanded',String(all));examples.forEach(d=>{d.querySelector('.summary-hint').textContent=d.open?'收起示例':'展开阅读'});update()}
+toggle.addEventListener('click',()=>{const open=!examples.every(d=>d.open);examples.forEach(d=>d.open=open);syncExamples()});examples.forEach(d=>d.addEventListener('toggle',syncExamples));
+function notify(message){clearTimeout(toastTimer);document.querySelector('.toast').textContent=message;toastTimer=setTimeout(()=>document.querySelector('.toast').textContent='',2500)}
+function legacyCopy(value){const field=document.createElement('textarea');field.value=value;field.style.cssText='position:fixed;top:0;left:-9999px';document.body.append(field);field.select();const success=document.execCommand('copy');field.remove();return success}
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{button.disabled=true;const value=document.getElementById(button.dataset.copy).textContent;let copied=false;try{if(navigator.clipboard){await navigator.clipboard.writeText(value);copied=true}}catch{}if(!copied){try{copied=legacyCopy(value)}catch{}}button.disabled=false;button.focus({preventScroll:true});if(copied){notify('完整示例已复制')}else{const selection=getSelection(),range=document.createRange();range.selectNodeContents(document.getElementById(button.dataset.copy));selection.removeAllRanges();selection.addRange(range);notify('已选中示例，请按系统复制快捷键')}}));
+let printState=null;
+function preparePrint(){if(printState)return;printState=examples.map(d=>d.open);examples.forEach(d=>d.open=true)}
+function restorePrint(){if(!printState)return;examples.forEach((d,i)=>d.open=printState[i]);printState=null;syncExamples()}
+addEventListener('beforeprint',preparePrint);addEventListener('afterprint',restorePrint);document.querySelector('#print').addEventListener('click',()=>{preparePrint();window.print()});
+</script></body></html>

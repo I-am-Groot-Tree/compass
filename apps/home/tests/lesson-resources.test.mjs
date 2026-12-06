@@ -9,10 +9,12 @@ import { prepareLessonResources } from "../scripts/lesson-resources.mjs";
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lessons = JSON.parse(await readFile(path.join(app, "src/lib/lesson-resources.json"), "utf8"));
 
-test("course resources list lessons 11–31 in order", () => {
+test("course resources list lessons 7–9 and 11–31 in order", () => {
   assert.deepEqual(
     lessons.map((lesson) => lesson.number),
-    [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
+    [
+      7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    ],
   );
 });
 
@@ -35,6 +37,12 @@ for (const lesson of lessons) {
         for (const task of ["build", "test"])
           assert.ok(turbo.tasks[task].inputs.includes(`$TURBO_ROOT$/${source}`));
       }
+    }
+    for (const asset of lesson.assets ?? []) {
+      await readFile(path.resolve(app, "../..", asset.source));
+      assert.match(asset.href, new RegExp(`^/resources/lessons/${lesson.number}/`));
+      for (const task of ["build", "test"])
+        assert.ok(turbo.tasks[task].inputs.includes(`$TURBO_ROOT$/${asset.source}`));
     }
   });
 }
@@ -127,5 +135,84 @@ test("single lesson publication preserves other lessons and distributes linked e
     await assert.rejects(prepareLessonResources(fixture, 99), /Unknown lesson/);
   } finally {
     await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+test("nested lesson folders rewrite colliding basenames, strip unpublished md links, and copy static assets", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "compass-lesson-nested-"));
+  const fixture = path.join(root, "apps/home");
+  try {
+    await mkdir(path.join(fixture, "src/lib"), { recursive: true });
+    await mkdir(path.join(root, "docs/lesson-07/sdd"), { recursive: true });
+    await mkdir(path.join(root, "docs/lesson-07/ce"), { recursive: true });
+    await mkdir(path.join(root, "docs/lesson-07/visuals"), { recursive: true });
+    await writeFile(
+      path.join(fixture, "src/lib/lesson-resources.json"),
+      JSON.stringify([
+        {
+          number: 7,
+          artifacts: [
+            {
+              id: "overview",
+              source: "docs/lesson-07/index.html",
+              href: "/resources/lessons/7/overview.html",
+            },
+            {
+              id: "sdd",
+              source: "docs/lesson-07/sdd/method.html",
+              href: "/resources/lessons/7/sdd.html",
+            },
+            {
+              id: "ce",
+              source: "docs/lesson-07/ce/method.html",
+              href: "/resources/lessons/7/ce.html",
+            },
+          ],
+          assets: [
+            {
+              source: "docs/lesson-07/visuals/cover.png",
+              href: "/resources/lessons/7/visuals/cover.png",
+            },
+          ],
+        },
+      ]),
+    );
+    await writeFile(
+      path.join(root, "docs/lesson-07/index.html"),
+      '<!doctype html><html><head></head><a href="sdd/method.html">SDD</a><a href="ce/method.html">CE</a><a href="README.md">说明</a></html>',
+    );
+    await writeFile(
+      path.join(root, "docs/lesson-07/sdd/method.html"),
+      '<!doctype html><html><head></head><a href="../index.html">首页</a><a href="../ce/method.html#l2">CE</a><a href="method.md">原文</a></html>',
+    );
+    await writeFile(
+      path.join(root, "docs/lesson-07/ce/method.html"),
+      '<!doctype html><html><head></head><a href="../sdd/method.html">SDD</a></html>',
+    );
+    await writeFile(path.join(root, "docs/lesson-07/visuals/cover.png"), "png-bytes");
+
+    await prepareLessonResources(fixture, 7);
+
+    const overview = await readFile(
+      path.join(fixture, "public/resources/lessons/7/overview.html"),
+      "utf8",
+    );
+    assert.match(overview, /href="sdd\.html"/);
+    assert.match(overview, /href="ce\.html"/);
+    assert.doesNotMatch(overview, /href="README\.md"/);
+    assert.match(overview, /说明/);
+
+    const sdd = await readFile(path.join(fixture, "public/resources/lessons/7/sdd.html"), "utf8");
+    assert.match(sdd, /href="overview\.html"/);
+    assert.match(sdd, /href="ce\.html#l2"/);
+    assert.doesNotMatch(sdd, /href="method\.md"/);
+    assert.match(sdd, /原文/);
+
+    assert.equal(
+      await readFile(path.join(fixture, "public/resources/lessons/7/visuals/cover.png"), "utf8"),
+      "png-bytes",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
