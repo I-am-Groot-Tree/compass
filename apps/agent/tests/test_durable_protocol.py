@@ -4,6 +4,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 import pytest
+from compass_agent.api.sessions import frame_cursor
 from compass_agent.models.errors import ModelError
 from compass_agent.runtime.private_state import PrivateState
 from compass_agent.runtime.public_projection import stream_position
@@ -16,6 +17,15 @@ def test_native_cursor_uses_integer_pairs_without_float_precision_loss():
     for invalid in ["01-0", "1", "-1-0", "1.2-0", "18446744073709551616-0"]:
         with pytest.raises(ModelError):
             stream_position(invalid)
+
+
+def test_frame_id_cursor_accepts_only_frames_of_the_requested_run():
+    run_id = uuid4()
+    assert frame_cursor(f"{run_id}:17-2", run_id) == "17-2"
+    assert frame_cursor(f"{str(run_id).upper()}:17-2", run_id) == "17-2"
+    for invalid in [f"{uuid4()}:17-2", "17-2", f"{run_id}", "not-a-run:17-2"]:
+        with pytest.raises(ModelError, match="cursor_invalid"):
+            frame_cursor(invalid, run_id)
 
 
 def test_private_state_binds_run_purpose_key_and_version():

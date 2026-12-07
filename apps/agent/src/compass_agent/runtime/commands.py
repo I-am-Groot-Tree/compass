@@ -21,9 +21,13 @@ def control_payload(run_id, kind, command):
 
 
 def inspect_resume(store, run_id, command, context):
-    """Read the owned Run and any committed receipt before checking transient resources."""
+    """Read the owned Run and any committed receipt without row locks before transient checks."""
     with store.transaction() as tx:
-        _, run = store.lock(tx, run_id, context)
+        run = tx.scalar(
+            select(AgentRun).join(AgentSession).where(AgentRun.id == run_id, *owner_filter(context))
+        )
+        if run is None:
+            raise ModelError("not_found", 404)
         saved = store.find_command(
             tx, context, command.request_id, control_payload(run_id, "resume", command)
         )

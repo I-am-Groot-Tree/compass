@@ -18,7 +18,16 @@ support = FastAPI()
 
 @support.post("/authorize")
 def authorize():
-    return {"allowed": True, "visibility": {"details": True, "revision": "ci-runtime"}}
+    return {
+        "allowed": True,
+        "visibility": {"details": True, "revision": "ci-runtime"},
+        "runEnvironment": {
+            "tenantName": "CI tenant",
+            "workspaceName": "CI workspace",
+            "timezone": "Asia/Shanghai",
+        },
+        "capabilityGrants": {"analysis": True, "model": True, "plugins": True},
+    }
 
 
 def record(kind, **fields):

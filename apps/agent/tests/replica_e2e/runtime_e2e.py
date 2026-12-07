@@ -1,18 +1,26 @@
-"""Ensure real Agent replicas can resume a Run and Scheduler can deliver one due plan."""
+"""Exercise real Agent replicas, Scheduler delivery, SSE reconnection and resume retries."""
 
 import base64
 import json
 import os
 import signal
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
+from threading import Barrier
 from typing import Any
 from uuid import uuid4
 
 import httpx
 import psycopg
+from compass_agent.promptops.service import bootstrap
+from compass_agent.runtime.redis_stream import RedisStream
+from compass_agent.runtime.stream_publication import publication_keys
 from psycopg.rows import dict_row
+from redis import Redis
 from runtime_e2e_env import ROOT, IsolatedRuntime, wait_until
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 SUBMIT = "/v1/analysis/sessions/submit"
 RUNS = "/v1/analysis/runs"
@@ -149,6 +157,16 @@ class BusinessAPI:
         assert [item["content"]["text"] for item in values] == ["验收汇总金额 380 分。"]
 
 
+def publish_prompts(runtime):
+    """Publish the packaged prompt baseline that analysis admission requires."""
+    engine = create_engine(runtime.environment["DATABASE_URL"])
+    try:
+        with Session(engine) as tx, tx.begin():
+            bootstrap(tx)
+    finally:
+        engine.dispose()
+
+
 def ready(client, url, path):
     wait_until(
         lambda: client.get(url + path).status_code == 200,
@@ -164,6 +182,7 @@ def test_runtime_replica_and_scheduler_delivery():
     directory.mkdir(parents=True)
     with ExitStack() as stack, httpx.Client(timeout=7, trust_env=False) as client:
         runtime = IsolatedRuntime(stack, directory)
+        publish_prompts(runtime)
         authz, _ = runtime.http("authz", "runtime_e2e_host:support")
         ready(client, authz, "/openapi.json")
         settings = {"COMPASS_WEB_AUTHZ_URL": f"{authz}/authorize"}
@@ -287,3 +306,136 @@ def test_runtime_replica_and_scheduler_delivery():
             ),
             "Scheduler did not record detection, admission, backlog and synchronization metrics",
         )
+
+
+def frames(api, url, identifier, *, after=None, event_id=None, first=False):
+    """Return (status, error code, SSE frame IDs, packet IDs) for one events request."""
+    headers = api.headers(api.actor_a)
+    if event_id:
+        headers["Last-Event-ID"] = event_id
+    ids, packets = [], []
+    with api.client.stream(
+        "GET",
+        url + f"{RUNS}/{identifier}/events",
+        params={"after": after} if after else None,
+        headers=headers,
+        timeout=22,
+    ) as response:
+        if response.status_code != 200:
+            return response.status_code, json.loads(response.read())["error"]["code"], [], []
+        for line in response.iter_lines():
+            if line.startswith("id: "):
+                ids.append(line.removeprefix("id: "))
+            elif line.startswith("data: "):
+                document = json.loads(line.removeprefix("data: "))
+                packets.extend(packet["packetId"] for packet in document["packets"])
+                if first:
+                    break
+    return 200, None, ids, packets
+
+
+def test_event_cursor_and_resume_receipt_replay():
+    output = Path(os.environ.get("COMPASS_ACCEPTANCE_RESULTS", ROOT / "work/ci/lesson20-runtime"))
+    directory = output / uuid4().hex[:8]
+    directory.mkdir(parents=True)
+    with ExitStack() as stack, httpx.Client(timeout=12, trust_env=False) as client:
+        runtime = IsolatedRuntime(stack, directory)
+        publish_prompts(runtime)
+        authz, _ = runtime.http("authz", "runtime_e2e_host:support")
+        ready(client, authz, "/openapi.json")
+        url, agent = runtime.http(
+            "agent",
+            "runtime_e2e_host:create_agent",
+            factory=True,
+            COMPASS_WEB_AUTHZ_URL=f"{authz}/authorize",
+        )
+        ready(client, url, "/readyz")
+        api = BusinessAPI(runtime, client)
+        model = api.provider(url)
+        redis = stack.enter_context(
+            Redis.from_url(
+                runtime.environment["COMPASS_REDIS_URL"],
+                password=runtime.environment["COMPASS_REDIS_PASSWORD"],
+            )
+        )
+
+        def control(identifier, action, command, actor=None):
+            return client.post(
+                url + f"{RUNS}/{identifier}/{action}",
+                headers=api.headers(actor or api.actor_a),
+                json=command,
+            )
+
+        def new_command(identifier):
+            return {"requestId": str(uuid4()), "expectedVersion": api.run(identifier)["version"]}
+
+        def paused():
+            identifier = api.submit(url, api.actor_a, model)["runId"]
+            api.held(identifier, agent)
+            _, _, ids, prefix = frames(api, url, identifier, first=True)
+            assert ids and prefix
+            body(control(identifier, "pause", new_command(identifier)), 200)
+            (directory / f"release-{identifier}").touch()
+            api.status(identifier, "paused", "parked")
+            return identifier, ids[-1], prefix
+
+        def expire(identifier, *, terminal):
+            keys = publication_keys(RedisStream.key(identifier))
+            if terminal:
+                wait_until(lambda: redis.ttl(keys[0]) > 0, "terminal stream TTL not set")
+            with redis.pipeline() as pipe:
+                for key in keys:
+                    pipe.pexpire(key, 1)
+                pipe.execute()
+            wait_until(lambda: redis.exists(*keys) == 0, "Run stream still present")
+
+        def effects(identifier):
+            return [len(api.audit(identifier, kind)) for kind in ("calculated", "finished")]
+
+        run, event_id, prefix = paused()
+        command = new_command(run)
+        accepted = body(control(run, "resume", command), 200)
+        done = api.status(run, "completed", "done")
+        assert effects(run) == [1, 1]
+
+        _, _, ids, packets = frames(api, url, run)
+        assert packets[: len(prefix)] == prefix and len(prefix) < len(packets)
+        suffix = packets[len(prefix) :]
+        upper = str(run).upper() + event_id[len(str(run)) :]
+        for header in (event_id, upper):
+            assert frames(api, url, run, after="0-0", event_id=header)[3] == suffix
+        assert frames(api, url, run, after="0-0", event_id=ids[-1]) == (200, None, [], [])
+        stranger = f"{uuid4()}:{event_id.partition(':')[2]}"
+        assert frames(api, url, run, event_id=stranger) == (422, "cursor_invalid", [], [])
+
+        expire(run, terminal=True)
+        assert body(control(run, "resume", command), 200) == accepted
+        changed = {**command, "expectedVersion": command["expectedVersion"] + 1}
+        conflict = body(control(run, "resume", changed), 409)
+        assert conflict["error"]["code"] == "request_conflict"
+        assert control(run, "resume", command, api.actor_b).status_code == 404
+        assert api.run(run)["claim_count"] == done["claim_count"]
+        assert effects(run) == [1, 1]
+
+        run, _, _ = paused()
+        shared = new_command(run)
+        barrier = Barrier(2)
+
+        def replay():
+            barrier.wait(timeout=5)
+            return control(run, "resume", shared)
+
+        with ThreadPoolExecutor(2) as pool:
+            replies = [future.result(15) for future in [pool.submit(replay) for _ in range(2)]]
+        assert [reply.status_code for reply in replies] == [200, 200]
+        assert replies[0].json() == replies[1].json()
+        assert api.status(run, "completed", "done")["claim_count"] == 2
+        assert effects(run) == [1, 1]
+
+        run, _, _ = paused()
+        expire(run, terminal=False)
+        lost = body(control(run, "resume", new_command(run)), 410)
+        assert lost["error"]["code"] == "stream_data_lost"
+        row = api.run(run)
+        assert (row["status"], row["job_status"], row["claim_count"]) == ("paused", "parked", 1)
+        assert effects(run) == [1, 0]

@@ -217,6 +217,18 @@ async def delete_session(
     return await asyncio.to_thread(update_session, service.store, session_id, command, context)
 
 
+def frame_cursor(event_id: str, run_id: UUID) -> str:
+    """Return the Redis sequence of an SSE frame ID that belongs to run_id."""
+    frame_run, separator, seq = event_id.partition(":")
+    try:
+        owner = UUID(frame_run)
+    except ValueError:
+        owner = None
+    if separator != ":" or owner != run_id:
+        raise ModelError("cursor_invalid", 422)
+    return seq
+
+
 @router.get("/runs/{run_id}/events", response_class=StreamingResponse)
 async def events(
     run_id: UUID,
@@ -234,10 +246,7 @@ async def events(
     visibility = await service.access.visibility(context)
     run = await asyncio.to_thread(service.store.read_run, run_id, context)
     if last_event_id:
-        frame_run, separator, seq = last_event_id.partition(":")
-        if separator != ":" or frame_run != str(run_id):
-            raise ModelError("cursor_invalid", 422)
-        after = seq
+        after = frame_cursor(last_event_id, run_id)
     live_since = (
         datetime.now(UTC).isoformat()
         if run.config_snapshot.get("contextRuntime") and run.status not in TERMINAL
