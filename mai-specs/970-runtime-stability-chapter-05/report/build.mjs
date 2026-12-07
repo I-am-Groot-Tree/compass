@@ -128,6 +128,36 @@ function markdown(source, docPath, externalPage = false) {
   return renderToStaticMarkup(h(Markdown, { components, remarkPlugins: [gfm] }, source));
 }
 
+function pauseResumeSection(before, after, rootUrl) {
+  const trials = [before, after].flatMap((d) => d.rounds.flatMap((r) => r.diagnostics.pauseResume));
+  const failed = trials.filter((t) => t.http !== 200);
+  const count = (code) => failed.filter((t) => t.error === code).length;
+  const codes = [
+    `${count("state_conflict")} 次 state_conflict（作业仍在 reclaiming）`,
+    ...(count("version_conflict")
+      ? [`${count("version_conflict")} 次 version_conflict（作业已 parked，版本已加一）`]
+      : []),
+  ].join("、");
+  const windows = trials.filter((t) => t.settledMs != null).map((t) => t.settledMs - t.shownMs);
+  const span = `${Math.round(Math.min(...windows))}～${Math.round(Math.max(...windows))} ms`;
+  const base = `${rootUrl}/blob/${before.revision}`;
+  return `<h3>暂停后立刻点“继续”会失败</h3><p>Web 在收到状态为 paused 的 run.upsert 后立即启用“继续”按钮。评测按同样时机发送恢复命令：两版 ${trials.length} 次中 ${failed.length} 次返回 409：${esc(codes)}。版本加一、作业转为 parked 的状态在 ${span} 后到达，再次点击全部成功。原因是 worker 到达暂停边界时先发布 paused，执行槽排空后才把作业置为 parked；enqueue 只接受 parked 作业，Web 客户端也只对暂停和取消的版本冲突重试。改进思路：作业仍在 reclaiming 时接受恢复并记下意图，parked 时直接转为 ready；或在 parked 之前以单独的原因码发布状态，期间禁用“继续”。<a href="${base}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L142">enqueue 的作业状态检查</a> · <a href="${base}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L533">暂停时的释放</a> · <a href="${base}/apps/web/src/components/durable-run-actions.tsx#L148">“继续”按钮条件</a> · <a href="${base}/apps/web/src/client/durable-analysis.ts#L31">客户端重试范围</a></p>`;
+}
+
+function redisFullSection(before, after, rootUrl) {
+  const rows = [before, after].flatMap((d) => d.rounds.map((r) => r.diagnostics.redisFull));
+  const stalled = rows.filter((r) => r.afterTenSeconds.join("/") === "created/ready/0").length;
+  const ready = rows.filter((r) => r.readyzHttp === 200).length;
+  const silent = rows.filter((r) => r.agentNonAccessLogLines.length === 0).length;
+  const oom = rows.map((r) => r.redisOomRejections);
+  const recovered = rows.map((r) => r.recoveredMs);
+  const ttl = [before, after]
+    .flatMap((d) => d.rounds.flatMap((r) => r.diagnostics.pauseResume))
+    .every((t) => t.streamTtl === -1);
+  const base = `${rootUrl}/blob/${before.revision}`;
+  return `<h3>Redis 写满后，新任务被受理却一直不执行</h3><p>部署配置给 Redis 设置 256 MB 上限且不淘汰键。终态 Run 的事件流保留一小时，暂停或等待审批的 Run 的事件流没有过期时间${ttl ? "（评测中暂停 Run 的 TTL 均为 -1）" : ""}，内存只能靠终态过期释放。评测把隔离 Redis 的上限设为当前用量加 2 KB 后提交新任务：两版 ${rows.length} 次都返回 202；10 秒后 ${stalled} 次仍为 created / ready、领取 0 次，首批事件未投递；Redis 每次拒绝 ${Math.min(...oom)}～${Math.max(...oom)} 次写入；${ready} 次 /readyz 仍为 200，${silent} 次 Agent 除访问日志外没有任何输出。解除上限后 ${Math.round(Math.min(...recovered))}～${Math.round(Math.max(...recovered))} ms 内自动完成。原因是分布式投递用 gather(return_exceptions=True) 丢弃异常，领取时又跳过仍有未投递事件的 Run。改进思路：记录投递异常和最老未投递事件的等待时间，持续失败时让就绪检查和受理返回 503；限制未结束 Run 的流长度或按需从 PostgreSQL 重建，并对 Redis 内存告警。<a href="${base}/apps/agent/src/compass_agent/runtime/redis_stream.py#L282">投递异常被丢弃</a> · <a href="${base}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L281">领取时跳过未投递 Run</a> · <a href="${base}/apps/agent/src/compass_agent/runtime/redis_stream.py#L151">只为终态设置过期</a> · <a href="${base}/deploy/redis/redis.conf#L8">Redis 内存配置</a></p>`;
+}
+
 function resultsTable(before, after) {
   const rows = cases
     .map(([key, label]) => {
@@ -222,10 +252,13 @@ async function build() {
     )} 项次全部通过。下列数据从左到右为基线与修复版。</p>`,
     `<dl class="numbers"><div><dt>正常场景成功</dt><dd>${ratio(before, normal)} → ${ratio(after, normal)}</dd></div><div><dt>异常场景收敛</dt><dd>${ratio(before, boundary)} → ${ratio(after, boundary)}</dd></div><div><dt>重复事件包</dt><dd>${dup(before)} → ${dup(after)}</dd></div></dl>`,
     meta,
-    heading(2, "三个问题的证据与处置"),
+    heading(2, "五个问题的证据与处置"),
+    `<p>前两个问题已修复；后三个只做诊断，两版的复现结果相同，给出根因和改进思路。</p>`,
     `<h3>断线后收到了已经确认的事件</h3><p>Agent 每个事件流最长保持 60 秒，运行更久的任务一定会重连。Agent 和 BFF 在帧上发出 Run ID 与原生 Redis 游标；按 SSE 规范自动重连的客户端（如浏览器 EventSource）会把这个值放入 Last-Event-ID，基线却仍从 URL 的 after 开始读，两次读取发生重叠。Compass 自带的 Web 客户端用显式 after 重连，不受影响。三轮中途重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C03.duplicatePackets, 0)} 个包，三轮尾部重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C04.duplicatePackets, 0)} 个。修复后，BFF 转发该头，Agent 先核对 Run 归属，再从确认位置的下一包开始读。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/api/sessions.py#L220">Agent 事件入口</a> · <a href="${rootUrl}/blob/${after.revision}/apps/web/src/server/http/durable-analysis-handler.ts#L192">BFF 转发</a></p>`,
     `<h3>“继续”已生效，延迟重试却得到错误</h3><p>暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis 流，返回 409 history_reload_required。修复版先复核身份并查 PostgreSQL 的持久回执，三轮都返回原版本的 200 回执。同一请求 ID 修改参数仍被拒绝，首次恢复也继续核查检查点与流。自带 Web 的继续按钮每次生成新请求 ID，受影响的是回执丢失后按原请求 ID 重试的 API 调用方。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/runtime/commands.py#L23">命令回执与控制事务</a> · <a href="${rootUrl}/blob/${after.revision}/apps/agent/tests/replica_e2e/runtime_e2e.py#L337">端到端回归测试</a></p>`,
     `<h3>会话列表每多一条会话，多一次数据库查询</h3><p>同一工作区分别读取 1 条、4 条会话，两版都执行了 2 次、5 次 SELECT。读者先分页会话，再逐条查询最新 Run。此项保留为后续改进：可以批量取得当页的最新 Run，并验证空会话与原排序。<a href="${rootUrl}/blob/${before.revision}/apps/agent/src/compass_agent/runtime/message_reader.py#L55">基线列表查询</a></p>`,
+    pauseResumeSection(before, after, rootUrl),
+    redisFullSection(before, after, rootUrl),
     heading(3, "十项用例的前后对照"),
     `<p>通过数按独立环境中的三轮计算。场景耗时是整个用例的中位数，包含提交、等待执行器到达断点、暂停和轮询状态，三轮之间波动较大；C06、C09、C10 的场景差异来自这些准备步骤。关键请求耗时只计被测的那次 HTTP 请求：C02～C05 为事件流请求，C06～C09 为恢复请求，C10 取两个并发请求中较慢的一个；C01 没有单一的关键请求。时长用于本机复现，不估算线上延迟。</p>`,
     resultsTable(before, after),
@@ -247,7 +280,7 @@ async function build() {
     join(feature, "index.html"),
     await shell(
       "Compass Agent Runtime 稳定性报告",
-      "第五篇 · 作业二　｜　断线续传、恢复命令重试与会话列表查询",
+      "第五篇 · 作业二　｜　断线续传、恢复重试，以及三项运行稳定性诊断",
       body,
     ),
   );

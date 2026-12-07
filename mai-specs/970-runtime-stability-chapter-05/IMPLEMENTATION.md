@@ -7,6 +7,7 @@
 3. 用实际返回的 SSE id、真实 Redis TTL 与 PostgreSQL 回执复现故障。BFF 的新回归在修复前得到空事件头。修复版本处理 BFF 转发、Agent 游标校验、控制回执读取与并发时的调度判定。详情见[核心提交](https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4)。
 4. 重新生成公开 OpenAPI 和 Web 类型，分别执行 Agent、Web 的 lint、类型检查、测试及构建。用同一评测驱动重跑三轮。统计与原始记录见[验收记录](test/ACCEPTANCE.md)。
 5. 复核后提交[修正与回归测试](https://github.com/I-am-Groot-Tree/compass/commit/c04269d)。恢复预检改为不加行锁的归属读取；`Last-Event-ID` 的 Run 前缀按 UUID 比较。仓库内新增真实进程的端到端回归和事件 ID 单元用例。CI 授权桩补齐 `runEnvironment` 与能力授权，两个副本测试都先发布提示词基线；基线上原有副本测试因缺少这两项在提交时得到 503。评测驱动增加关键请求耗时和 Run Timeline 接口采集，两版各重跑三轮。
+6. 补充两项只诊断不修复的问题：暂停后立刻继续的 409 窗口，以及 Redis 写满后新任务静默停滞。先用独立探针在隔离环境确认现象，再把两项测量加入评测驱动；基线与修复版分别从干净的 `98bda8b`、`c04269d` 检出各跑三轮。
 
 ## 环境与运行边界
 

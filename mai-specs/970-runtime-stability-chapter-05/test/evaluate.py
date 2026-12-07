@@ -382,6 +382,96 @@ def run_round(directory, number):
             ttlBeforeInjection=ttl,
         )
 
+        def pause_then_resume():
+            """Resume as soon as the client sees the paused event, as the Web resume button does."""
+            receipt = submit("lesson20-ci:hold")
+            rid = receipt["runId"]
+            api.held(rid, worker)
+            _, ids, _, _ = get_frames(client, endpoint(rid, "events"), headers, first=True)
+            body(post(rid, "pause", new_command(rid)), 200)
+            (directory / f"release-{rid}").touch()
+            start, first, settled = time.perf_counter(), None, None
+            with client.stream(
+                "GET",
+                endpoint(rid, "events"),
+                headers=headers,
+                params={"after": ids[-1].partition(":")[2]},
+                timeout=12,
+            ) as reply:
+                for line in reply.iter_lines():
+                    if line.startswith("data: "):
+                        for packet in json.loads(line[6:])["packets"]:
+                            state = packet["event"]["payload"]
+                            if (
+                                packet["event"]["type"] != "run.upsert"
+                                or state["status"] != "paused"
+                            ):
+                                continue
+                            if first is None:
+                                shown = milliseconds(start)
+                                response = post(
+                                    rid,
+                                    "resume",
+                                    {
+                                        "requestId": str(uuid4()),
+                                        "expectedVersion": state["version"],
+                                    },
+                                )
+                                first = {
+                                    "shownMs": shown,
+                                    "version": state["version"],
+                                    "http": response.status_code,
+                                    "error": response.json().get("error", {}).get("code"),
+                                    "jobStatus": api.run(rid)["job_status"],
+                                    "streamTtl": redis.ttl(RedisStream.key(rid)),
+                                }
+                            elif state["version"] > first["version"] and settled is None:
+                                settled = milliseconds(start)
+                    if settled is not None or milliseconds(start) > 5000:
+                        break
+                    if first is not None and first["http"] == 200:
+                        break
+            assert first is not None
+            retry = None
+            if first["http"] != 200:
+                api.status(rid, "paused", "parked")
+                retry = post(rid, "resume", new_command(rid)).status_code
+            api.status(rid, "completed", "done")
+            return {"runId": rid, **first, "settledMs": settled, "retryHttp": retry}
+
+        pause_resume = [pause_then_resume() for _ in range(3)]
+
+        def errors(name):
+            return redis.info("errorstats").get(f"errorstat_{name}", {}).get("count", 0)
+
+        oom_before, mark = errors("OOM"), len((directory / "agent.log").read_text().splitlines())
+        redis.config_set("maxmemory", redis.info("memory")["used_memory"] + 2048)
+        try:
+            stalled = submit("汇总本次样本金额。")["runId"]
+            time.sleep(10)
+            row = api.run(stalled)
+            redis_full = {
+                "runId": stalled,
+                "afterTenSeconds": [row["status"], row["job_status"], row["claim_count"]],
+                "readyzHttp": client.get(url + "/readyz").status_code,
+                "undeliveredOutbox": api.query(
+                    "SELECT count(*) AS n FROM agent_outbox "
+                    "WHERE run_id=%s AND delivered_at IS NULL",
+                    stalled,
+                )["n"],
+                "redisOomRejections": errors("OOM") - oom_before,
+                "agentNonAccessLogLines": [
+                    line
+                    for line in (directory / "agent.log").read_text().splitlines()[mark:]
+                    if "HTTP/1.1" not in line
+                ],
+            }
+        finally:
+            redis.config_set("maxmemory", 0)
+        start = time.perf_counter()
+        api.status(stalled, "completed", "done", timeout=40)
+        redis_full["recoveredMs"] = milliseconds(start)
+
         raw = headers["X-Compass-Context"]
         context = TrustedContext.model_validate_json(
             base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
@@ -419,6 +509,7 @@ def run_round(directory, number):
             "accessLog": log,
             "otherOwnerHttp": other.status_code,
             "sessionListSelects": read_counts,
+            "diagnostics": {"pauseResume": pause_resume, "redisFull": redis_full},
         }
 
 
