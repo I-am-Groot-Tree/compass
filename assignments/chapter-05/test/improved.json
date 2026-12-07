@@ -1,0 +1,845 @@
+{
+  "revision": "01d887712e8bf4edcd691917e6d10e1cb6311ae4",
+  "driverSha256": "7d2e67d53dd48084be6dd1e190d51098e726a66376083b3e74b18fc96f8fc3f0",
+  "recordedUtc": "2026-12-07T07:59:01.267900+00:00",
+  "rounds": [
+    {
+      "round": 1,
+      "cases": {
+        "C01": {
+          "passed": true,
+          "ms": 2224.26,
+          "runIds": [
+            "63a72b44-ec89-41d8-9726-c9ff59520700",
+            "403075ba-8204-42f9-9326-f52d9887abc4"
+          ],
+          "answers": [
+            [
+              "验收汇总金额 380 分。"
+            ],
+            [
+              "验收汇总金额 380 分。"
+            ]
+          ]
+        },
+        "C02": {
+          "passed": true,
+          "ms": 20.46,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 200,
+          "after": "1796630348437-0",
+          "lastEventId": null,
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C03": {
+          "passed": true,
+          "ms": 20.71,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 200,
+          "after": null,
+          "lastEventId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518:1796630348437-0",
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C04": {
+          "passed": true,
+          "ms": 15.84,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 200,
+          "after": "0-0",
+          "lastEventId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518:1796630349704-2",
+          "error": null,
+          "expectedPackets": 0,
+          "actualPackets": 0,
+          "frames": 0,
+          "duplicatePackets": 0
+        },
+        "C05": {
+          "passed": true,
+          "ms": 6.32,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 422,
+          "error": "cursor_invalid",
+          "actualPackets": 0
+        },
+        "C06": {
+          "passed": true,
+          "ms": 1901.54,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "claims": 2,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "receipt": {
+            "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+            "sessionId": "f941095c-0ca5-4f60-a7e1-ff985236da2a",
+            "version": 8,
+            "status": "paused",
+            "code": null
+          }
+        },
+        "C07": {
+          "passed": true,
+          "ms": 19.1,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 200,
+          "error": null,
+          "sameReceipt": true,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C08": {
+          "passed": true,
+          "ms": 15.49,
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "http": 409,
+          "error": "request_conflict",
+          "sameReceipt": false,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C09": {
+          "passed": true,
+          "ms": 1755.8,
+          "runId": "c92bb15f-0b33-411e-b6c9-0907f3b3ab48",
+          "http": 410,
+          "error": "stream_data_lost",
+          "runStatus": "paused",
+          "jobStatus": "parked",
+          "claims": 1,
+          "ttlBeforeInjection": -1
+        },
+        "C10": {
+          "passed": true,
+          "ms": 2781.12,
+          "runId": "37acd828-402f-4ade-b14f-659b41841e01",
+          "http": [
+            200,
+            200
+          ],
+          "sameReceipt": true,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "claims": 2
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-07T07:59:07.688503+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348307-3",
+          "version": 2,
+          "status": "created",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:08.154205+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348377-1",
+          "version": 3,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:08.227647+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348437-0",
+          "version": 4,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:08.421177+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348638-0",
+          "version": 5,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:08.464133+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348669-0",
+          "version": 6,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:08.663481+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630348872-1",
+          "version": 7,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:08.763255+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630349423-1",
+          "version": 8,
+          "status": "paused",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:09.271786+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630349495-1",
+          "version": 9,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:09.356991+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630349565-0",
+          "version": 10,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:09.492186+00:00",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "seq": "1796630349704-2",
+          "version": 11,
+          "status": "completed",
+          "reason": null
+        }
+      ],
+      "executorAudit": [
+        {
+          "kind": "calculated",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+        },
+        {
+          "kind": "held",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+        },
+        {
+          "kind": "held",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+        },
+        {
+          "kind": "finished",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+        },
+        {
+          "kind": "held",
+          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+        }
+      ],
+      "accessLog": [
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events?after=1796630348437-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 404 Not Found",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
+      ],
+      "otherOwnerHttp": 404,
+      "sessionListSelects": {
+        "1": 2,
+        "4": 5
+      }
+    },
+    {
+      "round": 2,
+      "cases": {
+        "C01": {
+          "passed": true,
+          "ms": 2156.92,
+          "runIds": [
+            "e3a771c4-b339-40bd-960c-aacb254ea071",
+            "c133cb04-2d36-46aa-bdfa-e756463edbfc"
+          ],
+          "answers": [
+            [
+              "验收汇总金额 380 分。"
+            ],
+            [
+              "验收汇总金额 380 分。"
+            ]
+          ]
+        },
+        "C02": {
+          "passed": true,
+          "ms": 21.02,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 200,
+          "after": "1796630362125-0",
+          "lastEventId": null,
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C03": {
+          "passed": true,
+          "ms": 21.01,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 200,
+          "after": null,
+          "lastEventId": "5d827113-e16d-4597-8fa6-c08572558097:1796630362125-0",
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C04": {
+          "passed": true,
+          "ms": 16.1,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 200,
+          "after": "0-0",
+          "lastEventId": "5d827113-e16d-4597-8fa6-c08572558097:1796630363394-2",
+          "error": null,
+          "expectedPackets": 0,
+          "actualPackets": 0,
+          "frames": 0,
+          "duplicatePackets": 0
+        },
+        "C05": {
+          "passed": true,
+          "ms": 6.49,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 422,
+          "error": "cursor_invalid",
+          "actualPackets": 0
+        },
+        "C06": {
+          "passed": true,
+          "ms": 1917.86,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "claims": 2,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "receipt": {
+            "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+            "sessionId": "4ee0c652-e342-4700-a4e1-de36d5f15e89",
+            "version": 8,
+            "status": "paused",
+            "code": null
+          }
+        },
+        "C07": {
+          "passed": true,
+          "ms": 19.14,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 200,
+          "error": null,
+          "sameReceipt": true,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C08": {
+          "passed": true,
+          "ms": 15.72,
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "http": 409,
+          "error": "request_conflict",
+          "sameReceipt": false,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C09": {
+          "passed": true,
+          "ms": 1524.57,
+          "runId": "5fd02495-60ed-461f-872f-e12b8a23bdcc",
+          "http": 410,
+          "error": "stream_data_lost",
+          "runStatus": "paused",
+          "jobStatus": "parked",
+          "claims": 1,
+          "ttlBeforeInjection": -1
+        },
+        "C10": {
+          "passed": true,
+          "ms": 2441.18,
+          "runId": "24d0fc53-e6e8-40a1-af7c-d885ed9ab857",
+          "http": [
+            200,
+            200
+          ],
+          "sameReceipt": true,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "claims": 2
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-07T07:59:21.364855+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362002-3",
+          "version": 2,
+          "status": "created",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:21.843351+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362065-1",
+          "version": 3,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:21.916164+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362125-0",
+          "version": 4,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:22.109844+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362328-0",
+          "version": 5,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:22.154417+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362358-0",
+          "version": 6,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:22.360184+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630362569-1",
+          "version": 7,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:22.457645+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630363114-1",
+          "version": 8,
+          "status": "paused",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:22.964136+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630363189-1",
+          "version": 9,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:23.049993+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630363258-0",
+          "version": 10,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:23.183375+00:00",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "seq": "1796630363394-2",
+          "version": 11,
+          "status": "completed",
+          "reason": null
+        }
+      ],
+      "executorAudit": [
+        {
+          "kind": "calculated",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+        },
+        {
+          "kind": "held",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+        },
+        {
+          "kind": "held",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+        },
+        {
+          "kind": "finished",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+        },
+        {
+          "kind": "held",
+          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+        }
+      ],
+      "accessLog": [
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events?after=1796630362125-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 404 Not Found",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
+      ],
+      "otherOwnerHttp": 404,
+      "sessionListSelects": {
+        "1": 2,
+        "4": 5
+      }
+    },
+    {
+      "round": 3,
+      "cases": {
+        "C01": {
+          "passed": true,
+          "ms": 2169.77,
+          "runIds": [
+            "6b98d041-ac74-4944-88b8-a48f7adbabf9",
+            "aaf5a6c9-8d58-40dd-a398-b3716162ad4f"
+          ],
+          "answers": [
+            [
+              "验收汇总金额 380 分。"
+            ],
+            [
+              "验收汇总金额 380 分。"
+            ]
+          ]
+        },
+        "C02": {
+          "passed": true,
+          "ms": 20.9,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 200,
+          "after": "1796630374995-0",
+          "lastEventId": null,
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C03": {
+          "passed": true,
+          "ms": 20.47,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 200,
+          "after": null,
+          "lastEventId": "fb31d228-d61f-498a-bf06-adeef14e1573:1796630374995-0",
+          "error": null,
+          "expectedPackets": 12,
+          "actualPackets": 12,
+          "frames": 1,
+          "duplicatePackets": 0
+        },
+        "C04": {
+          "passed": true,
+          "ms": 16.39,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 200,
+          "after": "0-0",
+          "lastEventId": "fb31d228-d61f-498a-bf06-adeef14e1573:1796630376266-2",
+          "error": null,
+          "expectedPackets": 0,
+          "actualPackets": 0,
+          "frames": 0,
+          "duplicatePackets": 0
+        },
+        "C05": {
+          "passed": true,
+          "ms": 6.44,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 422,
+          "error": "cursor_invalid",
+          "actualPackets": 0
+        },
+        "C06": {
+          "passed": true,
+          "ms": 1976.74,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "claims": 2,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "receipt": {
+            "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+            "sessionId": "43181a7e-f16b-4444-93ba-eadff59aef29",
+            "version": 8,
+            "status": "paused",
+            "code": null
+          }
+        },
+        "C07": {
+          "passed": true,
+          "ms": 15.3,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 200,
+          "error": null,
+          "sameReceipt": true,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C08": {
+          "passed": true,
+          "ms": 15.14,
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "http": 409,
+          "error": "request_conflict",
+          "sameReceipt": false,
+          "claims": 2,
+          "claimsBefore": 2,
+          "runStatus": "completed",
+          "ttlBeforeInjection": 3600
+        },
+        "C09": {
+          "passed": true,
+          "ms": 885.34,
+          "runId": "7c440fa1-6d97-4508-b92a-fc605e25b0dc",
+          "http": 410,
+          "error": "stream_data_lost",
+          "runStatus": "paused",
+          "jobStatus": "parked",
+          "claims": 1,
+          "ttlBeforeInjection": -1
+        },
+        "C10": {
+          "passed": true,
+          "ms": 1941.0,
+          "runId": "0d4bc837-cf00-4d7f-a020-31282a98d103",
+          "http": [
+            200,
+            200
+          ],
+          "sameReceipt": true,
+          "effects": {
+            "calculated": 1,
+            "finished": 1
+          },
+          "claims": 2
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-07T07:59:34.192586+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630374842-3",
+          "version": 2,
+          "status": "created",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:34.710275+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630374937-1",
+          "version": 3,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:34.787533+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630374995-0",
+          "version": 4,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:34.983878+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630375197-0",
+          "version": 5,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:35.024429+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630375229-0",
+          "version": 6,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:35.201166+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630375410-1",
+          "version": 7,
+          "status": "paused",
+          "reason": "user_paused"
+        },
+        {
+          "at": "2026-12-07T07:59:35.270218+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630375951-1",
+          "version": 8,
+          "status": "paused",
+          "reason": "queued"
+        },
+        {
+          "at": "2026-12-07T07:59:35.834585+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630376060-1",
+          "version": 9,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:35.919750+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630376127-0",
+          "version": 10,
+          "status": "running",
+          "reason": null
+        },
+        {
+          "at": "2026-12-07T07:59:36.053179+00:00",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "seq": "1796630376266-2",
+          "version": 11,
+          "status": "completed",
+          "reason": null
+        }
+      ],
+      "executorAudit": [
+        {
+          "kind": "calculated",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+        },
+        {
+          "kind": "held",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+        },
+        {
+          "kind": "held",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+        },
+        {
+          "kind": "finished",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+        },
+        {
+          "kind": "held",
+          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+        }
+      ],
+      "accessLog": [
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events?after=1796630374995-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 404 Not Found",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
+        "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
+      ],
+      "otherOwnerHttp": 404,
+      "sessionListSelects": {
+        "1": 2,
+        "4": 5
+      }
+    }
+  ],
+  "summary": {
+    "C01": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 2169.77
+    },
+    "C02": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 20.9
+    },
+    "C03": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 20.71
+    },
+    "C04": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 16.1
+    },
+    "C05": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 6.44
+    },
+    "C06": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 1917.86
+    },
+    "C07": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 19.1
+    },
+    "C08": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 15.49
+    },
+    "C09": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 1524.57
+    },
+    "C10": {
+      "passed": 3,
+      "total": 3,
+      "medianMs": 2441.18
+    }
+  }
+}

@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Agent Runtime 的断线续传与命令回执</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --canvas: #f9faf7;
+        --surface: #fff;
+        --ink: #172c25;
+        --muted: #4e635a;
+        --green: #245847;
+        --soft: #eaf2ec;
+        --line: #cdd9d1;
+        --weak: #875332;
+        font-family:
+          system-ui,
+          -apple-system,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #16231d;
+          --surface: #1c2e25;
+          --ink: #e4f1e7;
+          --muted: #b4c9bc;
+          --green: #a6d9bc;
+          --soft: #2a4132;
+          --line: #446353;
+          --weak: #e2b499;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        line-height: 1.65;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 0.2em;
+        overflow-wrap: anywhere;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--green);
+        outline-offset: 3px;
+      }
+      button,
+      input,
+      summary {
+        font: inherit;
+      }
+      button,
+      summary {
+        cursor: pointer;
+      }
+      button {
+        color: var(--ink);
+      }
+      .document {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 40px 64px;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.26;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        border-top: 1px solid var(--line);
+        padding-top: 24px;
+        margin-bottom: 14px;
+      }
+      h2:focus {
+        outline-offset: 4px;
+      }
+      h4 {
+        margin: 0.9em 0 0.3em;
+      }
+      p {
+        margin: 0.55em 0 0.85em;
+      }
+      ul,
+      ol {
+        padding-left: 1.5em;
+      }
+      :target {
+        scroll-margin-top: 1.25rem;
+      }
+      code,
+      pre,
+      .number {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      code {
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        overflow: auto;
+        white-space: pre;
+        padding: 16px;
+        border-radius: 6px;
+        background: var(--soft);
+        line-height: 1.55;
+      }
+      pre code {
+        overflow-wrap: normal;
+      }
+      .code-tools {
+        display: flex;
+        justify-content: flex-end;
+      }
+      button,
+      .lesson-toc summary,
+      .asset summary,
+      input {
+        min-height: 44px;
+      }
+      .plain-button,
+      button {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--surface);
+        padding: 5px 12px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        max-width: 100%;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        background: var(--soft);
+        white-space: nowrap;
+        font-weight: 650;
+      }
+      .table-wrap td:first-child {
+        font-weight: 550;
+      }
+      .numbers {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px;
+        margin: 1em 0 1.25em;
+      }
+      .numbers div {
+        padding: 10px 0;
+        border-bottom: 2px solid var(--green);
+      }
+      .numbers dt {
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .numbers dd {
+        font-size: clamp(22px, 3vw, 36px);
+        margin: 0;
+        color: var(--green);
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      .asset {
+        border-top: 1px solid var(--line);
+        padding: 6px 0;
+      }
+      .asset summary {
+        padding: 10px 0;
+        font-weight: 650;
+        color: var(--green);
+      }
+      .asset article {
+        padding: 0 12px 16px;
+      }
+      .asset article h2 {
+        border: 0;
+      }
+      figure {
+        margin: 16px 0 22px;
+      }
+      figure img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      figcaption,
+      .meta {
+        margin: 8px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .links {
+        display: flex;
+        gap: 10px 18px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      dialog {
+        width: min(560px, calc(100% - 32px));
+        max-height: 80vh;
+        overflow: auto;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+      }
+      dialog::backdrop {
+        background: #10281f66;
+      }
+      dialog input {
+        width: 100%;
+        border: 1px solid var(--muted);
+        border-radius: 5px;
+        background: var(--surface);
+        color: var(--ink);
+        padding: 6px 10px;
+      }
+      dialog a {
+        display: block;
+        padding: 6px 0;
+      }
+      dialog form {
+        margin-top: 10px;
+      }
+      @media (max-width: 680px) {
+        .document {
+          padding: 0 20px 40px;
+        }
+        .numbers {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+        .numbers div {
+          display: flex;
+          gap: 8px;
+          justify-content: space-between;
+          align-items: baseline;
+        }
+        th,
+        td {
+          padding: 8px;
+        }
+        .asset article {
+          padding: 0 0 12px;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+          color: black;
+        }
+        .code-tools,
+        dialog {
+          display: none;
+        }
+        figure {
+          break-inside: avoid;
+        }
+      }
+    </style>
+    <!-- prettier-ignore -->
+    <style id="course-reader">.lesson-heading {
+  width: min(100%, 1200px);
+  margin: auto;
+  padding: 30px 40px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 255px);
+  grid-template-areas: "title cover" "controls cover";
+  align-items: center;
+  gap: 12px 40px;
+}
+.lesson-number {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-weight: 650;
+}
+.lesson-heading h1 {
+  margin: 0;
+  font-size: clamp(31px, 3.5vw, 48px);
+}
+.lesson-question {
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  color: var(--muted);
+}
+.lesson-cover {
+  grid-area: cover;
+  justify-self: end;
+  width: 100%;
+}
+.lesson-cover summary {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: var(--green);
+}
+.lesson-cover summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lesson-cover summary span {
+  display: block;
+  margin-top: 2px;
+  text-align: right;
+  font-size: 12px;
+}
+.lesson-cover .cover-close,
+.lesson-cover[open] .cover-open {
+  display: none;
+}
+.lesson-cover[open] .cover-close {
+  display: block;
+}
+.lesson-heading:has(.lesson-cover[open]) {
+  grid-template-columns: 1fr;
+  grid-template-areas: "title" "controls" "cover";
+}
+.lesson-cover[open] {
+  max-width: 960px;
+  justify-self: start;
+}
+.lesson-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.lesson-toc {
+  position: relative;
+}
+.lesson-toc summary {
+  padding: 8px 14px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  line-height: 26px;
+}
+.lesson-toc nav {
+  position: absolute;
+  z-index: 4;
+  width: min(350px, 85vw);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #172c2521;
+}
+.lesson-toc nav a {
+  display: block;
+  padding: 5px 10px;
+  text-decoration: none;
+}
+.lesson-toc nav a:hover,
+.lesson-toc nav a:focus-visible {
+  background: var(--soft);
+}
+.document {
+  padding-top: 0;
+  font-size: 15px;
+}
+.document > h2:first-child {
+  margin: 0 0 10px;
+  padding-top: 20px;
+}
+.document > h2:first-child + ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.document > h2:first-child + ul li {
+  padding: 2px 0;
+}
+.document > h2:first-child + ul li::marker {
+  color: var(--green);
+}
+.document > h2:first-child + ul + h2 {
+  margin-top: 26px;
+  padding-top: 22px;
+}
+.document h2 + .diagram {
+  margin-top: 12px;
+}
+.diagram-stage:focus-visible {
+  outline-offset: -4px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #15201b;
+    --surface: #1b2b23;
+    --ink: #e6eee7;
+    --muted: #b0c1b5;
+    --green: #aed3b8;
+    --soft: #263a2f;
+    --line: #3b5042;
+  }
+  .topbar,
+  .search-trigger,
+  .plain-button,
+  .close-button,
+  .search-result,
+  .search-field input,
+  .source-details {
+    background: var(--surface);
+  }
+  .figure-bar {
+    background: var(--soft);
+  }
+  th,
+  td:first-child {
+    color: var(--ink);
+  }
+  .diagram-stage,
+  #zoom-viewport {
+    color-scheme: light;
+    background-color: #f8faf7;
+  }
+  .toast {
+    color: var(--paper);
+  }
+}
+@media (max-width: 760px) {
+  .lesson-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title title" "controls cover";
+    gap: 10px;
+    padding: 20px 20px 16px;
+  }
+  .lesson-heading > div:first-child {
+    grid-area: title;
+  }
+  .lesson-cover:not([open]) img {
+    display: none;
+  }
+  .lesson-cover summary span {
+    margin: 0;
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .lesson-controls {
+    gap: 6px;
+  }
+}
+@media print {
+  .lesson-heading {
+    display: block;
+    padding: 0 0 16px;
+  }
+  .lesson-cover,
+  .lesson-controls {
+    display: none;
+  }
+}
+.document h2 {
+  margin-top: 38px;
+}
+.document h3 {
+  margin: 24px 0 10px;
+  font-size: clamp(18px, 2.1vw, 22px);
+}
+.document .diagram,
+.document .table-wrap,
+.document > .code-block {
+  margin-block: 12px 20px;
+}
+.document .table-wrap td {
+  vertical-align: top;
+}
+.document .table-wrap td:first-child {
+  min-width: 9em;
+}
+
+.lesson-heading:not(:has(.lesson-cover)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "controls";
+}
+.lesson-toc nav {
+  max-width: calc(100vw - 42px);
+}
+.lesson-controls .plain-button {
+  min-height: 44px;
+}
+.document h2,
+.document h3,
+.lesson-heading {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .document .table-wrap {
+    overflow: visible;
+  }
+}
+</style>
+  </head>
+  <body>
+    <header class="lesson-heading" aria-labelledby="page-title">
+      <div>
+        <p class="lesson-number">Compass · 技术方案</p>
+        <h1 id="page-title">Agent Runtime 的断线续传与命令回执</h1>
+        <p class="lesson-question">技术设计 · 第五篇基线 · 需求、取舍与验证</p>
+      </div>
+      <div class="lesson-controls">
+        <details class="lesson-toc">
+          <summary>章节目录</summary>
+          <nav aria-label="章节目录">
+            <a href="#section-1">三个可复现的问题</a
+            ><a href="#section-2">从最后一个已收事件继续</a
+            ><a href="#section-3">先确认命令是否已经执行</a
+            ><a href="#section-4">验证与复现</a>
+          </nav>
+        </details>
+        <button class="plain-button" type="button" data-search>检索文档</button>
+      </div>
+    </header>
+    <main class="document">
+      <p>
+        标准规格，采用项目 TECH_DESIGN 模板。基线为
+        <code>98bda8b</code>。需求和验收编号见<a href="../index.html#prd"
+          >需求说明</a
+        >。
+      </p>
+      <h2 id="section-1">三个可复现的问题</h2>
+      <div class="table-wrap" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th>场景</th>
+              <th>基线观测</th>
+              <th>定位与改进</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>SSE 在最后一帧断开</td>
+              <td>
+                同一已完成 Run 用查询参数从尾部读取返回 0
+                帧，改用服务器原样发出的事件 ID 返回 2 帧
+              </td>
+              <td>
+                Agent 的 events 入口用 after 初始化 cursor。Web BFF
+                构造上游头时也未转发事件 ID。两层均需支持同一重连语义。
+              </td>
+            </tr>
+            <tr>
+              <td>已恢复的命令延迟重发</td>
+              <td>
+                首次 resume 返回 200。任务完成并将原本 3600 秒的流 TTL 缩短到 1
+                毫秒后，相同命令返回 409 history_reload_required
+              </td>
+              <td>
+                apply_control 在查 PostgreSQL 回执之前调用
+                RedisStream.validate。命令已执行，事件流已按保留策略回收。
+              </td>
+            </tr>
+            <tr>
+              <td>会话列表加载</td>
+              <td>对同一数据库读 1 条会话执行 2 次 SELECT，读 4 条执行 5 次</td>
+              <td>
+                MessageReader.sessions 分页后逐会话查询最后一个
+                Run。可将该页会话及最新 Run 通过 LATERAL
+                子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        第三项的查询次数来自 SQLAlchemy 在真实 PostgreSQL
+        连接上的执行事件。它会随页长增加往返次数，实际延迟受部署网络影响。前两项在单个用户操作上即可看到错误结果，优先修复。
+      </p>
+      <h2 id="section-2">从最后一个已收事件继续</h2>
+      <p>
+        Agent 与 BFF 都用 <code>&lt;runId&gt;:&lt;redis-seq&gt;</code> 写出 SSE
+        的 id。BFF 在已授权的 events GET 请求上单独转发 Last-Event-ID。Agent
+        在当前身份与 Run 校验后解析前缀，核对 Run UUID，再走原有的 Redis
+        整数对范围、游标存在性、发布完整性和投影校验。非空事件头优先于 URL 的
+        after。无头请求沿用原查询参数和初始
+        0-0。已确认包之后使用排他读取，抵达终态尾部即可结束。浏览器重连时使用该头的行为见
+        <a
+          href="https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header"
+          >HTML Standard</a
+        >。
+      </p>
+      <h2 id="section-3">先确认命令是否已经执行</h2>
+      <p>
+        恢复请求先复核当前权限与 Run 归属，在短事务内按既有作用域、请求 ID
+        与载荷摘要查已提交回执。命中时立即返回原回执。首次请求再做检查点与 Redis
+        校验，进入原控制事务，重新检查幂等键、期望版本和任务状态。Redis
+        读取期间释放数据库锁。两个相同请求同时到达时，以实际写入回执的事务决定是否启动本地执行。生产队列继续以单个
+        Run 作业负责领取。
+      </p>
+      <pre><code class="language-text">授权 → 读取归属与幂等回执 ── 已提交 → 返回原回执
+              │
+              └─ 首次 → 检查点、事件流 → 控制事务 → 新接收才调度
+</code></pre>
+      <p>
+        历史回执复用原有表和摘要算法。没有 schema
+        变动或迁移。撤回时还原对应代码提交，已有回执及流格式继续可读。
+      </p>
+      <h2 id="section-4">验证与复现</h2>
+      <p>
+        用同一组请求分别测量原生事件头、旧查询参数、同键重试与首次恢复。分页探针只捕获语句类型与次数。静态报告使用实际
+        HTTP 状态、Run ID、事件序号与控制回执生成，并链接原始记录。评测清单见<a
+          href="../index.html#plan"
+          >测试计划</a
+        >。
+      </p>
+      <p><a href="../index.html">返回完整评测报告</a></p>
+    </main>
+    <dialog aria-labelledby="search-title">
+      <h3 id="search-title">检索文档</h3>
+      <label>章节或正文关键词<input type="search" autocomplete="off" /></label>
+      <nav data-hits aria-label="匹配章节"></nav>
+      <form method="dialog"><button>关闭</button></form>
+    </dialog>
+    <script>
+      (() => {
+        const dialog = document.querySelector("dialog");
+        const input = dialog.querySelector("input");
+        const hits = dialog.querySelector("[data-hits]");
+        const targets = [
+          ...document.querySelectorAll(".document h2[id],.asset[id]"),
+        ];
+        function update() {
+          const phrase = input.value.trim().toLowerCase();
+          hits.replaceChildren();
+          for (const target of targets) {
+            const title = target.matches("details")
+              ? target.querySelector("summary").textContent
+              : target.textContent;
+            let content = target.textContent;
+            if (target.matches("h2")) {
+              for (
+                let next = target.nextElementSibling;
+                next && !next.matches("h2");
+                next = next.nextElementSibling
+              )
+                content += " " + next.textContent;
+            }
+            if (phrase && !content.toLowerCase().includes(phrase)) continue;
+            const link = document.createElement("a");
+            link.href = "#" + target.id;
+            link.textContent = title;
+            hits.append(link);
+          }
+          if (!hits.children.length) hits.textContent = "没有匹配章节。";
+        }
+        function search() {
+          update();
+          if (!dialog.open) dialog.showModal();
+          input.focus();
+          input.select();
+        }
+        function reveal() {
+          const node = document.getElementById(location.hash.slice(1));
+          if (!node) return;
+          const details = node.closest("details");
+          if (details) details.open = true;
+          node.scrollIntoView({ block: "start" });
+        }
+        document
+          .querySelectorAll("[data-search]")
+          .forEach((button) => button.addEventListener("click", search));
+        input.addEventListener("input", update);
+        hits.addEventListener("click", (event) => {
+          if (event.target.closest("a")) {
+            dialog.close();
+            setTimeout(reveal, 0);
+          }
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && dialog.open) {
+            event.preventDefault();
+            dialog.close();
+            return;
+          }
+          if (
+            event.key === "/" &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !dialog.open
+          ) {
+            event.preventDefault();
+            search();
+          }
+        });
+        window.addEventListener("hashchange", reveal);
+        if (location.hash) reveal();
+        for (const pre of document.querySelectorAll(".document pre")) {
+          const bar = document.createElement("div"),
+            button = document.createElement("button");
+          bar.className = "code-tools";
+          button.textContent = "复制代码";
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(pre.textContent);
+              button.textContent = "已复制";
+            } catch {
+              const range = document.createRange();
+              range.selectNodeContents(pre);
+              getSelection().removeAllRanges();
+              getSelection().addRange(range);
+              button.textContent = "已选中，可复制";
+            }
+          });
+          bar.append(button);
+          pre.before(bar);
+        }
+      })();
+    </script>
+    <script>
+      (() => {
+        const menu = document.querySelector(".lesson-toc");
+        menu.addEventListener("click", (event) => {
+          if (event.target.closest("a")) menu.open = false;
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && menu.open) {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+        });
+        document.addEventListener("pointerdown", (event) => {
+          if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+      })();
+    </script>
+  </body>
+</html>
