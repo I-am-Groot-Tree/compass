@@ -1,0 +1,234 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { applyCourseReader } from "../../../scripts/course-design/reader.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const feature = dirname(here);
+const root = resolve(feature, "../..");
+const webRequire = createRequire(join(root, "apps/web/package.json"));
+const prettier = createRequire(join(root, "package.json"))("prettier");
+const h = webRequire("react").createElement;
+const { renderToStaticMarkup } = webRequire("react-dom/server");
+const { default: Markdown } = await import(pathToFileURL(webRequire.resolve("react-markdown")));
+const { default: gfm } = await import(pathToFileURL(webRequire.resolve("remark-gfm")));
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const documents = [
+  { id: "brief", label: "需求简报", file: "BRIEF.md" },
+  { id: "sources", label: "资料与诊断依据", file: "context/_INDEX.md" },
+  { id: "prd", label: "需求说明与验收条件", file: "spec/PRD.md" },
+  { id: "design", label: "技术方案", file: "design/TECH_DESIGN.md" },
+  { id: "design-review", label: "方案评审", file: "review/design_review.md" },
+  { id: "plan", label: "测试计划", file: "test/TEST_PLAN.md" },
+  { id: "implementation", label: "实施记录", file: "IMPLEMENTATION.md" },
+  { id: "code-review", label: "代码评审", file: "review/code_review.md" },
+  { id: "acceptance", label: "验收记录", file: "test/ACCEPTANCE.md" },
+];
+const cases = [
+  ["C01", "正常分析与同一会话追问"],
+  ["C02", "显式 after 返回有序后缀"],
+  ["C03", "事件头从中途续传"],
+  ["C04", "旧 URL 加尾游标返回零个旧包"],
+  ["C05", "其他 Run 的事件头被拒绝"],
+  ["C06", "暂停后继续并完成"],
+  ["C07", "同一恢复命令在流到期后重试"],
+  ["C08", "同键修改参数返回正确冲突"],
+  ["C09", "新恢复遇到缺流保持暂停"],
+  ["C10", "并发重试取得同一回执"],
+];
+
+async function writeScreenshots(before, after) {
+  const { chromium } = webRequire("@playwright/test");
+  const browser = await chromium.launch({
+    channel: process.env.COMPASS_REPORT_BROWSER || undefined,
+  });
+  const out = join(feature, "test/evidence");
+  await mkdir(out, { recursive: true });
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 720 },
+    deviceScaleFactor: 1,
+  });
+  async function capture(name, title, content) {
+    await page.setContent(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
+      *{box-sizing:border-box}body{margin:0;font:18px/1.5 system-ui,sans-serif;color:#172c25;background:#f9faf7}
+      main{padding:28px 36px;width:1200px}h1{font-size:27px;margin:0 0 6px}h2{font-size:19px;margin:18px 0 6px}
+      p{margin:3px 0 12px;color:#496255}pre{font:17px/1.55 ui-monospace,Menlo,monospace;margin:0;padding:12px 16px;background:#eaf0ea;border-left:3px solid #245847;white-space:pre-wrap}
+      table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #c6d6ca}th{background:#eaf0ea}
+      code,td{font-family:ui-monospace,Menlo,monospace;font-size:16px}</style><main><h1>${title}</h1>${content}</main></html>`);
+    await page.locator("main").screenshot({ path: join(out, name) });
+  }
+  try {
+    const logs = [
+      [before, "基线"],
+      [after, "修复版"],
+    ]
+      .map(([d, name]) => {
+        const r = d.rounds[0],
+          entries = r.accessLog.filter((s) => s.includes(`/${r.cases.C07.runId}/resume HTTP/`));
+        return `<h2>${name} · ${esc(d.revision.slice(0, 7))}</h2><pre>${entries.map(esc).join("\n")}</pre>`;
+      })
+      .join("");
+    await capture(
+      "resume-http.png",
+      "恢复命令的 HTTP 访问日志",
+      `<p>第 1 轮 · Uvicorn 访问日志的请求行与状态，按首次恢复、相同请求、参数变化、其他身份的顺序截取。</p>${logs}`,
+    );
+    const rows = after.rounds[0].timeline;
+    const table = rows
+      .map(
+        (r) =>
+          `<tr><td>${esc(r.at.slice(11, 23))}</td><td>${r.version}</td><td>${esc(r.seq)}</td><td>${esc(r.status)}</td><td>${esc(r.reason ?? "—")}</td></tr>`,
+      )
+      .join("");
+    await capture(
+      "run-timeline.png",
+      "暂停、恢复与完成的 Run Timeline",
+      `<p>修复版第 1 轮 · 来自 SSE 的 run.upsert · Run <code>${esc(rows[0].runId)}</code></p><table><thead><tr><th>事件时间 · UTC</th><th>版本</th><th>Redis 游标</th><th>Run 状态</th><th>原因</th></tr></thead><tbody>${table}</tbody></table>`,
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+function markdown(source, docPath, externalPage = false) {
+  const prefix = externalPage ? "../" : "";
+  const components = {
+    h1: () => null,
+    h2: ({ children }) => h(externalPage ? "h2" : "h3", {}, children),
+    h3: ({ children }) => h("h4", {}, children),
+    table: ({ children }) =>
+      h("div", { className: "table-wrap", tabIndex: 0 }, h("table", {}, children)),
+    a: ({ href, children }) => {
+      if (/^https?:\/\//.test(href)) return h("a", { href }, children);
+      const local = relative(feature, resolve(dirname(join(feature, docPath)), href));
+      const asset = documents.find((d) => d.file === local);
+      const link = asset ? (externalPage ? "../index.html" : "") + `#${asset.id}` : prefix + local;
+      return h("a", { href: link }, children);
+    },
+  };
+  return renderToStaticMarkup(h(Markdown, { components, remarkPlugins: [gfm] }, source));
+}
+
+function resultsTable(before, after) {
+  const rows = cases
+    .map(([key, label]) => {
+      const a = before.summary[key],
+        b = after.summary[key];
+      return `<tr><td>${key}</td><td>${label}</td><td>${a.passed}/${a.total}</td><td>${b.passed}/${b.total}</td><td>${a.medianMs.toFixed(1)}</td><td>${b.medianMs.toFixed(1)}</td></tr>`;
+    })
+    .join("");
+  return `<div class="table-wrap" tabindex="0"><table><thead><tr><th>用例</th><th>操作与结果</th><th>基线通过</th><th>修复通过</th><th>基线 / ms</th><th>修复 / ms</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function build() {
+  const loadJson = async (file) => JSON.parse(await readFile(join(feature, file), "utf8"));
+  const [before, after, chat] = await Promise.all(
+    ["test/baseline.json", "test/improved.json", "test/ordinary.json"].map(loadJson),
+  );
+  if (before.driverSha256 !== after.driverSha256 || before.rounds.length !== after.rounds.length)
+    throw new Error("Evaluation inputs differ");
+  await writeScreenshots(before, after);
+  const css = await readFile(join(here, "reader.css"), "utf8"),
+    js = await readFile(join(here, "reader.js"), "utf8");
+  const sourceTexts = await Promise.all(
+    documents.map((d) => readFile(join(feature, d.file), "utf8")),
+  );
+  async function shell(title, subtitle, body) {
+    const raw = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title><style>${css}</style></head><body><section class="hero"></section><main class="document">${body}</main><dialog aria-labelledby="search-title"><h3 id="search-title">检索文档</h3><label>章节或正文关键词<input type="search" autocomplete="off"></label><nav data-hits aria-label="匹配章节"></nav><form method="dialog"><button>关闭</button></form></dialog><script>${js}</script></body></html>`;
+    const rendered = await applyCourseReader(raw, { title, subtitle });
+    return prettier.format(rendered, { ...(await prettier.resolveConfig(root)), parser: "html" });
+  }
+  const indexOfDesign = documents.findIndex((d) => d.id === "design");
+  let ordinal = 0;
+  const tech = markdown(sourceTexts[indexOfDesign], documents[indexOfDesign].file, true).replace(
+    /<h2>/g,
+    () => `<h2 id="section-${++ordinal}">`,
+  );
+  await writeFile(
+    join(feature, "design/TECH_DESIGN.html"),
+    await shell(
+      "Agent Runtime 的断线续传与命令回执",
+      "技术设计 · 第五篇基线 · 需求、取舍与验证",
+      tech + '<p><a href="../index.html">返回完整评测报告</a></p>',
+    ),
+  );
+  const normal = ["C01", "C02", "C06"],
+    boundary = cases.map(([id]) => id).filter((id) => !normal.includes(id));
+  const passed = (d, ids) => ids.reduce((s, k) => s + d.summary[k].passed, 0);
+  const total = (d, ids) => d.rounds.length * ids.length;
+  const ratio = (d, ids) => `${passed(d, ids)}/${total(d, ids)}`;
+  const dup = (d) =>
+    d.rounds.reduce((s, r) => s + r.cases.C03.duplicatePackets + r.cases.C04.duplicatePackets, 0);
+  const rootUrl = "https://github.com/I-am-Groot-Tree/compass";
+  const core = `${rootUrl}/commit/${after.revision}`,
+    branch = `${rootUrl}/tree/homework/chapter-05`;
+  const heading = (n, s) => `<h2 id="section-${n}">${s}</h2>`;
+  const assets = documents
+    .map(
+      (d, i) =>
+        `<details class="asset" id="${d.id}"><summary>${d.label}</summary><article>${markdown(sourceTexts[i], d.file)}</article></details>`,
+    )
+    .join("");
+  async function figure(file, alt) {
+    const data = await readFile(join(feature, "test/evidence", file));
+    return `<figure><a href="test/evidence/${file}"><img src="data:image/png;base64,${data.toString("base64")}" width="1200" alt="${alt}"></a><figcaption>${alt}　<a href="test/evidence/${file}">打开原图</a></figcaption></figure>`;
+  }
+  const [logs, trace] = await Promise.all([
+    figure(
+      "resume-http.png",
+      "同一恢复命令在事件到期后的第二次请求，基线返回 409，修复版返回 200。",
+    ),
+    figure(
+      "run-timeline.png",
+      "一次真实 Run 的发布事件，版本 6 到达暂停态，版本 9 恢复运行，版本 11 完成。",
+    ),
+  ]);
+  const steps = sourceTexts[documents.findIndex((d) => d.id === "implementation")]
+    .split("## 本地复现")[1]
+    .split("## 回退")[0];
+  const meta = `<p class="links"><a href="${branch}">作业分支</a><a href="${core}">核心提交 ${after.revision.slice(0, 7)}</a><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a></p>`;
+  const body = [
+    heading(1, "评测结果"),
+    `<p>同一组 10 项用例在两个版本各运行 ${before.rounds.length} 轮。五项基线失败分别出现在断线续传、游标归属与恢复命令重试。修复版 ${passed(
+      after,
+      cases.map((c) => c[0]),
+    )} 项次全部通过。下列数据从左到右为基线与修复版。</p>`,
+    `<dl class="numbers"><div><dt>正常场景成功</dt><dd>${ratio(before, normal)} → ${ratio(after, normal)}</dd></div><div><dt>异常场景收敛</dt><dd>${ratio(before, boundary)} → ${ratio(after, boundary)}</dd></div><div><dt>重复事件包</dt><dd>${dup(before)} → ${dup(after)}</dd></div></dl>`,
+    meta,
+    heading(2, "三个问题的证据与处置"),
+    `<h3>断线后收到了已经确认的事件</h3><p>Agent 和 BFF 在帧上发出 Run ID 与原生 Redis 游标。客户端自动重连时将这个值放入 Last-Event-ID；基线从 URL 的 after 开始读，两次读取发生重叠。三轮中途重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C03.duplicatePackets, 0)} 个包，三轮尾部重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C04.duplicatePackets, 0)} 个。修复后，BFF 转发该头，Agent 先核对 Run 归属，再从确认位置的下一包开始读。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/api/sessions.py#L221">Agent 事件入口</a> · <a href="${rootUrl}/blob/${after.revision}/apps/web/src/server/http/durable-analysis-handler.ts#L192">BFF 转发</a></p>`,
+    `<h3>“继续”已生效，延迟重试却得到错误</h3><p>暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis 流，返回 409 history_reload_required。修复版先复核身份并查 PostgreSQL 的持久回执，三轮都返回原版本的 200 回执。同一请求 ID 修改参数仍被拒绝，首次恢复也继续核查检查点与流。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/runtime/commands.py#L23">命令回执与控制事务</a></p>`,
+    `<h3>会话列表每多一条会话，多一次数据库查询</h3><p>同一工作区分别读取 1 条、4 条会话，两版都执行了 2 次、5 次 SELECT。读者先分页会话，再逐条查询最新 Run。此项保留为后续改进：可以批量取得当页的最新 Run，并验证空会话与原排序。<a href="${rootUrl}/blob/${before.revision}/apps/agent/src/compass_agent/runtime/message_reader.py#L55">基线列表查询</a></p>`,
+    heading(3, "十项用例的前后对照"),
+    `<p>通过数按独立环境中的三轮计算。耗时为客户端单项用例的中位数，含该用例内部的等待或轮询。C01 包含同一会话的两次 Run，C06 包含暂停与恢复。单项时长用于本机复现，不估算线上延迟。</p>`,
+    resultsTable(before, after),
+    `<p>异常收敛指响应与任务状态均符合预期。C08 两版都返回 409，只有修复版给出正确的 request_conflict。C09 检查新请求缺流后仍为 paused / parked。C10 校验并发返回同一回执，并从执行审计核对原计算和收尾各发生一次。</p>`,
+    heading(4, "运行记录与时间线"),
+    logs,
+    trace,
+    `<p>截图来自第一轮实际 Uvicorn 访问日志与 SSE 的 run.upsert 报文。控制评测复用真实 API、PostgreSQL、Redis 和消费者，由可控执行器完成 190 × 2 = 380 分的确定性任务。C07 将终态的一小时 TTL 在本轮隔离环境缩短至 1 毫秒；C09 向已暂停的活动流注入丢失故障。</p>`,
+    `<h3>普通 Chat 单独实跑</h3><p>通过完整 Agent 执行器、LiteLLM 与本地 OpenAI 协议上游提交“${esc(chat.question)}”。运行状态为 <code>${esc(chat.status)}</code>，助手消息为 <code>${esc(chat.assistantStatus)}</code>，实际回答为“${esc(chat.answer)}”。三天演示数据已从数据库读回，共 ${chat.demo.orders} 单。<a href="test/ordinary.json">普通 Run 记录</a></p>`,
+    `<p class="links"><a href="test/baseline.json">基线三轮原始 JSON</a><a href="test/improved.json">修复版三轮原始 JSON</a><a href="${branch}/${relative(root, feature)}/test">评测脚本与证据目录</a></p>`,
+    heading(5, "SDD 设计与验收资产"),
+    assets,
+    heading(6, "代码与本地复现"),
+    meta,
+    markdown(steps, "IMPLEMENTATION.md"),
+  ].join("\n");
+  await writeFile(
+    join(feature, "index.html"),
+    await shell(
+      "Compass Agent Runtime 稳定性报告",
+      "第五篇 · 作业二　｜　断线续传、恢复命令重试与会话列表查询",
+      body,
+    ),
+  );
+}
+
+await build();

@@ -1,11 +1,11 @@
 # 970: 作业二 · Agent Run 稳定性诊断与改进
 
-| 项 | 值 |
-|---|---|
-| Phase | dev |
-| Profile | standard |
-| 优先级 | P1 |
-| 负责人 | yimeng |
+| 项         | 值                            |
+| ---------- | ----------------------------- |
+| Phase      | dev                           |
+| Profile    | standard                      |
+| 优先级     | P1                            |
+| 负责人     | yimeng                        |
 | 涉及子系统 | Agent Runtime、作业评测与报告 |
 
 ## 一句话描述

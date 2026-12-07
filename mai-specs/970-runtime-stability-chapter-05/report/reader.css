@@ -1,0 +1,276 @@
+:root {
+  color-scheme: light dark;
+  --canvas: #f9faf7;
+  --surface: #fff;
+  --ink: #172c25;
+  --muted: #4e635a;
+  --green: #245847;
+  --soft: #eaf2ec;
+  --line: #cdd9d1;
+  --weak: #875332;
+  font-family:
+    system-ui,
+    -apple-system,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #16231d;
+    --surface: #1c2e25;
+    --ink: #e4f1e7;
+    --muted: #b4c9bc;
+    --green: #a6d9bc;
+    --soft: #2a4132;
+    --line: #446353;
+    --weak: #e2b499;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  line-height: 1.65;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+button,
+input,
+summary {
+  font: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  color: var(--ink);
+}
+.document {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 40px 64px;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.26;
+  letter-spacing: -0.02em;
+}
+h2 {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  margin-bottom: 14px;
+}
+h2:focus {
+  outline-offset: 4px;
+}
+h4 {
+  margin: 0.9em 0 0.3em;
+}
+p {
+  margin: 0.55em 0 0.85em;
+}
+ul,
+ol {
+  padding-left: 1.5em;
+}
+:target {
+  scroll-margin-top: 1.25rem;
+}
+code,
+pre,
+.number {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+pre {
+  overflow: auto;
+  white-space: pre;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--soft);
+  line-height: 1.55;
+}
+pre code {
+  overflow-wrap: normal;
+}
+.code-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+button,
+.lesson-toc summary,
+.asset summary,
+input {
+  min-height: 44px;
+}
+.plain-button,
+button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 5px 12px;
+}
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: var(--soft);
+  white-space: nowrap;
+  font-weight: 650;
+}
+.table-wrap td:first-child {
+  font-weight: 550;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 1em 0 1.25em;
+}
+.numbers div {
+  padding: 10px 0;
+  border-bottom: 2px solid var(--green);
+}
+.numbers dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+.numbers dd {
+  font-size: clamp(22px, 3vw, 36px);
+  margin: 0;
+  color: var(--green);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.asset {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.asset summary {
+  padding: 10px 0;
+  font-weight: 650;
+  color: var(--green);
+}
+.asset article {
+  padding: 0 12px 16px;
+}
+.asset article h2 {
+  border: 0;
+}
+figure {
+  margin: 16px 0 22px;
+}
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+figcaption,
+.meta {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.links {
+  display: flex;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: 80vh;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #10281f66;
+}
+dialog input {
+  width: 100%;
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 10px;
+}
+dialog a {
+  display: block;
+  padding: 6px 0;
+}
+dialog form {
+  margin-top: 10px;
+}
+@media (max-width: 680px) {
+  .document {
+    padding: 0 20px 40px;
+  }
+  .numbers {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .numbers div {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  th,
+  td {
+    padding: 8px;
+  }
+  .asset article {
+    padding: 0 0 12px;
+  }
+}
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  .code-tools,
+  dialog {
+    display: none;
+  }
+  figure {
+    break-inside: avoid;
+  }
+}

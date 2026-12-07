@@ -1,0 +1,52 @@
+# 工程实施记录
+
+## 切片与提交
+
+1. 从远端标签 `lesson-23-checkpoint-20261122` 创建 `homework/chapter-05`。核对标签指向 `98bda8b366dcb99a4c3b11445e6615674d2ded0d`。安装冻结依赖，独立启动 PostgreSQL 17、Redis 8 与 Agent，执行 0018 迁移、导入三天演示数据并发布随包提示词。
+2. 使用 `@easyuseai/my-ai-infra@0.0.16` 的 `mai init`、`mai sync` 和 `mai doctor` 建立并检查本地 SDD 入口。检查输出为 `healthy: true`、`issues: []`。用 `my-create-feature/scripts/init-feature.mjs` 的预检与正式入口创建标准规格 970，由独立测试任务对照 PRD 和设计编写用例。相关资产与第一次三轮评测见[规格与基线证据提交](https://github.com/I-am-Groot-Tree/compass/commit/284937b)。
+3. 用实际返回的 SSE id、真实 Redis TTL 与 PostgreSQL 回执复现故障。BFF 的新回归在修复前得到空事件头。修复版本处理 BFF 转发、Agent 游标校验、控制回执读取与并发时的调度判定。详情见[核心提交](https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4)。
+4. 重新生成公开 OpenAPI 和 Web 类型，分别执行 Agent、Web 的 lint、类型检查、测试及构建。用同一评测驱动重跑三轮。统计与原始记录见[验收记录](test/ACCEPTANCE.md)。
+
+## 环境与运行边界
+
+Node.js 24.12.0、pnpm 11.3.0、Python 3.13.16、uv 0.13.0。数据库和 Redis 使用基线仓库固定摘要的镜像，均监听本机临时端口。每轮创建独立库，测试账号与密钥临时生成。轮次结束释放本轮资源。
+
+正式评测沿用真实 FastAPI 路由、持久队列、检查点、SQL 命令回执与 Redis 发布链路。执行阶段使用仓库确定性执行器；它将 `sum(range(20))` 的 190 分翻倍得到 380 分，并允许在两个执行步骤间暂停。额外的普通经营问答走完整执行器与 LiteLLM 的本地模型上游。两项测试的输入、模型和观测范围分别列在报告内。
+
+## 本地复现
+
+从空目录执行。Docker 引擎与 Compose 需可用，GitHub 分支内保留所有脚本及静态报告。以下命令使用 Bash 或 Zsh。
+
+```bash
+git clone --branch homework/chapter-05 https://github.com/I-am-Groot-Tree/compass.git
+cd compass
+git worktree add --detach ../compass-ch05-base lesson-23-checkpoint-20261122
+feature=mai-specs/970-runtime-stability-chapter-05
+driver="$PWD/$feature/test/evaluate.py"
+
+# 安装作业分支依赖。run 显式调用仓库的 setup 脚本。
+pnpm install --frozen-lockfile
+pnpm run setup
+
+# 在基线解释器和基线源码下调用同一份驱动。两版都创建新库、迁移、seed 并启动 HTTP 服务。
+(
+  cd ../compass-ch05-base
+  uv sync --locked --all-packages
+  .venv/bin/python "$driver" --output work/chapter05-baseline.json
+)
+# 基线记录写完后退出 1，五个用例各在三轮中未达到期望。
+.venv/bin/python "$driver" --output work/chapter05-improved.json
+.venv/bin/python "$feature/test/ordinary_run.py" --output work/chapter05-chat.json
+```
+
+基线进程退出 1 是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON 都含运行提交、驱动摘要、每轮审计与计时。生成和检查静态页面：
+
+```bash
+pnpm --dir apps/web exec playwright install chromium
+node "$feature/report/build.mjs"
+node "$feature/report/verify.mjs"
+```
+
+## 回退
+
+核心提交只改变请求处理、行为测试、说明及派生契约。恢复上一版代码即可回退。已有数据继续沿用 0018，PostgreSQL 命令回执与 Redis 游标格式保持兼容。
