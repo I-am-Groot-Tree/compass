@@ -30,4 +30,4 @@
 
 ## Pages 交付
 
-2026-12-07 首次发布核心提交版本：在个人 Fork 的 gh-pages 分支发布两份 HTML、三份原始 JSON 和两张日志截图。GitHub 报告构建成功；未登录请求返回 HTTP 200，下载首页的 SHA-256 与本地生成文件一致。修正提交后的报告增加了 Run Timeline 接口截图并更新全部评测数据，本地已通过 `report/verify.mjs`；重新发布到 gh-pages 后需用同一脚本对线上地址再核验一次。在 1366 px 和 390 px 两种宽度下分别验证目录、键盘检索、SDD 折叠内容、资源链接和图片，页面没有横向溢出。作业分支、核心提交、基线标签及报告引用的源码链接均已回读。[在线作业报告](https://i-am-groot-tree.github.io/compass/assignments/chapter-05/)
+2026-12-07 首次发布核心提交版本：在个人 Fork 的 gh-pages 分支发布两份 HTML、三份原始 JSON 和两张日志截图。GitHub 报告构建成功；未登录请求返回 HTTP 200，下载首页的 SHA-256 与本地生成文件一致。修正提交后的报告增加了 Run Timeline 接口截图并更新全部评测数据，同日重新发布到 gh-pages。GitHub 报告构建成功；首页、技术方案、三份 JSON 和三张截图的线上 SHA-256 与本地生成文件一致。`report/verify.mjs` 对线上地址通过，报告引用的 17 个外部链接（含两个代码提交、相对基线的对比页和源码行链接）均返回 HTTP 200。在 1366 px 和 390 px 两种宽度下分别验证目录、键盘检索、SDD 折叠内容、资源链接和图片，页面没有横向溢出。作业分支、核心提交、基线标签及报告引用的源码链接均已回读。[在线作业报告](https://i-am-groot-tree.github.io/compass/assignments/chapter-05/)
