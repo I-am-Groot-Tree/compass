@@ -538,10 +538,8 @@
         <details class="lesson-toc">
           <summary>章节目录</summary>
           <nav aria-label="章节目录">
-            <a href="#section-1">三个可复现的问题</a
-            ><a href="#section-2">从最后一个已收事件继续</a
-            ><a href="#section-3">先确认命令是否已经执行</a
-            ><a href="#section-4">验证与复现</a>
+            <a href="#section-1">三个可复现的问题</a><a href="#section-2">从最后一个已收事件继续</a
+            ><a href="#section-3">先确认命令是否已经执行</a><a href="#section-4">验证与复现</a>
           </nav>
         </details>
         <button class="plain-button" type="button" data-search>检索文档</button>
@@ -549,8 +547,8 @@
     </header>
     <main class="document">
       <p>
-        标准规格，采用项目 TECH_DESIGN 模板。基线为
-        <code>98bda8b</code>。需求和验收编号见<a href="../index.html#prd"
+        标准规格，采用项目 TECH_DESIGN 模板。基线为 <code>98bda8b</code>。需求和验收编号见<a
+          href="../index.html#prd"
           >需求说明</a
         >。
       </p>
@@ -568,19 +566,18 @@
             <tr>
               <td>SSE 在最后一帧断开</td>
               <td>
-                同一已完成 Run 用查询参数从尾部读取返回 0
-                帧，改用服务器原样发出的事件 ID 返回 2 帧
+                同一已完成 Run 用查询参数从尾部读取返回 0 帧，改用服务器原样发出的事件 ID 返回 2 帧
               </td>
               <td>
-                Agent 的 events 入口用 after 初始化 cursor。Web BFF
-                构造上游头时也未转发事件 ID。两层均需支持同一重连语义。
+                Agent 的 events 入口用 after 初始化 cursor。Web BFF 构造上游头时也未转发事件
+                ID。两层均需支持同一重连语义。
               </td>
             </tr>
             <tr>
               <td>已恢复的命令延迟重发</td>
               <td>
-                首次 resume 返回 200。任务完成并将原本 3600 秒的流 TTL 缩短到 1
-                毫秒后，相同命令返回 409 history_reload_required
+                首次 resume 返回 200。任务完成并将原本 3600 秒的流 TTL 缩短到 1 毫秒后，相同命令返回
+                409 history_reload_required
               </td>
               <td>
                 apply_control 在查 PostgreSQL 回执之前调用
@@ -591,9 +588,8 @@
               <td>会话列表加载</td>
               <td>对同一数据库读 1 条会话执行 2 次 SELECT，读 4 条执行 5 次</td>
               <td>
-                MessageReader.sessions 分页后逐会话查询最后一个
-                Run。可将该页会话及最新 Run 通过 LATERAL
-                子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
+                MessageReader.sessions 分页后逐会话查询最后一个 Run。可将该页会话及最新 Run 通过
+                LATERAL 子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
               </td>
             </tr>
           </tbody>
@@ -605,9 +601,9 @@
       </p>
       <h2 id="section-2">从最后一个已收事件继续</h2>
       <p>
-        Agent 与 BFF 都用 <code>&lt;runId&gt;:&lt;redis-seq&gt;</code> 写出 SSE
-        的 id。BFF 在已授权的 events GET 请求上单独转发 Last-Event-ID。Agent
-        在当前身份与 Run 校验后解析前缀，核对 Run UUID，再走原有的 Redis
+        Agent 与 BFF 都用 <code>&lt;runId&gt;:&lt;redis-seq&gt;</code> 写出 SSE 的 id。BFF
+        在已授权的 events GET 请求上单独转发 Last-Event-ID。Agent 在当前身份与 Run
+        校验后解析前缀，核对 Run UUID，再走原有的 Redis
         整数对范围、游标存在性、发布完整性和投影校验。非空事件头优先于 URL 的
         after。无头请求沿用原查询参数和初始
         0-0。已确认包之后使用排他读取，抵达终态尾部即可结束。浏览器重连时使用该头的行为见
@@ -653,9 +649,7 @@
         const dialog = document.querySelector("dialog");
         const input = dialog.querySelector("input");
         const hits = dialog.querySelector("[data-hits]");
-        const targets = [
-          ...document.querySelectorAll(".document h2[id],.asset[id]"),
-        ];
+        const targets = [...document.querySelectorAll(".document h2[id],.asset[id]")];
         function update() {
           const phrase = input.value.trim().toLowerCase();
           hits.replaceChildren();
@@ -709,12 +703,7 @@
             dialog.close();
             return;
           }
-          if (
-            event.key === "/" &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !dialog.open
-          ) {
+          if (event.key === "/" && !event.ctrlKey && !event.metaKey && !dialog.open) {
             event.preventDefault();
             search();
           }

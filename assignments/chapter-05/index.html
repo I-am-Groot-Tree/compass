@@ -532,20 +532,15 @@
       <div>
         <p class="lesson-number">Compass · 技术方案</p>
         <h1 id="page-title">Compass Agent Runtime 稳定性报告</h1>
-        <p class="lesson-question">
-          第五篇 · 作业二　｜　断线续传、恢复命令重试与会话列表查询
-        </p>
+        <p class="lesson-question">第五篇 · 作业二　｜　断线续传、恢复命令重试与会话列表查询</p>
       </div>
       <div class="lesson-controls">
         <details class="lesson-toc">
           <summary>章节目录</summary>
           <nav aria-label="章节目录">
-            <a href="#section-1">评测结果</a
-            ><a href="#section-2">三个问题的证据与处置</a
-            ><a href="#section-3">十项用例的前后对照</a
-            ><a href="#section-4">运行记录与时间线</a
-            ><a href="#section-5">SDD 设计与验收资产</a
-            ><a href="#section-6">代码与本地复现</a>
+            <a href="#section-1">评测结果</a><a href="#section-2">三个问题的证据与处置</a
+            ><a href="#section-3">十项用例的前后对照</a><a href="#section-4">运行记录与时间线</a
+            ><a href="#section-5">SDD 设计与验收资产</a><a href="#section-6">代码与本地复现</a>
           </nav>
         </details>
         <button class="plain-button" type="button" data-search>检索文档</button>
@@ -573,22 +568,18 @@
         </div>
       </dl>
       <p class="links">
-        <a
-          href="https://github.com/I-am-Groot-Tree/compass/tree/homework/chapter-05"
-          >作业分支</a
+        <a href="https://github.com/I-am-Groot-Tree/compass/tree/homework/chapter-05">作业分支</a
         ><a
           href="https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4"
           >核心提交 01d8877</a
-        ><a href="design/TECH_DESIGN.html">独立技术方案</a
-        ><a href="#section-5">SDD 设计资产</a>
+        ><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a>
       </p>
       <h2 id="section-2">三个问题的证据与处置</h2>
       <h3>断线后收到了已经确认的事件</h3>
       <p>
-        Agent 和 BFF 在帧上发出 Run ID 与原生 Redis
-        游标。客户端自动重连时将这个值放入 Last-Event-ID；基线从 URL 的 after
-        开始读，两次读取发生重叠。三轮中途重连重复 21 个包，三轮尾部重连重复 57
-        个。修复后，BFF 转发该头，Agent 先核对 Run
+        Agent 和 BFF 在帧上发出 Run ID 与原生 Redis 游标。客户端自动重连时将这个值放入
+        Last-Event-ID；基线从 URL 的 after 开始读，两次读取发生重叠。三轮中途重连重复 21
+        个包，三轮尾部重连重复 57 个。修复后，BFF 转发该头，Agent 先核对 Run
         归属，再从确认位置的下一包开始读。<a
           href="https://github.com/I-am-Groot-Tree/compass/blob/01d887712e8bf4edcd691917e6d10e1cb6311ae4/apps/agent/src/compass_agent/api/sessions.py#L221"
           >Agent 事件入口</a
@@ -601,10 +592,9 @@
       </p>
       <h3>“继续”已生效，延迟重试却得到错误</h3>
       <p>
-        暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis
-        流，返回 409 history_reload_required。修复版先复核身份并查 PostgreSQL
-        的持久回执，三轮都返回原版本的 200 回执。同一请求 ID
-        修改参数仍被拒绝，首次恢复也继续核查检查点与流。<a
+        暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis 流，返回 409
+        history_reload_required。修复版先复核身份并查 PostgreSQL 的持久回执，三轮都返回原版本的 200
+        回执。同一请求 ID 修改参数仍被拒绝，首次恢复也继续核查检查点与流。<a
           href="https://github.com/I-am-Groot-Tree/compass/blob/01d887712e8bf4edcd691917e6d10e1cb6311ae4/apps/agent/src/compass_agent/runtime/commands.py#L23"
           >命令回执与控制事务</a
         >
@@ -612,8 +602,7 @@
       <h3>会话列表每多一条会话，多一次数据库查询</h3>
       <p>
         同一工作区分别读取 1 条、4 条会话，两版都执行了 2 次、5 次
-        SELECT。读者先分页会话，再逐条查询最新
-        Run。此项保留为后续改进：可以批量取得当页的最新
+        SELECT。读者先分页会话，再逐条查询最新 Run。此项保留为后续改进：可以批量取得当页的最新
         Run，并验证空会话与原排序。<a
           href="https://github.com/I-am-Groot-Tree/compass/blob/98bda8b366dcb99a4c3b11445e6615674d2ded0d/apps/agent/src/compass_agent/runtime/message_reader.py#L55"
           >基线列表查询</a
@@ -622,8 +611,7 @@
       <h2 id="section-3">十项用例的前后对照</h2>
       <p>
         通过数按独立环境中的三轮计算。耗时为客户端单项用例的中位数，含该用例内部的等待或轮询。C01
-        包含同一会话的两次 Run，C06
-        包含暂停与恢复。单项时长用于本机复现，不估算线上延迟。
+        包含同一会话的两次 Run，C06 包含暂停与恢复。单项时长用于本机复现，不估算线上延迟。
       </p>
       <div class="table-wrap" tabindex="0">
         <table>
@@ -722,9 +710,8 @@
         </table>
       </div>
       <p>
-        异常收敛指响应与任务状态均符合预期。C08 两版都返回
-        409，只有修复版给出正确的 request_conflict。C09 检查新请求缺流后仍为
-        paused / parked。C10
+        异常收敛指响应与任务状态均符合预期。C08 两版都返回 409，只有修复版给出正确的
+        request_conflict。C09 检查新请求缺流后仍为 paused / parked。C10
         校验并发返回同一回执，并从执行审计核对原计算和收尾各发生一次。
       </p>
       <h2 id="section-4">运行记录与时间线</h2>
@@ -736,8 +723,10 @@
             alt="同一恢复命令在事件到期后的第二次请求，基线返回 409，修复版返回 200。"
         /></a>
         <figcaption>
-          同一恢复命令在事件到期后的第二次请求，基线返回 409，修复版返回
-          200。　<a href="test/evidence/resume-http.png">打开原图</a>
+          同一恢复命令在事件到期后的第二次请求，基线返回 409，修复版返回 200。　<a
+            href="test/evidence/resume-http.png"
+            >打开原图</a
+          >
         </figcaption>
       </figure>
       <figure>
@@ -748,15 +737,16 @@
             alt="一次真实 Run 的发布事件，版本 6 到达暂停态，版本 9 恢复运行，版本 11 完成。"
         /></a>
         <figcaption>
-          一次真实 Run 的发布事件，版本 6 到达暂停态，版本 9 恢复运行，版本 11
-          完成。　<a href="test/evidence/run-timeline.png">打开原图</a>
+          一次真实 Run 的发布事件，版本 6 到达暂停态，版本 9 恢复运行，版本 11 完成。　<a
+            href="test/evidence/run-timeline.png"
+            >打开原图</a
+          >
         </figcaption>
       </figure>
       <p>
-        截图来自第一轮实际 Uvicorn 访问日志与 SSE 的 run.upsert
-        报文。控制评测复用真实 API、PostgreSQL、Redis 和消费者，由可控执行器完成
-        190 × 2 = 380 分的确定性任务。C07 将终态的一小时 TTL
-        在本轮隔离环境缩短至 1 毫秒；C09 向已暂停的活动流注入丢失故障。
+        截图来自第一轮实际 Uvicorn 访问日志与 SSE 的 run.upsert 报文。控制评测复用真实
+        API、PostgreSQL、Redis 和消费者，由可控执行器完成 190 × 2 = 380 分的确定性任务。C07
+        将终态的一小时 TTL 在本轮隔离环境缩短至 1 毫秒；C09 向已暂停的活动流注入丢失故障。
       </p>
       <h3>普通 Chat 单独实跑</h3>
       <p>
@@ -764,8 +754,10 @@
         协议上游提交“经营问答：当前工作区能核实各区域的销售额吗？”。运行状态为
         <code>completed</code>，助手消息为
         <code>completed</code
-        >，实际回答为“当前缺少可读取的区域销售数据。”。三天演示数据已从数据库读回，共
-        397 单。<a href="test/ordinary.json">普通 Run 记录</a>
+        >，实际回答为“当前缺少可读取的区域销售数据。”。三天演示数据已从数据库读回，共 397 单。<a
+          href="test/ordinary.json"
+          >普通 Run 记录</a
+        >
       </p>
       <p class="links">
         <a href="test/baseline.json">基线三轮原始 JSON</a
@@ -790,7 +782,7 @@
               <tbody>
                 <tr>
                   <td>Phase</td>
-                  <td>dev</td>
+                  <td>done</td>
                 </tr>
                 <tr>
                   <td>Profile</td>
@@ -812,23 +804,23 @@
             </table>
           </div>
           <h3>一句话描述</h3>
-          <p>
-            从第五篇基线复现运行、取消与恢复异常，以同一组真实 HTTP
-            用例对照工程改动。
-          </p>
+          <p>从第五篇基线复现运行、取消与恢复异常，以同一组真实 HTTP 用例对照工程改动。</p>
           <h3>背景</h3>
-          <p>
-            作业二要求保存完整 SDD、三至五项问题证据和前后评测，并公开静态报告。
-          </p>
+          <p>作业二要求保存完整 SDD、三至五项问题证据和前后评测，并公开静态报告。</p>
           <h3>关键决策</h3>
           <p>
             优先修复事件重连和恢复命令重试。列表 N+1 单列诊断。需求与 AC 维护在
-            <a href="#prd">PRD</a>，变更和评测分别见<a href="#design">设计</a
-            >与<a href="#plan">测试计划</a>。
+            <a href="#prd">PRD</a>，变更和评测分别见<a href="#design">设计</a>与<a href="#plan"
+              >测试计划</a
+            >。
           </p>
           <h3>上下文索引</h3>
           <ul>
             <li><a href="#sources">素材索引</a></li>
+            <li>
+              <a href="index.html">作业评测报告</a>与<a href="#acceptance">验收记录</a>。2026-12-07
+              两版各完成三轮对照，个人 Fork 的 Pages 已通过未登录访问核验。
+            </li>
           </ul>
         </article>
       </details>
@@ -837,22 +829,16 @@
         <article>
           <ul>
             <li>
-              <a
-                href="https://geekbang.feishu.cn/docx/Lf59dbpLFouRWmxajY4cSCCnnpc"
-                >飞书作业二</a
-              >，读取修订 9。正文给出标签、问题数、选题数、评测指标与 Pages
-              提交要求。
+              <a href="https://geekbang.feishu.cn/docx/Lf59dbpLFouRWmxajY4cSCCnnpc">飞书作业二</a
+              >，读取修订 9。正文给出标签、问题数、选题数、评测指标与 Pages 提交要求。
             </li>
             <li>
-              <a
-                href="https://github.com/shanggqm/compass/tree/lesson-23-checkpoint-20261122"
+              <a href="https://github.com/shanggqm/compass/tree/lesson-23-checkpoint-20261122"
                 >上游基线</a
-              >，远端附注标签解引用为
-              <code>98bda8b366dcb99a4c3b11445e6615674d2ded0d</code>。
+              >，远端附注标签解引用为 <code>98bda8b366dcb99a4c3b11445e6615674d2ded0d</code>。
             </li>
             <li>
-              <a href="#prd">需求真源</a>、<a href="#design">技术设计</a>、<a
-                href="#design-review"
+              <a href="#prd">需求真源</a>、<a href="#design">技术设计</a>、<a href="#design-review"
                 >方案评审</a
               >。
             </li>
@@ -890,24 +876,21 @@
               <tbody>
                 <tr>
                   <td>AC-01 正常分析</td>
-                  <td>
-                    提交得到
-                    202。Run、助手消息和队列作业达到预期终态，可从同一会话继续提问。
-                  </td>
+                  <td>提交得到 202。Run、助手消息和队列作业达到预期终态，可从同一会话继续提问。</td>
                 </tr>
                 <tr>
                   <td>AC-02 断线续传</td>
                   <td>
                     对同一 Run，显式 after 和服务端发出的 Last-Event-ID
-                    都只返回指定位置之后的数据。请求同时携带旧 URL 和新事件 ID
-                    时以新 ID 为准。尾游标回放零个旧包。
+                    都只返回指定位置之后的数据。请求同时携带旧 URL 和新事件 ID 时以新 ID
+                    为准。尾游标回放零个旧包。
                   </td>
                 </tr>
                 <tr>
                   <td>AC-03 错误游标</td>
                   <td>
-                    携带其他 Run 的事件 ID 得到 422
-                    cursor_invalid。服务端先校验使用者对当前 Run 的读取权限。
+                    携带其他 Run 的事件 ID 得到 422 cursor_invalid。服务端先校验使用者对当前 Run
+                    的读取权限。
                   </td>
                 </tr>
                 <tr>
@@ -945,8 +928,10 @@
         <summary>技术方案</summary>
         <article>
           <p>
-            标准规格，采用项目 TECH_DESIGN 模板。基线为
-            <code>98bda8b</code>。需求和验收编号见<a href="#prd">需求说明</a>。
+            标准规格，采用项目 TECH_DESIGN 模板。基线为 <code>98bda8b</code>。需求和验收编号见<a
+              href="#prd"
+              >需求说明</a
+            >。
           </p>
           <h3>三个可复现的问题</h3>
           <div class="table-wrap" tabindex="0">
@@ -962,19 +947,19 @@
                 <tr>
                   <td>SSE 在最后一帧断开</td>
                   <td>
-                    同一已完成 Run 用查询参数从尾部读取返回 0
-                    帧，改用服务器原样发出的事件 ID 返回 2 帧
+                    同一已完成 Run 用查询参数从尾部读取返回 0 帧，改用服务器原样发出的事件 ID 返回 2
+                    帧
                   </td>
                   <td>
-                    Agent 的 events 入口用 after 初始化 cursor。Web BFF
-                    构造上游头时也未转发事件 ID。两层均需支持同一重连语义。
+                    Agent 的 events 入口用 after 初始化 cursor。Web BFF 构造上游头时也未转发事件
+                    ID。两层均需支持同一重连语义。
                   </td>
                 </tr>
                 <tr>
                   <td>已恢复的命令延迟重发</td>
                   <td>
-                    首次 resume 返回 200。任务完成并将原本 3600 秒的流 TTL
-                    缩短到 1 毫秒后，相同命令返回 409 history_reload_required
+                    首次 resume 返回 200。任务完成并将原本 3600 秒的流 TTL 缩短到 1
+                    毫秒后，相同命令返回 409 history_reload_required
                   </td>
                   <td>
                     apply_control 在查 PostgreSQL 回执之前调用
@@ -983,13 +968,10 @@
                 </tr>
                 <tr>
                   <td>会话列表加载</td>
+                  <td>对同一数据库读 1 条会话执行 2 次 SELECT，读 4 条执行 5 次</td>
                   <td>
-                    对同一数据库读 1 条会话执行 2 次 SELECT，读 4 条执行 5 次
-                  </td>
-                  <td>
-                    MessageReader.sessions 分页后逐会话查询最后一个
-                    Run。可将该页会话及最新 Run 通过 LATERAL
-                    子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
+                    MessageReader.sessions 分页后逐会话查询最后一个 Run。可将该页会话及最新 Run 通过
+                    LATERAL 子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
                   </td>
                 </tr>
               </tbody>
@@ -1001,12 +983,11 @@
           </p>
           <h3>从最后一个已收事件继续</h3>
           <p>
-            Agent 与 BFF 都用 <code>&lt;runId&gt;:&lt;redis-seq&gt;</code> 写出
-            SSE 的 id。BFF 在已授权的 events GET 请求上单独转发
-            Last-Event-ID。Agent 在当前身份与 Run 校验后解析前缀，核对 Run
-            UUID，再走原有的 Redis
-            整数对范围、游标存在性、发布完整性和投影校验。非空事件头优先于 URL
-            的 after。无头请求沿用原查询参数和初始
+            Agent 与 BFF 都用 <code>&lt;runId&gt;:&lt;redis-seq&gt;</code> 写出 SSE 的 id。BFF
+            在已授权的 events GET 请求上单独转发 Last-Event-ID。Agent 在当前身份与 Run
+            校验后解析前缀，核对 Run UUID，再走原有的 Redis
+            整数对范围、游标存在性、发布完整性和投影校验。非空事件头优先于 URL 的
+            after。无头请求沿用原查询参数和初始
             0-0。已确认包之后使用排他读取，抵达终态尾部即可结束。浏览器重连时使用该头的行为见
             <a
               href="https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header"
@@ -1016,8 +997,7 @@
           <h3>先确认命令是否已经执行</h3>
           <p>
             恢复请求先复核当前权限与 Run 归属，在短事务内按既有作用域、请求 ID
-            与载荷摘要查已提交回执。命中时立即返回原回执。首次请求再做检查点与
-            Redis
+            与载荷摘要查已提交回执。命中时立即返回原回执。首次请求再做检查点与 Redis
             校验，进入原控制事务，重新检查幂等键、期望版本和任务状态。Redis
             读取期间释放数据库锁。两个相同请求同时到达时，以实际写入回执的事务决定是否启动本地执行。生产队列继续以单个
             Run 作业负责领取。
@@ -1033,9 +1013,7 @@
           <h3>验证与复现</h3>
           <p>
             用同一组请求分别测量原生事件头、旧查询参数、同键重试与首次恢复。分页探针只捕获语句类型与次数。静态报告使用实际
-            HTTP 状态、Run
-            ID、事件序号与控制回执生成，并链接原始记录。评测清单见<a
-              href="#plan"
+            HTTP 状态、Run ID、事件序号与控制回执生成，并链接原始记录。评测清单见<a href="#plan"
               >测试计划</a
             >。
           </p>
@@ -1044,10 +1022,7 @@
       <details class="asset" id="design-review">
         <summary>方案评审</summary>
         <article>
-          <p>
-            2026-12-07，对照第五篇基线与 AC-01 至 AC-06
-            完成代码走查。结论为有条件通过。
-          </p>
+          <p>2026-12-07，对照第五篇基线与 AC-01 至 AC-06 完成代码走查。结论为有条件通过。</p>
           <div class="table-wrap" tabindex="0">
             <table>
               <thead>
@@ -1060,23 +1035,13 @@
               <tbody>
                 <tr>
                   <td>BFF 重新编码 SSE 的 id，初始 URL 也可能携带 after</td>
-                  <td>
-                    在已授权的流请求上转发单一头，Agent 核对前缀。新头覆盖旧
-                    URL。
-                  </td>
-                  <td>
-                    同一 Run 的前缀与后缀按 packetId
-                    完整衔接，尾部重连重复包数为零。
-                  </td>
+                  <td>在已授权的流请求上转发单一头，Agent 核对前缀。新头覆盖旧 URL。</td>
+                  <td>同一 Run 的前缀与后缀按 packetId 完整衔接，尾部重连重复包数为零。</td>
                 </tr>
                 <tr>
                   <td>只在预检时读取一次回执会留下并发窗口</td>
-                  <td>
-                    实际写事务仍执行原有幂等检查和乐观并发检查，调度依据写事务的结果。
-                  </td>
-                  <td>
-                    两个相同 resume 请求回执相同，同一已完成计算的审计计数为一。
-                  </td>
+                  <td>实际写事务仍执行原有幂等检查和乐观并发检查，调度依据写事务的结果。</td>
+                  <td>两个相同 resume 请求回执相同，同一已完成计算的审计计数为一。</td>
                 </tr>
                 <tr>
                   <td>将回执快路径放在鉴权之前会改变历史访问语义</td>
@@ -1091,9 +1056,7 @@
               </tbody>
             </table>
           </div>
-          <p>
-            无需变更数据库版本。发布前用同一评测驱动核对上述条件，结果在验收记录中登记。
-          </p>
+          <p>无需变更数据库版本。发布前用同一评测驱动核对上述条件，结果在验收记录中登记。</p>
         </article>
       </details>
       <details class="asset" id="plan">
@@ -1104,26 +1067,24 @@
             <code>lesson-23-checkpoint-20261122</code
             >（<code>98bda8b</code>）。两版运行相同的十项业务用例，覆盖分析员在同一会话追问、断线后看进度、暂停后继续以及回执丢失后的重试。采用
             standard 规格和项目业务测试计划模板。验收条件由
-            <a href="#prd">PRD</a> 维护，相关实现边界见<a href="#design"
-              >技术方案</a
-            >及<a href="#design-review">设计评审</a>。
+            <a href="#prd">PRD</a> 维护，相关实现边界见<a href="#design">技术方案</a>及<a
+              href="#design-review"
+              >设计评审</a
+            >。
           </p>
           <h3>环境、角色与证据</h3>
           <ul>
             <li>
-              分析员 A 在自己的测试租户和工作区提交分析。另设独立身份 B
-              验证访问边界。真实 Agent HTTP 接口、队列消费者、PostgreSQL 和
-              Redis 参与评测。授权响应与上游执行使用本地受控夹具，固定计算结果为
-              380 分。
+              分析员 A 在自己的测试租户和工作区提交分析。另设独立身份 B 验证访问边界。真实 Agent
+              HTTP 接口、队列消费者、PostgreSQL 和 Redis
+              参与评测。授权响应与上游执行使用本地受控夹具，固定计算结果为 380 分。
             </li>
             <li>
-              首轮提交后保存 Session ID、Run ID 和请求 ID。采集实际 HTTP
-              状态、公开错误码、Run
+              首轮提交后保存 Session ID、Run ID 和请求 ID。采集实际 HTTP 状态、公开错误码、Run
               与作业状态、助手消息、已领取次数、关键步骤执行次数和耗时。证据使用合成数据，省略令牌和数据库连接串。
             </li>
             <li>
-              将同一 Run 的完整 SSE 数据帧按顺序展开为 packetId
-              序列，保留各帧服务端实际给出的
+              将同一 Run 的完整 SSE 数据帧按顺序展开为 packetId 序列，保留各帧服务端实际给出的
               id。使用某帧最后一个包划分已收前缀和预期后缀，保证中段用例在断点两侧都有包。重连逐项比较包序列，任一丢包、重复或乱序均判失败。心跳帧单独识别。
             </li>
             <li>
@@ -1134,13 +1095,11 @@
           </ul>
           <p>
             复用仓库的
-            <code>apps/agent/tests/replica_e2e/</code>
-            启动服务、固定执行断点和观察队列。<code
+            <code>apps/agent/tests/replica_e2e/</code> 启动服务、固定执行断点和观察队列。<code
               >test_durable_protocol.py</code
             >
             已含原生游标比较用例，<code>test_run_scheduler_integration.py</code>
-            已含暂停和重新入队用例。本次通过 HTTP
-            额外核对跨请求的游标与持久回执。
+            已含暂停和重新入队用例。本次通过 HTTP 额外核对跨请求的游标与持久回执。
           </p>
           <h3>十项业务用例</h3>
           <div class="table-wrap" tabindex="0">
@@ -1158,59 +1117,45 @@
                   <td>C01</td>
                   <td>A 提交一次金额汇总，看到完成后在同一会话继续提问。</td>
                   <td>
-                    两次提交均为 202，返回相同 Session ID 和不同 Run ID。两轮
-                    Run 为 completed，作业为
-                    done，历史中的助手回复分别完成且金额为 380 分。
+                    两次提交均为 202，返回相同 Session ID 和不同 Run ID。两轮 Run 为
+                    completed，作业为 done，历史中的助手回复分别完成且金额为 380 分。
                   </td>
                   <td>AC-01</td>
                 </tr>
                 <tr>
                   <td>C02</td>
-                  <td>
-                    取得中间帧，使用该帧的 Redis 序号作为 after 重新订阅。
-                  </td>
-                  <td>
-                    200，返回完整的非空后缀。已收前缀与重连结果首尾相接，恰好构成完整序列。
-                  </td>
+                  <td>取得中间帧，使用该帧的 Redis 序号作为 after 重新订阅。</td>
+                  <td>200，返回完整的非空后缀。已收前缀与重连结果首尾相接，恰好构成完整序列。</td>
                   <td>AC-02</td>
                 </tr>
                 <tr>
                   <td>C03</td>
-                  <td>
-                    在同一断点模拟客户端断网。重连请求只携带服务端先前发出的
-                    Last-Event-ID。
-                  </td>
-                  <td>
-                    200，返回与 C02 相同的非空后缀。逐包核对顺序及唯一性。
-                  </td>
+                  <td>在同一断点模拟客户端断网。重连请求只携带服务端先前发出的 Last-Event-ID。</td>
+                  <td>200，返回与 C02 相同的非空后缀。逐包核对顺序及唯一性。</td>
                   <td>AC-02</td>
                 </tr>
                 <tr>
                   <td>C04</td>
                   <td>
-                    已收到终态尾帧，重连沿用初始 URL 的
-                    after=0-0，同时携带尾帧的 Last-Event-ID。
+                    已收到终态尾帧，重连沿用初始 URL 的 after=0-0，同时携带尾帧的 Last-Event-ID。
                   </td>
                   <td>200，读到 EOF，交付的数据包数为 0。</td>
                   <td>AC-02</td>
                 </tr>
                 <tr>
                   <td>C05</td>
-                  <td>
-                    向 A 有权读取的 Run 发起重连，头中提供另一个 Run 的事件 ID。
-                  </td>
+                  <td>向 A 有权读取的 Run 发起重连，头中提供另一个 Run 的事件 ID。</td>
                   <td>422，公开错误码为 cursor_invalid，响应不含事件包。</td>
                   <td>AC-03</td>
                 </tr>
                 <tr>
                   <td>C06</td>
                   <td>
-                    分析在同一确定性断点暂停。确认 paused/parked
-                    后，用当前版本和新请求 ID 继续。
+                    分析在同一确定性断点暂停。确认 paused/parked 后，用当前版本和新请求 ID 继续。
                   </td>
                   <td>
-                    得到 200 和本次恢复回执，原 Run 到达 completed/done 并得到
-                    380 分，已完成的计算保持一次。
+                    得到 200 和本次恢复回执，原 Run 到达 completed/done 并得到 380
+                    分，已完成的计算保持一次。
                   </td>
                   <td>AC-01、AC-04</td>
                 </tr>
@@ -1228,22 +1173,15 @@
                 </tr>
                 <tr>
                   <td>C08</td>
-                  <td>
-                    在流已过期的同一 Run 上复用 C07 的请求 ID，改动
-                    expectedVersion 后发送。
-                  </td>
-                  <td>
-                    409，公开错误码为
-                    request_conflict，原回执和已完成结果继续有效。
-                  </td>
+                  <td>在流已过期的同一 Run 上复用 C07 的请求 ID，改动 expectedVersion 后发送。</td>
+                  <td>409，公开错误码为 request_conflict，原回执和已完成结果继续有效。</td>
                   <td>AC-05</td>
                 </tr>
                 <tr>
                   <td>C09</td>
                   <td>
-                    独立 Run
-                    已暂停并持有检查点。记录领取次数，令它的事件流丢失，再用新请求
-                    ID 和当前版本首次申请恢复。
+                    独立 Run 已暂停并持有检查点。记录领取次数，令它的事件流丢失，再用新请求 ID
+                    和当前版本首次申请恢复。
                   </td>
                   <td>
                     410，公开错误码为 stream_data_lost。Run 与作业保持
@@ -1279,17 +1217,16 @@
                 <tr>
                   <td>正常任务成功率</td>
                   <td>
-                    C01、C02、C06
-                    中满足全部预期的次数除以计划执行次数，每轮分母为 3。C01
-                    的两次 Run 合计为一个多轮场景。
+                    C01、C02、C06 中满足全部预期的次数除以计划执行次数，每轮分母为 3。C01 的两次 Run
+                    合计为一个多轮场景。
                   </td>
                 </tr>
                 <tr>
                   <td>异常收敛率</td>
                   <td>
                     C03、C04、C05、C07、C08、C09、C10
-                    中按预期续传、重读或拒绝并满足状态断言的次数除以计划执行次数，每轮分母为
-                    7。HTTP 返回预期错误时仍需核对错误码和副作用。
+                    中按预期续传、重读或拒绝并满足状态断言的次数除以计划执行次数，每轮分母为 7。HTTP
+                    返回预期错误时仍需核对错误码和副作用。
                   </td>
                 </tr>
                 <tr>
@@ -1302,8 +1239,7 @@
                 <tr>
                   <td>关键链路耗时与恢复</td>
                   <td>
-                    记录同类请求的客户端实际毫秒数与返回码，保留各轮原值。分别核对原
-                    Run
+                    记录同类请求的客户端实际毫秒数与返回码，保留各轮原值。分别核对原 Run
                     的状态、恢复回执和每步执行次数，排除暂停再领取对重试计数的影响。
                   </td>
                 </tr>
@@ -1317,10 +1253,9 @@
             requestId，服务端也应按现有授权规则拒绝，响应中不出现事件或回执。
           </p>
           <p>
-            第三项诊断在同一批会话上分别读取 1 条和 4 条，记录 PostgreSQL
-            实际执行的 SELECT 数量，单独呈现逐行查最新 Run 的开销。交付 AC-06
-            时，从公开 Pages 首页打开评测结果、关键日志、SDD
-            文件与核心提交，并用页面列出的命令复现两版对照。
+            第三项诊断在同一批会话上分别读取 1 条和 4 条，记录 PostgreSQL 实际执行的 SELECT
+            数量，单独呈现逐行查最新 Run 的开销。交付 AC-06 时，从公开 Pages
+            首页打开评测结果、关键日志、SDD 文件与核心提交，并用页面列出的命令复现两版对照。
           </p>
         </article>
       </details>
@@ -1332,26 +1267,25 @@
             <li>
               从远端标签 <code>lesson-23-checkpoint-20261122</code> 创建
               <code>homework/chapter-05</code>。核对标签指向
-              <code>98bda8b366dcb99a4c3b11445e6615674d2ded0d</code
-              >。安装冻结依赖，独立启动 PostgreSQL 17、Redis 8 与 Agent，执行
-              0018 迁移、导入三天演示数据并发布随包提示词。
+              <code>98bda8b366dcb99a4c3b11445e6615674d2ded0d</code>。安装冻结依赖，独立启动
+              PostgreSQL 17、Redis 8 与 Agent，执行 0018 迁移、导入三天演示数据并发布随包提示词。
             </li>
             <li>
-              使用 <code>@easyuseai/my-ai-infra@0.0.16</code> 的
-              <code>mai init</code>、<code>mai sync</code> 和
-              <code>mai doctor</code> 建立并检查本地 SDD 入口。检查输出为
+              使用 <code>@easyuseai/my-ai-infra@0.0.16</code> 的 <code>mai init</code>、<code
+                >mai sync</code
+              >
+              和 <code>mai doctor</code> 建立并检查本地 SDD 入口。检查输出为
               <code>healthy: true</code>、<code>issues: []</code>。用
-              <code>my-create-feature/scripts/init-feature.mjs</code>
-              的预检与正式入口创建标准规格 970，由独立测试任务对照 PRD
-              和设计编写用例。相关资产与第一次三轮评测见<a
+              <code>my-create-feature/scripts/init-feature.mjs</code> 的预检与正式入口创建标准规格
+              970，由独立测试任务对照 PRD 和设计编写用例。相关资产与第一次三轮评测见<a
                 href="https://github.com/I-am-Groot-Tree/compass/commit/284937b"
                 >规格与基线证据提交</a
               >。
             </li>
             <li>
-              用实际返回的 SSE id、真实 Redis TTL 与 PostgreSQL
-              回执复现故障。BFF 的新回归在修复前得到空事件头。修复版本处理 BFF
-              转发、Agent 游标校验、控制回执读取与并发时的调度判定。详情见<a
+              用实际返回的 SSE id、真实 Redis TTL 与 PostgreSQL 回执复现故障。BFF
+              的新回归在修复前得到空事件头。修复版本处理 BFF 转发、Agent
+              游标校验、控制回执读取与并发时的调度判定。详情见<a
                 href="https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4"
                 >核心提交</a
               >。
@@ -1366,16 +1300,13 @@
           </ol>
           <h3>环境与运行边界</h3>
           <p>
-            Node.js 24.12.0、pnpm 11.3.0、Python 3.13.16、uv 0.13.0。数据库和
-            Redis
+            Node.js 24.12.0、pnpm 11.3.0、Python 3.13.16、uv 0.13.0。数据库和 Redis
             使用基线仓库固定摘要的镜像，均监听本机临时端口。每轮创建独立库，测试账号与密钥临时生成。轮次结束释放本轮资源。
           </p>
           <p>
-            正式评测沿用真实 FastAPI 路由、持久队列、检查点、SQL 命令回执与
-            Redis 发布链路。执行阶段使用仓库确定性执行器；它将
-            <code>sum(range(20))</code> 的 190 分翻倍得到 380
-            分，并允许在两个执行步骤间暂停。额外的普通经营问答走完整执行器与
-            LiteLLM
+            正式评测沿用真实 FastAPI 路由、持久队列、检查点、SQL 命令回执与 Redis
+            发布链路。执行阶段使用仓库确定性执行器；它将 <code>sum(range(20))</code> 的 190
+            分翻倍得到 380 分，并允许在两个执行步骤间暂停。额外的普通经营问答走完整执行器与 LiteLLM
             的本地模型上游。两项测试的输入、模型和观测范围分别列在报告内。
           </p>
           <h3>本地复现</h3>
@@ -1404,14 +1335,26 @@ pnpm run setup
 .venv/bin/python &quot;$feature/test/ordinary_run.py&quot; --output work/chapter05-chat.json
 </code></pre>
           <p>
-            基线进程退出 1
-            是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON
+            基线进程退出 1 是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON
             都含运行提交、驱动摘要、每轮审计与计时。生成和检查静态页面：
           </p>
           <pre><code class="language-bash">pnpm --dir apps/web exec playwright install chromium
 node &quot;$feature/report/build.mjs&quot;
 node &quot;$feature/report/verify.mjs&quot;
 </code></pre>
+          <p>
+            如需检查本地已安装的 SDD 入口，在本地作业仓库执行以下命令。已有项目规则保存在标签自带的
+            docs/agent-rules.md。初始化时，若新版工具生成空的规则入口，沿用该正文后执行同步。
+          </p>
+          <pre><code class="language-bash">npm install --global @easyuseai/my-ai-infra@0.0.16
+mai init --yes
+mai sync --yes
+mai doctor
+</code></pre>
+          <p>
+            报告可使用 Playwright 自带的 Chromium；已安装系统 Chrome 时，也可设置
+            <code>COMPASS_REPORT_BROWSER=chrome</code>。线上核验使用同一脚本并传入报告 URL。
+          </p>
           <h3>回退</h3>
           <p>
             核心提交只改变请求处理、行为测试、说明及派生契约。恢复上一版代码即可回退。已有数据继续沿用
@@ -1438,17 +1381,15 @@ node &quot;$feature/report/verify.mjs&quot;
                 <tr>
                   <td>请求身份与数据归属</td>
                   <td>
-                    BFF 从已授权上下文构造内部请求，在流请求上转发
-                    Last-Event-ID。Agent 先复核可见性与 Run 归属。inspect_resume
-                    使用既有 owner_filter，三个独立环境中其他身份重读均得到
-                    404。
+                    BFF 从已授权上下文构造内部请求，在流请求上转发 Last-Event-ID。Agent
+                    先复核可见性与 Run 归属。inspect_resume 使用既有
+                    owner_filter，三个独立环境中其他身份重读均得到 404。
                   </td>
                 </tr>
                 <tr>
                   <td>回执重放与竞态</td>
                   <td>
-                    检查点及 Redis I/O 位于查回执的短事务之外。首次写入仍由
-                    control_once
+                    检查点及 Redis I/O 位于查回执的短事务之外。首次写入仍由 control_once
                     获取既有事务锁，核对载荷和版本。并发两次收到相同回执，计算和收尾各一次。回执命中跳过
                     resume 的本地调度。
                   </td>
@@ -1456,17 +1397,15 @@ node &quot;$feature/report/verify.mjs&quot;
                 <tr>
                   <td>失败路径</td>
                   <td>
-                    C08 校验请求参数被修改时返回 request_conflict。C09
-                    校验首次恢复缺流返回 stream_data_lost，Run 保持
-                    paused，作业保持 parked。
+                    C08 校验请求参数被修改时返回 request_conflict。C09 校验首次恢复缺流返回
+                    stream_data_lost，Run 保持 paused，作业保持 parked。
                   </td>
                 </tr>
                 <tr>
                   <td>兼容</td>
                   <td>
-                    显式 after 原路径三轮有序续流。Last-Event-ID 为可选头。新
-                    OpenAPI 与生成类型通过 contracts:check。重复 cancel
-                    保留原有本地停止通知。
+                    显式 after 原路径三轮有序续流。Last-Event-ID 为可选头。新 OpenAPI 与生成类型通过
+                    contracts:check。重复 cancel 保留原有本地停止通知。
                   </td>
                 </tr>
                 <tr>
@@ -1491,11 +1430,9 @@ node &quot;$feature/report/verify.mjs&quot;
         <summary>验收记录</summary>
         <article>
           <p>
-            基线 <code>98bda8b</code>，修复 <code>01d8877</code>。同一驱动
-            SHA-256 为
-            <code
-              >7d2e67d53dd48084be6dd1e190d51098e726a66376083b3e74b18fc96f8fc3f0</code
-            >。每版本 3 轮，每轮 10 项。高频线上故障的实际发生率需要线上观测。
+            基线 <code>98bda8b</code>，修复 <code>01d8877</code>。同一驱动 SHA-256 为
+            <code>7d2e67d53dd48084be6dd1e190d51098e726a66376083b3e74b18fc96f8fc3f0</code>。每版本 3
+            轮，每轮 10 项。高频线上故障的实际发生率需要线上观测。
           </p>
           <div class="table-wrap" tabindex="0">
             <table>
@@ -1568,8 +1505,7 @@ node &quot;$feature/report/verify.mjs&quot;
           <p>
             三轮修复版 C07 的首次受理回执在终态流回收后仍然可读，领取次数保持 2
             次（首次领取和暂停后的正常恢复）。会话列表读取 1、4 条均执行 2、5 次
-            SELECT，两版本结果一致。各用例的中位耗时及每轮原值见<a
-              href="test/baseline.json"
+            SELECT，两版本结果一致。各用例的中位耗时及每轮原值见<a href="test/baseline.json"
               >基线记录</a
             >和<a href="test/improved.json">修复记录</a>。
           </p>
@@ -1578,41 +1514,48 @@ node &quot;$feature/report/verify.mjs&quot;
             普通问题为“经营问答：当前工作区能核实各区域的销售额吗？”。完整 Agent
             消费者接收并推进真实 Run，使用本地 OpenAI
             协议上游进行意图识别与生成。工作区未配置区域销售数据连接，助手返回“当前缺少可读取的区域销售数据。”。Run
-            及助手消息均为 completed。独立演示接口读取的三天数据合计 397
-            单、4,000,000 分。<a href="test/ordinary.json">普通 Run 原始记录</a>
+            及助手消息均为 completed。独立演示接口读取的三天数据合计 397 单、4,000,000 分。<a
+              href="test/ordinary.json"
+              >普通 Run 原始记录</a
+            >
           </p>
           <ul>
             <li>
-              Agent 与 Web 的 lint、类型检查、构建和 contracts:check 通过。Web
-              169 项测试通过，含先红后绿的 BFF 事件头回归。
+              Agent 与 Web 的 lint、类型检查、构建和 contracts:check 通过。Web 169
+              项测试通过，含先红后绿的 BFF 事件头回归。
             </li>
             <li>
-              Agent 常规测试 529 项通过，8 项 PostgreSQL
-              测试因需显式开启而跳过；随后在专用 PostgreSQL 中开启并独立运行这 8
-              项，全部通过。常规测试记录了 10 条依赖告警。
+              Agent 常规测试 529 项通过，8 项 PostgreSQL 测试因需显式开启而跳过；随后在专用
+              PostgreSQL 中开启并独立运行这 8 项，全部通过。常规测试记录了 10 条依赖告警。
             </li>
             <li>
               验证覆盖本次修改涉及的两个应用。完整四应用门禁会读取其他 Feature
               的课程素材，本次遵守项目限定的 Feature 访问范围。
             </li>
             <li>
-              设计、评审和测试方案分别通过 my-ai-infra 的路径验证。公开页面由本
-              Feature 静态生成，独立可读的 HTML
-              包含需求、方案、评审、用例与验收。
+              设计、评审和测试方案分别通过 my-ai-infra 的路径验证。公开页面由本 Feature
+              静态生成，独立可读的 HTML 包含需求、方案、评审、用例与验收。
             </li>
           </ul>
+          <h3>Pages 交付</h3>
+          <p>
+            2026-12-07，在个人 Fork 的 gh-pages 分支发布两份 HTML、三份原始 JSON
+            和两张日志截图。GitHub 报告构建成功；未登录请求返回 HTTP 200，下载首页的 SHA-256
+            与本地生成文件一致。在 1366 px 和 390 px 两种宽度下分别验证目录、键盘检索、SDD
+            折叠内容、资源链接和图片，页面没有横向溢出。作业分支、核心提交、基线标签及报告引用的源码链接均已回读。<a
+              href="https://i-am-groot-tree.github.io/compass/assignments/chapter-05/"
+              >在线作业报告</a
+            >
+          </p>
         </article>
       </details>
       <h2 id="section-6">代码与本地复现</h2>
       <p class="links">
-        <a
-          href="https://github.com/I-am-Groot-Tree/compass/tree/homework/chapter-05"
-          >作业分支</a
+        <a href="https://github.com/I-am-Groot-Tree/compass/tree/homework/chapter-05">作业分支</a
         ><a
           href="https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4"
           >核心提交 01d8877</a
-        ><a href="design/TECH_DESIGN.html">独立技术方案</a
-        ><a href="#section-5">SDD 设计资产</a>
+        ><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a>
       </p>
       <p>
         从空目录执行。Docker 引擎与 Compose 需可用，GitHub
@@ -1639,14 +1582,26 @@ pnpm run setup
 .venv/bin/python &quot;$feature/test/ordinary_run.py&quot; --output work/chapter05-chat.json
 </code></pre>
       <p>
-        基线进程退出 1
-        是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON
+        基线进程退出 1 是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON
         都含运行提交、驱动摘要、每轮审计与计时。生成和检查静态页面：
       </p>
       <pre><code class="language-bash">pnpm --dir apps/web exec playwright install chromium
 node &quot;$feature/report/build.mjs&quot;
 node &quot;$feature/report/verify.mjs&quot;
 </code></pre>
+      <p>
+        如需检查本地已安装的 SDD 入口，在本地作业仓库执行以下命令。已有项目规则保存在标签自带的
+        docs/agent-rules.md。初始化时，若新版工具生成空的规则入口，沿用该正文后执行同步。
+      </p>
+      <pre><code class="language-bash">npm install --global @easyuseai/my-ai-infra@0.0.16
+mai init --yes
+mai sync --yes
+mai doctor
+</code></pre>
+      <p>
+        报告可使用 Playwright 自带的 Chromium；已安装系统 Chrome 时，也可设置
+        <code>COMPASS_REPORT_BROWSER=chrome</code>。线上核验使用同一脚本并传入报告 URL。
+      </p>
     </main>
     <dialog aria-labelledby="search-title">
       <h3 id="search-title">检索文档</h3>
@@ -1659,9 +1614,7 @@ node &quot;$feature/report/verify.mjs&quot;
         const dialog = document.querySelector("dialog");
         const input = dialog.querySelector("input");
         const hits = dialog.querySelector("[data-hits]");
-        const targets = [
-          ...document.querySelectorAll(".document h2[id],.asset[id]"),
-        ];
+        const targets = [...document.querySelectorAll(".document h2[id],.asset[id]")];
         function update() {
           const phrase = input.value.trim().toLowerCase();
           hits.replaceChildren();
@@ -1715,12 +1668,7 @@ node &quot;$feature/report/verify.mjs&quot;
             dialog.close();
             return;
           }
-          if (
-            event.key === "/" &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !dialog.open
-          ) {
+          if (event.key === "/" && !event.ctrlKey && !event.metaKey && !dialog.open) {
             event.preventDefault();
             search();
           }
