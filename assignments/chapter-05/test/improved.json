@@ -1,17 +1,18 @@
 {
-  "revision": "01d887712e8bf4edcd691917e6d10e1cb6311ae4",
-  "driverSha256": "7d2e67d53dd48084be6dd1e190d51098e726a66376083b3e74b18fc96f8fc3f0",
-  "recordedUtc": "2026-12-07T07:59:01.267900+00:00",
+  "revision": "c04269d009411433f4cfb81f6cf8fdae9ccb497b",
+  "driverSha256": "a63ec13cfde0fdef7a3133b44253484f0c0c39c73ecb788ac7b4577f12e6b38b",
+  "recordedUtc": "2026-12-07T09:21:20.467622+00:00",
   "rounds": [
     {
       "round": 1,
       "cases": {
         "C01": {
           "passed": true,
-          "ms": 2224.26,
+          "ms": 2336.94,
+          "requestMs": null,
           "runIds": [
-            "63a72b44-ec89-41d8-9726-c9ff59520700",
-            "403075ba-8204-42f9-9326-f52d9887abc4"
+            "56f0fa68-5932-4896-a1e2-1ab3e5e828d0",
+            "160a5d15-86c3-4cb2-b60a-18ec263777bc"
           ],
           "answers": [
             [
@@ -24,10 +25,11 @@
         },
         "C02": {
           "passed": true,
-          "ms": 20.46,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 24.14,
+          "requestMs": 24.13,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 200,
-          "after": "1796630348437-0",
+          "after": "1796635288365-0",
           "lastEventId": null,
           "error": null,
           "expectedPackets": 12,
@@ -37,11 +39,12 @@
         },
         "C03": {
           "passed": true,
-          "ms": 20.71,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 23.9,
+          "requestMs": 23.89,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 200,
           "after": null,
-          "lastEventId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518:1796630348437-0",
+          "lastEventId": "69449ff9-5ab5-46bd-88f0-830a7854a49c:1796635288365-0",
           "error": null,
           "expectedPackets": 12,
           "actualPackets": 12,
@@ -50,11 +53,12 @@
         },
         "C04": {
           "passed": true,
-          "ms": 15.84,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 18.26,
+          "requestMs": 18.26,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 200,
           "after": "0-0",
-          "lastEventId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518:1796630349704-2",
+          "lastEventId": "69449ff9-5ab5-46bd-88f0-830a7854a49c:1796635290323-2",
           "error": null,
           "expectedPackets": 0,
           "actualPackets": 0,
@@ -63,24 +67,26 @@
         },
         "C05": {
           "passed": true,
-          "ms": 6.32,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 7.28,
+          "requestMs": 7.28,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 422,
           "error": "cursor_invalid",
           "actualPackets": 0
         },
         "C06": {
           "passed": true,
-          "ms": 1901.54,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 2899.04,
+          "requestMs": 41.08,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "claims": 2,
           "effects": {
             "calculated": 1,
             "finished": 1
           },
           "receipt": {
-            "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-            "sessionId": "f941095c-0ca5-4f60-a7e1-ff985236da2a",
+            "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+            "sessionId": "ad314b82-b9f2-4d65-8a6f-5a67a21400f2",
             "version": 8,
             "status": "paused",
             "code": null
@@ -88,8 +94,9 @@
         },
         "C07": {
           "passed": true,
-          "ms": 19.1,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 25.81,
+          "requestMs": 14.89,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 200,
           "error": null,
           "sameReceipt": true,
@@ -100,8 +107,9 @@
         },
         "C08": {
           "passed": true,
-          "ms": 15.49,
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
+          "ms": 19.49,
+          "requestMs": 11.53,
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
           "http": 409,
           "error": "request_conflict",
           "sameReceipt": false,
@@ -112,8 +120,9 @@
         },
         "C09": {
           "passed": true,
-          "ms": 1755.8,
-          "runId": "c92bb15f-0b33-411e-b6c9-0907f3b3ab48",
+          "ms": 1843.54,
+          "requestMs": 49.22,
+          "runId": "deabe847-f827-486a-8f6d-382f59faf690",
           "http": 410,
           "error": "stream_data_lost",
           "runStatus": "paused",
@@ -123,8 +132,9 @@
         },
         "C10": {
           "passed": true,
-          "ms": 2781.12,
-          "runId": "37acd828-402f-4ade-b14f-659b41841e01",
+          "ms": 2466.15,
+          "requestMs": 51.03,
+          "runId": "b311acfe-2d58-47df-9295-760f5297ff2c",
           "http": [
             200,
             200
@@ -139,123 +149,275 @@
       },
       "timeline": [
         {
-          "at": "2026-12-07T07:59:07.688503+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348307-3",
+          "at": "2026-12-07T09:21:27.371502+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635287918-3",
           "version": 2,
           "status": "created",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:08.154205+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348377-1",
+          "at": "2026-12-07T09:21:27.895546+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635288136-1",
           "version": 3,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:08.227647+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348437-0",
+          "at": "2026-12-07T09:21:28.205695+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635288365-0",
           "version": 4,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:08.421177+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348638-0",
+          "at": "2026-12-07T09:21:28.317223+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635288485-0",
           "version": 5,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:08.464133+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348669-0",
+          "at": "2026-12-07T09:21:28.361651+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635288515-0",
           "version": 6,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:08.663481+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630348872-1",
+          "at": "2026-12-07T09:21:28.908504+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635289074-1",
           "version": 7,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:08.763255+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630349423-1",
+          "at": "2026-12-07T09:21:29.015733+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635289652-1",
           "version": 8,
           "status": "paused",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:09.271786+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630349495-1",
+          "at": "2026-12-07T09:21:29.742020+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635289975-1",
           "version": 9,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:09.356991+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630349565-0",
+          "at": "2026-12-07T09:21:29.959819+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635290130-0",
           "version": 10,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:09.492186+00:00",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518",
-          "seq": "1796630349704-2",
+          "at": "2026-12-07T09:21:30.152941+00:00",
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+          "seq": "1796635290323-2",
           "version": 11,
           "status": "completed",
           "reason": null
         }
       ],
+      "runTimeline": {
+        "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c",
+        "scheduleId": null,
+        "triggerId": null,
+        "entries": [
+          {
+            "id": "d7f2542f-0a07-4bef-aa38-426151524191",
+            "kind": "command",
+            "status": "submit",
+            "occurredAt": "2026-12-07T09:21:27.371652Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "d84de2b0-d251-4b73-be56-9f8361e6ce83",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:28.076597Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "ddbe1b12-99a9-4863-8359-a20c5f5bdd10:0",
+            "epoch": "4c38b092-b93c-411e-aa23-8c0076fb504d"
+          },
+          {
+            "id": "94fcc898-8bcc-5355-9a76-d1493fa0673a",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:28.096616Z",
+            "reasonCode": null,
+            "stepId": "94fcc898-8bcc-5355-9a76-d1493fa0673a",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "25fd34bf-9eba-4ca0-a04f-f0de49a922f5",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:28.180853Z",
+            "reasonCode": null,
+            "stepId": "94fcc898-8bcc-5355-9a76-d1493fa0673a",
+            "attemptId": "25fd34bf-9eba-4ca0-a04f-f0de49a922f5",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "4c38b092-b93c-411e-aa23-8c0076fb504d"
+          },
+          {
+            "id": "014459bc-1805-4479-9174-ccf134ad66f9",
+            "kind": "command",
+            "status": "pause",
+            "occurredAt": "2026-12-07T09:21:28.317307Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "19ee51bd-d02c-5524-a09f-1fdd31803f44",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:28.331559Z",
+            "reasonCode": null,
+            "stepId": "19ee51bd-d02c-5524-a09f-1fdd31803f44",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "691a52af-a959-4ae0-a821-616293f95da6",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:28.391507Z",
+            "reasonCode": "interrupted",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "ddbe1b12-99a9-4863-8359-a20c5f5bdd10:0",
+            "epoch": "4c38b092-b93c-411e-aa23-8c0076fb504d"
+          },
+          {
+            "id": "2bcae602-664d-47ea-98ee-f43486bd31a9",
+            "kind": "command",
+            "status": "resume",
+            "occurredAt": "2026-12-07T09:21:29.015896Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "1cef2e55-c284-4a2e-a817-22860c10a76c",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:29.919704Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "ddbe1b12-99a9-4863-8359-a20c5f5bdd10:0",
+            "epoch": "35380720-ff0d-4d2d-be2b-d6aa104b107e"
+          },
+          {
+            "id": "5cb31494-c795-48d2-94ac-fb305e1fce2c",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:29.944318Z",
+            "reasonCode": null,
+            "stepId": "19ee51bd-d02c-5524-a09f-1fdd31803f44",
+            "attemptId": "5cb31494-c795-48d2-94ac-fb305e1fce2c",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "35380720-ff0d-4d2d-be2b-d6aa104b107e"
+          },
+          {
+            "id": "ae63ca01-63b6-56c0-a83c-63cfd0d34ca9",
+            "kind": "scheduling",
+            "status": "done",
+            "occurredAt": "2026-12-07T09:21:30.164479Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "bd468cc4-92b5-4a69-ac29-d723010168f7",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:30.232292Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "ddbe1b12-99a9-4863-8359-a20c5f5bdd10:0",
+            "epoch": "35380720-ff0d-4d2d-be2b-d6aa104b107e"
+          }
+        ]
+      },
       "executorAudit": [
         {
           "kind": "calculated",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c"
         },
         {
           "kind": "held",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c"
         },
         {
           "kind": "held",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c"
         },
         {
           "kind": "finished",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c"
         },
         {
           "kind": "held",
-          "runId": "88d22f06-39ef-472e-b5ab-d7c3a0d9f518"
+          "runId": "69449ff9-5ab5-46bd-88f0-830a7854a49c"
         }
       ],
       "accessLog": [
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/pause HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events?after=1796630348437-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events?after=0-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/events HTTP/1.1 422 Unprocessable Content",
-        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 409 Conflict",
-        "POST /v1/analysis/runs/88d22f06-39ef-472e-b5ab-d7c3a0d9f518/resume HTTP/1.1 404 Not Found",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/timeline HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events?after=1796635288365-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/69449ff9-5ab5-46bd-88f0-830a7854a49c/resume HTTP/1.1 404 Not Found",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
       ],
@@ -270,10 +432,11 @@
       "cases": {
         "C01": {
           "passed": true,
-          "ms": 2156.92,
+          "ms": 2743.32,
+          "requestMs": null,
           "runIds": [
-            "e3a771c4-b339-40bd-960c-aacb254ea071",
-            "c133cb04-2d36-46aa-bdfa-e756463edbfc"
+            "d4f159b3-7c5d-4f2a-979e-363a1304db72",
+            "807299a9-694d-4208-87f2-7b06a698f66a"
           ],
           "answers": [
             [
@@ -286,10 +449,11 @@
         },
         "C02": {
           "passed": true,
-          "ms": 21.02,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 25.04,
+          "requestMs": 25.03,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 200,
-          "after": "1796630362125-0",
+          "after": "1796635303837-0",
           "lastEventId": null,
           "error": null,
           "expectedPackets": 12,
@@ -299,11 +463,12 @@
         },
         "C03": {
           "passed": true,
-          "ms": 21.01,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 23.92,
+          "requestMs": 23.91,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 200,
           "after": null,
-          "lastEventId": "5d827113-e16d-4597-8fa6-c08572558097:1796630362125-0",
+          "lastEventId": "af451779-f64c-4eae-887d-6e83b593c553:1796635303837-0",
           "error": null,
           "expectedPackets": 12,
           "actualPackets": 12,
@@ -312,11 +477,12 @@
         },
         "C04": {
           "passed": true,
-          "ms": 16.1,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 18.52,
+          "requestMs": 18.52,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 200,
           "after": "0-0",
-          "lastEventId": "5d827113-e16d-4597-8fa6-c08572558097:1796630363394-2",
+          "lastEventId": "af451779-f64c-4eae-887d-6e83b593c553:1796635305676-2",
           "error": null,
           "expectedPackets": 0,
           "actualPackets": 0,
@@ -325,24 +491,26 @@
         },
         "C05": {
           "passed": true,
-          "ms": 6.49,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 7.38,
+          "requestMs": 7.37,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 422,
           "error": "cursor_invalid",
           "actualPackets": 0
         },
         "C06": {
           "passed": true,
-          "ms": 1917.86,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 3006.88,
+          "requestMs": 25.26,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "claims": 2,
           "effects": {
             "calculated": 1,
             "finished": 1
           },
           "receipt": {
-            "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-            "sessionId": "4ee0c652-e342-4700-a4e1-de36d5f15e89",
+            "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+            "sessionId": "ca8e6294-144c-42f1-9ba4-288442c54344",
             "version": 8,
             "status": "paused",
             "code": null
@@ -350,8 +518,9 @@
         },
         "C07": {
           "passed": true,
-          "ms": 19.14,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 31.25,
+          "requestMs": 17.12,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 200,
           "error": null,
           "sameReceipt": true,
@@ -362,8 +531,9 @@
         },
         "C08": {
           "passed": true,
-          "ms": 15.72,
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
+          "ms": 21.53,
+          "requestMs": 13.35,
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
           "http": 409,
           "error": "request_conflict",
           "sameReceipt": false,
@@ -374,8 +544,9 @@
         },
         "C09": {
           "passed": true,
-          "ms": 1524.57,
-          "runId": "5fd02495-60ed-461f-872f-e12b8a23bdcc",
+          "ms": 1415.32,
+          "requestMs": 55.82,
+          "runId": "d14e83d0-4faf-4f98-80ec-fde93c71a698",
           "http": 410,
           "error": "stream_data_lost",
           "runStatus": "paused",
@@ -385,8 +556,9 @@
         },
         "C10": {
           "passed": true,
-          "ms": 2441.18,
-          "runId": "24d0fc53-e6e8-40a1-af7c-d885ed9ab857",
+          "ms": 2819.14,
+          "requestMs": 49.91,
+          "runId": "05db378a-7878-43e2-98e8-8752ad76c1b9",
           "http": [
             200,
             200
@@ -401,123 +573,275 @@
       },
       "timeline": [
         {
-          "at": "2026-12-07T07:59:21.364855+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362002-3",
+          "at": "2026-12-07T09:21:42.619145+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635303251-3",
           "version": 2,
           "status": "created",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:21.843351+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362065-1",
+          "at": "2026-12-07T09:21:43.411285+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635303665-1",
           "version": 3,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:21.916164+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362125-0",
+          "at": "2026-12-07T09:21:43.667195+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635303837-0",
           "version": 4,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:22.109844+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362328-0",
+          "at": "2026-12-07T09:21:43.892950+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635304072-0",
           "version": 5,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:22.154417+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362358-0",
+          "at": "2026-12-07T09:21:43.965932+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635304126-0",
           "version": 6,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:22.360184+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630362569-1",
+          "at": "2026-12-07T09:21:44.203051+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635304362-1",
           "version": 7,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:22.457645+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630363114-1",
+          "at": "2026-12-07T09:21:44.264524+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635304924-1",
           "version": 8,
           "status": "paused",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:22.964136+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630363189-1",
+          "at": "2026-12-07T09:21:45.081041+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635305303-1",
           "version": 9,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:23.049993+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630363258-0",
+          "at": "2026-12-07T09:21:45.274295+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635305448-0",
           "version": 10,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:23.183375+00:00",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097",
-          "seq": "1796630363394-2",
+          "at": "2026-12-07T09:21:45.495613+00:00",
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+          "seq": "1796635305676-2",
           "version": 11,
           "status": "completed",
           "reason": null
         }
       ],
+      "runTimeline": {
+        "runId": "af451779-f64c-4eae-887d-6e83b593c553",
+        "scheduleId": null,
+        "triggerId": null,
+        "entries": [
+          {
+            "id": "bfb68ea3-d40a-44b3-9579-273aa858fa3d",
+            "kind": "command",
+            "status": "submit",
+            "occurredAt": "2026-12-07T09:21:42.619383Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "8891919d-7681-4e8a-b20e-b54d06e68904",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:43.595529Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "1850028f-8067-42fb-a947-eebe6a686ca9:0",
+            "epoch": "e8ae120d-b2a4-4010-80e4-6342b9b7c873"
+          },
+          {
+            "id": "af0164f7-4e5f-5710-acfa-606c89f3be40",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:43.621315Z",
+            "reasonCode": null,
+            "stepId": "af0164f7-4e5f-5710-acfa-606c89f3be40",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "0b0d38ac-b836-4dbc-aff5-46b8e4fae87e",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:43.652189Z",
+            "reasonCode": null,
+            "stepId": "af0164f7-4e5f-5710-acfa-606c89f3be40",
+            "attemptId": "0b0d38ac-b836-4dbc-aff5-46b8e4fae87e",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "e8ae120d-b2a4-4010-80e4-6342b9b7c873"
+          },
+          {
+            "id": "e3b9cb14-a7d5-4c08-b652-f9508e9dd9ce",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:43.884591Z",
+            "reasonCode": "interrupted",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "1850028f-8067-42fb-a947-eebe6a686ca9:0",
+            "epoch": "e8ae120d-b2a4-4010-80e4-6342b9b7c873"
+          },
+          {
+            "id": "a5bc31eb-8b65-4acc-b648-e147ec68d9e5",
+            "kind": "command",
+            "status": "pause",
+            "occurredAt": "2026-12-07T09:21:43.893085Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "77e71b1f-a6c2-5056-aeef-5753410e6e7e",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:43.911688Z",
+            "reasonCode": null,
+            "stepId": "77e71b1f-a6c2-5056-aeef-5753410e6e7e",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "ec157f98-4bd6-41cf-8841-303b55687a0e",
+            "kind": "command",
+            "status": "resume",
+            "occurredAt": "2026-12-07T09:21:44.264621Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "194d22d2-c10a-4fe9-9973-7f2e93c42078",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:45.252109Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "1850028f-8067-42fb-a947-eebe6a686ca9:0",
+            "epoch": "b93adbb7-e6e5-4447-b439-3f3c197f6d47"
+          },
+          {
+            "id": "ca7f662e-558c-4839-8301-314024f66c19",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:45.258872Z",
+            "reasonCode": null,
+            "stepId": "77e71b1f-a6c2-5056-aeef-5753410e6e7e",
+            "attemptId": "ca7f662e-558c-4839-8301-314024f66c19",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "b93adbb7-e6e5-4447-b439-3f3c197f6d47"
+          },
+          {
+            "id": "36c583df-2ce8-529e-a060-207774b11775",
+            "kind": "scheduling",
+            "status": "done",
+            "occurredAt": "2026-12-07T09:21:45.509137Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "3f826f84-e7dc-4407-b3e5-e2d443610a41",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:45.562034Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "1850028f-8067-42fb-a947-eebe6a686ca9:0",
+            "epoch": "b93adbb7-e6e5-4447-b439-3f3c197f6d47"
+          }
+        ]
+      },
       "executorAudit": [
         {
           "kind": "calculated",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553"
         },
         {
           "kind": "held",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553"
         },
         {
           "kind": "held",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553"
         },
         {
           "kind": "finished",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553"
         },
         {
           "kind": "held",
-          "runId": "5d827113-e16d-4597-8fa6-c08572558097"
+          "runId": "af451779-f64c-4eae-887d-6e83b593c553"
         }
       ],
       "accessLog": [
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/pause HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events?after=1796630362125-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events?after=0-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/events HTTP/1.1 422 Unprocessable Content",
-        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 409 Conflict",
-        "POST /v1/analysis/runs/5d827113-e16d-4597-8fa6-c08572558097/resume HTTP/1.1 404 Not Found",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/timeline HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events?after=1796635303837-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/af451779-f64c-4eae-887d-6e83b593c553/resume HTTP/1.1 404 Not Found",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
       ],
@@ -532,10 +856,11 @@
       "cases": {
         "C01": {
           "passed": true,
-          "ms": 2169.77,
+          "ms": 2763.07,
+          "requestMs": null,
           "runIds": [
-            "6b98d041-ac74-4944-88b8-a48f7adbabf9",
-            "aaf5a6c9-8d58-40dd-a398-b3716162ad4f"
+            "95b6aaad-0e71-40e3-a0d8-c79c44c20fb9",
+            "27cbe7ca-2d16-4301-be22-2ab462da077d"
           ],
           "answers": [
             [
@@ -548,10 +873,11 @@
         },
         "C02": {
           "passed": true,
-          "ms": 20.9,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 25.49,
+          "requestMs": 25.48,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 200,
-          "after": "1796630374995-0",
+          "after": "1796635319213-0",
           "lastEventId": null,
           "error": null,
           "expectedPackets": 12,
@@ -561,11 +887,12 @@
         },
         "C03": {
           "passed": true,
-          "ms": 20.47,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 23.47,
+          "requestMs": 23.46,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 200,
           "after": null,
-          "lastEventId": "fb31d228-d61f-498a-bf06-adeef14e1573:1796630374995-0",
+          "lastEventId": "d92593a5-7070-4c1c-bf39-921e667558d9:1796635319213-0",
           "error": null,
           "expectedPackets": 12,
           "actualPackets": 12,
@@ -574,11 +901,12 @@
         },
         "C04": {
           "passed": true,
-          "ms": 16.39,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 18.23,
+          "requestMs": 18.23,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 200,
           "after": "0-0",
-          "lastEventId": "fb31d228-d61f-498a-bf06-adeef14e1573:1796630376266-2",
+          "lastEventId": "d92593a5-7070-4c1c-bf39-921e667558d9:1796635321095-2",
           "error": null,
           "expectedPackets": 0,
           "actualPackets": 0,
@@ -587,24 +915,26 @@
         },
         "C05": {
           "passed": true,
-          "ms": 6.44,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 7.46,
+          "requestMs": 7.46,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 422,
           "error": "cursor_invalid",
           "actualPackets": 0
         },
         "C06": {
           "passed": true,
-          "ms": 1976.74,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 3132.57,
+          "requestMs": 26.93,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "claims": 2,
           "effects": {
             "calculated": 1,
             "finished": 1
           },
           "receipt": {
-            "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-            "sessionId": "43181a7e-f16b-4444-93ba-eadff59aef29",
+            "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+            "sessionId": "5ebb0344-7f65-4beb-a7c3-47bc1402ff97",
             "version": 8,
             "status": "paused",
             "code": null
@@ -612,8 +942,9 @@
         },
         "C07": {
           "passed": true,
-          "ms": 15.3,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 18.84,
+          "requestMs": 11.4,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 200,
           "error": null,
           "sameReceipt": true,
@@ -624,8 +955,9 @@
         },
         "C08": {
           "passed": true,
-          "ms": 15.14,
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
+          "ms": 17.98,
+          "requestMs": 11.1,
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
           "http": 409,
           "error": "request_conflict",
           "sameReceipt": false,
@@ -636,8 +968,9 @@
         },
         "C09": {
           "passed": true,
-          "ms": 885.34,
-          "runId": "7c440fa1-6d97-4508-b92a-fc605e25b0dc",
+          "ms": 1815.4,
+          "requestMs": 59.72,
+          "runId": "26c6cd44-7af9-495a-8a0c-9907a36f321a",
           "http": 410,
           "error": "stream_data_lost",
           "runStatus": "paused",
@@ -647,8 +980,9 @@
         },
         "C10": {
           "passed": true,
-          "ms": 1941.0,
-          "runId": "0d4bc837-cf00-4d7f-a020-31282a98d103",
+          "ms": 2889.64,
+          "requestMs": 41.41,
+          "runId": "b3d06ef5-70d9-4abe-bd26-62b4b126728c",
           "http": [
             200,
             200
@@ -663,123 +997,275 @@
       },
       "timeline": [
         {
-          "at": "2026-12-07T07:59:34.192586+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630374842-3",
+          "at": "2026-12-07T09:21:57.946190+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635318591-3",
           "version": 2,
           "status": "created",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:34.710275+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630374937-1",
+          "at": "2026-12-07T09:21:58.730841+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635318989-1",
           "version": 3,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:34.787533+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630374995-0",
+          "at": "2026-12-07T09:21:59.041586+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635319213-0",
           "version": 4,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:34.983878+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630375197-0",
+          "at": "2026-12-07T09:21:59.256703+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635319453-0",
           "version": 5,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:35.024429+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630375229-0",
+          "at": "2026-12-07T09:21:59.349057+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635319513-0",
           "version": 6,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:35.201166+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630375410-1",
+          "at": "2026-12-07T09:21:59.600835+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635319764-1",
           "version": 7,
           "status": "paused",
           "reason": "user_paused"
         },
         {
-          "at": "2026-12-07T07:59:35.270218+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630375951-1",
+          "at": "2026-12-07T09:21:59.699250+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635320332-1",
           "version": 8,
           "status": "paused",
           "reason": "queued"
         },
         {
-          "at": "2026-12-07T07:59:35.834585+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630376060-1",
+          "at": "2026-12-07T09:22:00.508517+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635320760-1",
           "version": 9,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:35.919750+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630376127-0",
+          "at": "2026-12-07T09:22:00.759942+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635320927-0",
           "version": 10,
           "status": "running",
           "reason": null
         },
         {
-          "at": "2026-12-07T07:59:36.053179+00:00",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573",
-          "seq": "1796630376266-2",
+          "at": "2026-12-07T09:22:00.916357+00:00",
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+          "seq": "1796635321095-2",
           "version": 11,
           "status": "completed",
           "reason": null
         }
       ],
+      "runTimeline": {
+        "runId": "d92593a5-7070-4c1c-bf39-921e667558d9",
+        "scheduleId": null,
+        "triggerId": null,
+        "entries": [
+          {
+            "id": "5eac4825-977b-4201-85ad-6e8675c5f71a",
+            "kind": "command",
+            "status": "submit",
+            "occurredAt": "2026-12-07T09:21:57.946450Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "0b490127-d4f6-4976-a437-d132a76b70ae",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:58.914162Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "d9b738ef-0938-4522-8ac5-ee957d8adf15:0",
+            "epoch": "580925f8-4d6c-4c80-88ed-978e9885f978"
+          },
+          {
+            "id": "40daae6d-34cf-57b2-b80f-b6805e368a5b",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:58.954962Z",
+            "reasonCode": null,
+            "stepId": "40daae6d-34cf-57b2-b80f-b6805e368a5b",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "7369a602-c437-4f21-8439-d6b17e9c45cd",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:59.013428Z",
+            "reasonCode": null,
+            "stepId": "40daae6d-34cf-57b2-b80f-b6805e368a5b",
+            "attemptId": "7369a602-c437-4f21-8439-d6b17e9c45cd",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "580925f8-4d6c-4c80-88ed-978e9885f978"
+          },
+          {
+            "id": "c3755c5e-52a0-46e5-9d13-fceecf7ac29a",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:21:59.251680Z",
+            "reasonCode": "interrupted",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "d9b738ef-0938-4522-8ac5-ee957d8adf15:0",
+            "epoch": "580925f8-4d6c-4c80-88ed-978e9885f978"
+          },
+          {
+            "id": "761831f1-223e-49ce-9b80-6d6b14b38955",
+            "kind": "command",
+            "status": "pause",
+            "occurredAt": "2026-12-07T09:21:59.256909Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "37c9b629-393b-584d-9790-db04ab7da357",
+            "kind": "step",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:21:59.294677Z",
+            "reasonCode": null,
+            "stepId": "37c9b629-393b-584d-9790-db04ab7da357",
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "29013495-ef81-4bf0-819e-c8cf06e106de",
+            "kind": "command",
+            "status": "resume",
+            "occurredAt": "2026-12-07T09:21:59.699350Z",
+            "reasonCode": null,
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "75122e25-852f-4be3-a9ef-0278b4a82498",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:22:00.686798Z",
+            "reasonCode": "continue",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "d9b738ef-0938-4522-8ac5-ee957d8adf15:0",
+            "epoch": "4e76bd7d-c72b-452e-9af5-f1cb7a919d66"
+          },
+          {
+            "id": "6f3bdcb6-cf26-4077-988b-3be20492965f",
+            "kind": "attempt",
+            "status": "completed",
+            "occurredAt": "2026-12-07T09:22:00.739968Z",
+            "reasonCode": null,
+            "stepId": "37c9b629-393b-584d-9790-db04ab7da357",
+            "attemptId": "6f3bdcb6-cf26-4077-988b-3be20492965f",
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": "4e76bd7d-c72b-452e-9af5-f1cb7a919d66"
+          },
+          {
+            "id": "6d1e8164-ed8b-58f6-af93-d1062306249d",
+            "kind": "scheduling",
+            "status": "done",
+            "occurredAt": "2026-12-07T09:22:00.926754Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": null,
+            "epoch": null
+          },
+          {
+            "id": "c870d9e6-b005-4b97-bffa-79c799a83d2b",
+            "kind": "command",
+            "status": "worker_advance",
+            "occurredAt": "2026-12-07T09:22:00.984272Z",
+            "reasonCode": "done",
+            "stepId": null,
+            "attemptId": null,
+            "modelCallId": null,
+            "workerId": "d9b738ef-0938-4522-8ac5-ee957d8adf15:0",
+            "epoch": "4e76bd7d-c72b-452e-9af5-f1cb7a919d66"
+          }
+        ]
+      },
       "executorAudit": [
         {
           "kind": "calculated",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9"
         },
         {
           "kind": "held",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9"
         },
         {
           "kind": "held",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9"
         },
         {
           "kind": "finished",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9"
         },
         {
           "kind": "held",
-          "runId": "fb31d228-d61f-498a-bf06-adeef14e1573"
+          "runId": "d92593a5-7070-4c1c-bf39-921e667558d9"
         }
       ],
       "accessLog": [
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/pause HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events?after=1796630374995-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events?after=0-0 HTTP/1.1 200 OK",
-        "GET /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/events HTTP/1.1 422 Unprocessable Content",
-        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 200 OK",
-        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 409 Conflict",
-        "POST /v1/analysis/runs/fb31d228-d61f-498a-bf06-adeef14e1573/resume HTTP/1.1 404 Not Found",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/pause HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/resume HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/timeline HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events?after=1796635319213-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events?after=0-0 HTTP/1.1 200 OK",
+        "GET /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/events HTTP/1.1 422 Unprocessable Content",
+        "POST /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/resume HTTP/1.1 200 OK",
+        "POST /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/resume HTTP/1.1 409 Conflict",
+        "POST /v1/analysis/runs/d92593a5-7070-4c1c-bf39-921e667558d9/resume HTTP/1.1 404 Not Found",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted",
         "POST /v1/analysis/sessions/submit HTTP/1.1 202 Accepted"
       ],
@@ -794,52 +1280,62 @@
     "C01": {
       "passed": 3,
       "total": 3,
-      "medianMs": 2169.77
+      "medianMs": 2743.32,
+      "medianRequestMs": null
     },
     "C02": {
       "passed": 3,
       "total": 3,
-      "medianMs": 20.9
+      "medianMs": 25.04,
+      "medianRequestMs": 25.03
     },
     "C03": {
       "passed": 3,
       "total": 3,
-      "medianMs": 20.71
+      "medianMs": 23.9,
+      "medianRequestMs": 23.89
     },
     "C04": {
       "passed": 3,
       "total": 3,
-      "medianMs": 16.1
+      "medianMs": 18.26,
+      "medianRequestMs": 18.26
     },
     "C05": {
       "passed": 3,
       "total": 3,
-      "medianMs": 6.44
+      "medianMs": 7.38,
+      "medianRequestMs": 7.37
     },
     "C06": {
       "passed": 3,
       "total": 3,
-      "medianMs": 1917.86
+      "medianMs": 3006.88,
+      "medianRequestMs": 26.93
     },
     "C07": {
       "passed": 3,
       "total": 3,
-      "medianMs": 19.1
+      "medianMs": 25.81,
+      "medianRequestMs": 14.89
     },
     "C08": {
       "passed": 3,
       "total": 3,
-      "medianMs": 15.49
+      "medianMs": 19.49,
+      "medianRequestMs": 11.53
     },
     "C09": {
       "passed": 3,
       "total": 3,
-      "medianMs": 1524.57
+      "medianMs": 1815.4,
+      "medianRequestMs": 55.82
     },
     "C10": {
       "passed": 3,
       "total": 3,
-      "medianMs": 2441.18
+      "medianMs": 2819.14,
+      "medianRequestMs": 49.91
     }
   }
 }
