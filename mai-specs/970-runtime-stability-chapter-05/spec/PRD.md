@@ -4,7 +4,7 @@
 
 ## 背景与范围
 
-经营分析员从正在运行的任务切换网络后，希望从最后收到的事件继续看进度。暂停后点击继续，如果回执在传输途中丢失，客户端需要用原请求确认结果。第五篇基线同时保存 PostgreSQL 命令回执与有保留期限的 Redis 事件流。两者的生命周期不同。
+经营分析员从正在运行的任务切换网络后，希望从最后收到的事件继续看进度。暂停后点击继续，如果回执在传输途中丢失，客户端需要用原请求确认结果。第五篇基线同时保存 PostgreSQL 命令回执与有保留期限的 Redis 事件流。两者的生命周期不同。Agent 每个事件流最长保持 60 秒或 4 MiB 后结束，运行更久的任务一定会重连。Compass 自带的 Web 客户端用显式 after 重连，继续按钮每次生成新的请求 ID，不触发这两项故障；受影响的是按 SSE 规范自动携带 Last-Event-ID 重连的客户端（如浏览器 EventSource），以及按请求 ID 幂等重试的 API 调用方。
 
 本次选择事件续传与恢复回执两项。会话列表逐行查询最近 Run 的读放大作为第三项诊断，单列查询次数。依据为[作业原题](https://geekbang.feishu.cn/docx/Lf59dbpLFouRWmxajY4cSCCnnpc)和[基线标签](https://github.com/shanggqm/compass/releases/tag/lesson-23-checkpoint-20261122)。
 

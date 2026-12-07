@@ -77,7 +77,20 @@ async function writeScreenshots(before, after) {
     await capture(
       "resume-http.png",
       "恢复命令的 HTTP 访问日志",
-      `<p>第 1 轮 · Uvicorn 访问日志的请求行与状态，按首次恢复、相同请求、参数变化、其他身份的顺序截取。</p>${logs}`,
+      `<p>第 1 轮 · 从 Uvicorn 访问日志原文截取请求行与状态，按首次恢复、相同请求、参数变化、其他身份的顺序排列。</p>${logs}`,
+    );
+    const diagnostic = after.rounds[0].runTimeline;
+    const short = (v) => (v ? esc(String(v).slice(0, 8)) : "—");
+    const entries = diagnostic.entries
+      .map(
+        (e) =>
+          `<tr><td>${esc(e.occurredAt.slice(11, 23))}</td><td>${esc(e.kind)}</td><td>${esc(e.status)}</td><td>${esc(e.reasonCode ?? "—")}</td><td>${short(e.stepId)}</td><td>${short(e.epoch)}</td></tr>`,
+      )
+      .join("");
+    await capture(
+      "run-timeline.png",
+      "Agent Run Timeline 接口响应",
+      `<p>修复版第 1 轮 · <code>GET /v1/analysis/runs/{id}/timeline</code> · Run <code>${esc(diagnostic.runId)}</code> · 由接口原始 JSON 排版</p><table><thead><tr><th>时间 · UTC</th><th>类型</th><th>状态</th><th>原因</th><th>步骤</th><th>执行代</th></tr></thead><tbody>${entries}</tbody></table>`,
     );
     const rows = after.rounds[0].timeline;
     const table = rows
@@ -87,9 +100,9 @@ async function writeScreenshots(before, after) {
       )
       .join("");
     await capture(
-      "run-timeline.png",
-      "暂停、恢复与完成的 Run Timeline",
-      `<p>修复版第 1 轮 · 来自 SSE 的 run.upsert · Run <code>${esc(rows[0].runId)}</code></p><table><thead><tr><th>事件时间 · UTC</th><th>版本</th><th>Redis 游标</th><th>Run 状态</th><th>原因</th></tr></thead><tbody>${table}</tbody></table>`,
+      "run-events.png",
+      "同一 Run 的 SSE 状态事件",
+      `<p>修复版第 1 轮 · SSE 中的 run.upsert 报文 · Run <code>${esc(rows[0].runId)}</code> · 由原始报文排版</p><table><thead><tr><th>事件时间 · UTC</th><th>版本</th><th>Redis 游标</th><th>Run 状态</th><th>原因</th></tr></thead><tbody>${table}</tbody></table>`,
     );
   } finally {
     await browser.close();
@@ -120,10 +133,11 @@ function resultsTable(before, after) {
     .map(([key, label]) => {
       const a = before.summary[key],
         b = after.summary[key];
-      return `<tr><td>${key}</td><td>${label}</td><td>${a.passed}/${a.total}</td><td>${b.passed}/${b.total}</td><td>${a.medianMs.toFixed(1)}</td><td>${b.medianMs.toFixed(1)}</td></tr>`;
+      const ms = (v) => (v == null ? "—" : v.toFixed(1));
+      return `<tr><td>${key}</td><td>${label}</td><td>${a.passed}/${a.total}</td><td>${b.passed}/${b.total}</td><td>${ms(a.medianMs)}</td><td>${ms(b.medianMs)}</td><td>${ms(a.medianRequestMs)}</td><td>${ms(b.medianRequestMs)}</td></tr>`;
     })
     .join("");
-  return `<div class="table-wrap" tabindex="0"><table><thead><tr><th>用例</th><th>操作与结果</th><th>基线通过</th><th>修复通过</th><th>基线 / ms</th><th>修复 / ms</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-wrap" tabindex="0"><table><thead><tr><th>用例</th><th>操作与结果</th><th>基线通过</th><th>修复通过</th><th>场景基线 / ms</th><th>场景修复 / ms</th><th>关键请求基线 / ms</th><th>关键请求修复 / ms</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 async function build() {
@@ -169,7 +183,10 @@ async function build() {
   const dup = (d) =>
     d.rounds.reduce((s, r) => s + r.cases.C03.duplicatePackets + r.cases.C04.duplicatePackets, 0);
   const rootUrl = "https://github.com/I-am-Groot-Tree/compass";
-  const core = `${rootUrl}/commit/${after.revision}`,
+  const firstFix = "01d887712e8bf4edcd691917e6d10e1cb6311ae4";
+  const core = `${rootUrl}/commit/${firstFix}`,
+    followUp = `${rootUrl}/commit/${after.revision}`,
+    compare = `${rootUrl}/compare/${before.revision}...${after.revision}`,
     branch = `${rootUrl}/tree/homework/chapter-05`;
   const heading = (n, s) => `<h2 id="section-${n}">${s}</h2>`;
   const assets = documents
@@ -182,20 +199,21 @@ async function build() {
     const data = await readFile(join(feature, "test/evidence", file));
     return `<figure><a href="test/evidence/${file}"><img src="data:image/png;base64,${data.toString("base64")}" width="1200" alt="${alt}"></a><figcaption>${alt}　<a href="test/evidence/${file}">打开原图</a></figcaption></figure>`;
   }
-  const [logs, trace] = await Promise.all([
+  const [logs, trace, events] = await Promise.all([
     figure(
       "resume-http.png",
       "同一恢复命令在事件到期后的第二次请求，基线返回 409，修复版返回 200。",
     ),
     figure(
       "run-timeline.png",
-      "一次真实 Run 的发布事件，版本 6 到达暂停态，版本 9 恢复运行，版本 11 完成。",
+      "Agent 诊断接口返回的 Run Timeline：调度、步骤、执行尝试，以及暂停和恢复两条命令回执。",
     ),
+    figure("run-events.png", "同一 Run 推送给客户端的状态事件：先到达暂停态，再恢复运行并完成。"),
   ]);
   const steps = sourceTexts[documents.findIndex((d) => d.id === "implementation")]
     .split("## 本地复现")[1]
     .split("## 回退")[0];
-  const meta = `<p class="links"><a href="${branch}">作业分支</a><a href="${core}">核心提交 ${after.revision.slice(0, 7)}</a><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a></p>`;
+  const meta = `<p class="links"><a href="${branch}">作业分支</a><a href="${core}">核心提交 ${firstFix.slice(0, 7)}</a><a href="${followUp}">修正与回归测试 ${after.revision.slice(0, 7)}</a><a href="${compare}">相对基线的全部改动</a><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a></p>`;
   const body = [
     heading(1, "评测结果"),
     `<p>同一组 10 项用例在两个版本各运行 ${before.rounds.length} 轮。五项基线失败分别出现在断线续传、游标归属与恢复命令重试。修复版 ${passed(
@@ -205,17 +223,18 @@ async function build() {
     `<dl class="numbers"><div><dt>正常场景成功</dt><dd>${ratio(before, normal)} → ${ratio(after, normal)}</dd></div><div><dt>异常场景收敛</dt><dd>${ratio(before, boundary)} → ${ratio(after, boundary)}</dd></div><div><dt>重复事件包</dt><dd>${dup(before)} → ${dup(after)}</dd></div></dl>`,
     meta,
     heading(2, "三个问题的证据与处置"),
-    `<h3>断线后收到了已经确认的事件</h3><p>Agent 和 BFF 在帧上发出 Run ID 与原生 Redis 游标。客户端自动重连时将这个值放入 Last-Event-ID；基线从 URL 的 after 开始读，两次读取发生重叠。三轮中途重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C03.duplicatePackets, 0)} 个包，三轮尾部重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C04.duplicatePackets, 0)} 个。修复后，BFF 转发该头，Agent 先核对 Run 归属，再从确认位置的下一包开始读。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/api/sessions.py#L221">Agent 事件入口</a> · <a href="${rootUrl}/blob/${after.revision}/apps/web/src/server/http/durable-analysis-handler.ts#L192">BFF 转发</a></p>`,
-    `<h3>“继续”已生效，延迟重试却得到错误</h3><p>暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis 流，返回 409 history_reload_required。修复版先复核身份并查 PostgreSQL 的持久回执，三轮都返回原版本的 200 回执。同一请求 ID 修改参数仍被拒绝，首次恢复也继续核查检查点与流。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/runtime/commands.py#L23">命令回执与控制事务</a></p>`,
+    `<h3>断线后收到了已经确认的事件</h3><p>Agent 每个事件流最长保持 60 秒，运行更久的任务一定会重连。Agent 和 BFF 在帧上发出 Run ID 与原生 Redis 游标；按 SSE 规范自动重连的客户端（如浏览器 EventSource）会把这个值放入 Last-Event-ID，基线却仍从 URL 的 after 开始读，两次读取发生重叠。Compass 自带的 Web 客户端用显式 after 重连，不受影响。三轮中途重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C03.duplicatePackets, 0)} 个包，三轮尾部重连重复 ${before.rounds.reduce((sum, r) => sum + r.cases.C04.duplicatePackets, 0)} 个。修复后，BFF 转发该头，Agent 先核对 Run 归属，再从确认位置的下一包开始读。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/api/sessions.py#L220">Agent 事件入口</a> · <a href="${rootUrl}/blob/${after.revision}/apps/web/src/server/http/durable-analysis-handler.ts#L192">BFF 转发</a></p>`,
+    `<h3>“继续”已生效，延迟重试却得到错误</h3><p>暂停的 Run 已经继续并完成。客户端重发原命令时，基线先检查已到期的 Redis 流，返回 409 history_reload_required。修复版先复核身份并查 PostgreSQL 的持久回执，三轮都返回原版本的 200 回执。同一请求 ID 修改参数仍被拒绝，首次恢复也继续核查检查点与流。自带 Web 的继续按钮每次生成新请求 ID，受影响的是回执丢失后按原请求 ID 重试的 API 调用方。<a href="${rootUrl}/blob/${after.revision}/apps/agent/src/compass_agent/runtime/commands.py#L23">命令回执与控制事务</a> · <a href="${rootUrl}/blob/${after.revision}/apps/agent/tests/replica_e2e/runtime_e2e.py#L337">端到端回归测试</a></p>`,
     `<h3>会话列表每多一条会话，多一次数据库查询</h3><p>同一工作区分别读取 1 条、4 条会话，两版都执行了 2 次、5 次 SELECT。读者先分页会话，再逐条查询最新 Run。此项保留为后续改进：可以批量取得当页的最新 Run，并验证空会话与原排序。<a href="${rootUrl}/blob/${before.revision}/apps/agent/src/compass_agent/runtime/message_reader.py#L55">基线列表查询</a></p>`,
     heading(3, "十项用例的前后对照"),
-    `<p>通过数按独立环境中的三轮计算。耗时为客户端单项用例的中位数，含该用例内部的等待或轮询。C01 包含同一会话的两次 Run，C06 包含暂停与恢复。单项时长用于本机复现，不估算线上延迟。</p>`,
+    `<p>通过数按独立环境中的三轮计算。场景耗时是整个用例的中位数，包含提交、等待执行器到达断点、暂停和轮询状态，三轮之间波动较大；C06、C09、C10 的场景差异来自这些准备步骤。关键请求耗时只计被测的那次 HTTP 请求：C02～C05 为事件流请求，C06～C09 为恢复请求，C10 取两个并发请求中较慢的一个；C01 没有单一的关键请求。时长用于本机复现，不估算线上延迟。</p>`,
     resultsTable(before, after),
     `<p>异常收敛指响应与任务状态均符合预期。C08 两版都返回 409，只有修复版给出正确的 request_conflict。C09 检查新请求缺流后仍为 paused / parked。C10 校验并发返回同一回执，并从执行审计核对原计算和收尾各发生一次。</p>`,
     heading(4, "运行记录与时间线"),
     logs,
     trace,
-    `<p>截图来自第一轮实际 Uvicorn 访问日志与 SSE 的 run.upsert 报文。控制评测复用真实 API、PostgreSQL、Redis 和消费者，由可控执行器完成 190 × 2 = 380 分的确定性任务。C07 将终态的一小时 TTL 在本轮隔离环境缩短至 1 毫秒；C09 向已暂停的活动流注入丢失故障。</p>`,
+    events,
+    `<p>三张图都是把第一轮的原始记录排版后截图：Uvicorn 访问日志、Agent 诊断接口 <code>/runs/{id}/timeline</code> 的 JSON 响应，以及 SSE 中的 run.upsert 报文。原始数据保存在下方 JSON 中。控制评测复用真实 API、PostgreSQL、Redis 和消费者，由可控执行器完成 190 × 2 = 380 分的确定性任务。C07 将终态的一小时 TTL 在本轮隔离环境缩短至 1 毫秒；C09 向已暂停的活动流注入丢失故障。</p>`,
     `<h3>普通 Chat 单独实跑</h3><p>通过完整 Agent 执行器、LiteLLM 与本地 OpenAI 协议上游提交“${esc(chat.question)}”。运行状态为 <code>${esc(chat.status)}</code>，助手消息为 <code>${esc(chat.assistantStatus)}</code>，实际回答为“${esc(chat.answer)}”。三天演示数据已从数据库读回，共 ${chat.demo.orders} 单。<a href="test/ordinary.json">普通 Run 记录</a></p>`,
     `<p class="links"><a href="test/baseline.json">基线三轮原始 JSON</a><a href="test/improved.json">修复版三轮原始 JSON</a><a href="${branch}/${relative(root, feature)}/test">评测脚本与证据目录</a></p>`,
     heading(5, "SDD 设计与验收资产"),

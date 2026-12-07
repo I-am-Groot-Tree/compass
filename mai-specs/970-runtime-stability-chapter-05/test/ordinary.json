@@ -1,8 +1,8 @@
 {
-  "revision": "01d887712e8bf4edcd691917e6d10e1cb6311ae4",
+  "revision": "c04269d009411433f4cfb81f6cf8fdae9ccb497b",
   "question": "经营问答：当前工作区能核实各区域的销售额吗？",
-  "runId": "e106c624-8ca9-4ffd-8c76-4c23397d1f84",
-  "sessionId": "60c145f8-f377-45b6-b72a-33cff2b98b7b",
+  "runId": "b3bb1ea6-9972-4896-9f83-96bbff584cc4",
+  "sessionId": "3bd43084-444a-41b5-b038-745b62a355b7",
   "submitHttp": 202,
   "status": "completed",
   "reason": null,
@@ -19,49 +19,49 @@
     "days": 3
   },
   "modelCalls": [
-    "fixture deepseek-flash tools  source False schema True",
     "fixture deepseek-v4-pro tools  source False schema False",
+    "fixture deepseek-flash tools  source False schema True",
     "fixture deepseek-v4-pro tools create_workflow,schedule_read,schedule_write,sub_agent,todo_write source False schema False"
   ],
   "timeline": [
     {
-      "at": "2026-12-07T08:01:14.469065+00:00",
-      "seq": "1796630475107-3",
+      "at": "2026-12-07T09:22:11.927302+00:00",
+      "seq": "1796635332396-3",
       "status": "created"
     },
     {
-      "at": "2026-12-07T08:01:15.150672+00:00",
-      "seq": "1796630475373-1",
+      "at": "2026-12-07T09:22:12.517629+00:00",
+      "seq": "1796635332751-1",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:15.486476+00:00",
-      "seq": "1796630475696-0",
+      "at": "2026-12-07T09:22:12.973171+00:00",
+      "seq": "1796635333132-0",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:15.527912+00:00",
-      "seq": "1796630475739-0",
+      "at": "2026-12-07T09:22:13.019945+00:00",
+      "seq": "1796635333180-0",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:15.780334+00:00",
-      "seq": "1796630475998-4",
+      "at": "2026-12-07T09:22:13.290697+00:00",
+      "seq": "1796635333459-4",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:15.919311+00:00",
-      "seq": "1796630476128-0",
+      "at": "2026-12-07T09:22:13.448073+00:00",
+      "seq": "1796635333607-0",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:16.167777+00:00",
-      "seq": "1796630476374-3",
+      "at": "2026-12-07T09:22:13.726825+00:00",
+      "seq": "1796635333882-3",
       "status": "running"
     },
     {
-      "at": "2026-12-07T08:01:16.194854+00:00",
-      "seq": "1796630476406-2",
+      "at": "2026-12-07T09:22:13.752499+00:00",
+      "seq": "1796635333916-2",
       "status": "completed"
     }
   ]

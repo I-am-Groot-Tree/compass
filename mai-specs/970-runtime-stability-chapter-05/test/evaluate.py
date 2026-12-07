@@ -89,8 +89,28 @@ def run_round(directory, number):
             )
         )
 
-        def record(case, passed, start, **observed):
-            cases[case] = {"passed": bool(passed), "ms": milliseconds(start), **observed}
+        def record(case, passed, start, request_ms=None, **observed):
+            cases[case] = {
+                "passed": bool(passed),
+                "ms": milliseconds(start),
+                "requestMs": request_ms,
+                **observed,
+            }
+
+        diagnostics = {
+            "Authorization": headers["Authorization"],
+            "X-Compass-Context": base64.urlsafe_b64encode(
+                json.dumps(
+                    {
+                        "actor_user_id": api.actor_a,
+                        "scope": {"kind": "platform"},
+                        "purpose": "runtime_diagnostics",
+                    }
+                ).encode()
+            )
+            .decode()
+            .rstrip("="),
+        }
 
         def submit(question, session=None):
             command = {"requestId": str(uuid4()), "selection": model, "question": question}
@@ -185,7 +205,9 @@ def run_round(directory, number):
         receipt, event_id, prefix = pause_at_boundary()
         rid = receipt["runId"]
         cmd = new_command(rid)
+        sent = time.perf_counter()
         accepted = body(post(rid, "resume", cmd), 200)
+        resume_ms = milliseconds(sent)
         row = api.status(rid, "completed", "done")
         final_answer = answer(projected(receipt, "completed"))
         counts = {name: len(api.audit(rid, name)) for name in ("calculated", "finished")}
@@ -194,10 +216,14 @@ def run_round(directory, number):
             final_answer == ["验收汇总金额 380 分。"]
             and counts == {"calculated": 1, "finished": 1},
             start,
+            resume_ms,
             runId=rid,
             claims=row["claim_count"],
             effects=counts,
             receipt=accepted,
+        )
+        run_timeline = body(
+            client.get(f"{url}/v1/analysis/runs/{rid}/timeline", headers=diagnostics), 200
         )
         stream_url = endpoint(rid, "events")
         _, frame_ids, packets, _ = get_frames(client, stream_url, headers)
@@ -219,6 +245,7 @@ def run_round(directory, number):
                 key,
                 status == 200 and actual == expected,
                 start,
+                milliseconds(start),
                 runId=rid,
                 http=status,
                 after=(query or {}).get("after"),
@@ -240,6 +267,7 @@ def run_round(directory, number):
             "C05",
             (status, code) == (422, "cursor_invalid") and not received,
             start,
+            milliseconds(start),
             runId=rid,
             http=status,
             error=code,
@@ -266,6 +294,7 @@ def run_round(directory, number):
         ):
             start = time.perf_counter()
             response = post(rid, "resume", command)
+            request_ms = milliseconds(start)
             value = response.json()
             error = value.get("error", {}).get("code")
             same = value == accepted
@@ -284,6 +313,7 @@ def run_round(directory, number):
                 key,
                 expected and stable,
                 start,
+                request_ms,
                 runId=rid,
                 http=response.status_code,
                 error=error,
@@ -303,11 +333,13 @@ def run_round(directory, number):
 
         def replay():
             barrier.wait(timeout=5)
-            return post(crid, "resume", shared)
+            sent = time.perf_counter()
+            return post(crid, "resume", shared), milliseconds(sent)
 
         with ThreadPoolExecutor(2) as pool:
             futures = [pool.submit(replay) for _ in range(2)]
-            replies = [future.result(timeout=15) for future in futures]
+            timed = [future.result(timeout=15) for future in futures]
+        replies = [reply for reply, _ in timed]
         row = api.status(crid, "completed", "done")
         counts = {name: len(api.audit(crid, name)) for name in ("calculated", "finished")}
         record(
@@ -317,6 +349,7 @@ def run_round(directory, number):
             and counts == {"calculated": 1, "finished": 1}
             and row["claim_count"] == 2,
             start,
+            max(elapsed for _, elapsed in timed),
             runId=crid,
             http=[x.status_code for x in replies],
             sameReceipt=replies[0].json() == replies[1].json(),
@@ -327,7 +360,9 @@ def run_round(directory, number):
         paused, _, _ = pause_at_boundary()
         pr = paused["runId"]
         ttl = expire(pr, terminal=False)
+        sent = time.perf_counter()
         response = post(pr, "resume", new_command(pr))
+        request_ms = milliseconds(sent)
         row = api.run(pr)
         code = response.json().get("error", {}).get("code")
         record(
@@ -337,6 +372,7 @@ def run_round(directory, number):
             and row["claim_count"] == 1
             and not api.audit(pr, "finished"),
             start,
+            request_ms,
             runId=pr,
             http=response.status_code,
             error=code,
@@ -378,6 +414,7 @@ def run_round(directory, number):
             "round": number,
             "cases": dict(sorted(cases.items())),
             "timeline": timeline,
+            "runTimeline": run_timeline,
             "executorAudit": audit,
             "accessLog": log,
             "otherOwnerHttp": other.status_code,
@@ -407,10 +444,12 @@ def main():
     result["summary"] = {}
     for key in sorted(rows[0]):
         values = [r[key] for r in rows]
+        requests = [v["requestMs"] for v in values if v["requestMs"] is not None]
         result["summary"][key] = {
             "passed": sum(v["passed"] for v in values),
             "total": len(values),
             "medianMs": statistics.median(v["ms"] for v in values),
+            "medianRequestMs": statistics.median(requests) if requests else None,
         }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")

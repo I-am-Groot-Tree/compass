@@ -3,9 +3,10 @@
 ## 切片与提交
 
 1. 从远端标签 `lesson-23-checkpoint-20261122` 创建 `homework/chapter-05`。核对标签指向 `98bda8b366dcb99a4c3b11445e6615674d2ded0d`。安装冻结依赖，独立启动 PostgreSQL 17、Redis 8 与 Agent，执行 0018 迁移、导入三天演示数据并发布随包提示词。
-2. 使用 `@easyuseai/my-ai-infra@0.0.16` 的 `mai init`、`mai sync` 和 `mai doctor` 建立并检查本地 SDD 入口。检查输出为 `healthy: true`、`issues: []`。用 `my-create-feature/scripts/init-feature.mjs` 的预检与正式入口创建标准规格 970，由独立测试任务对照 PRD 和设计编写用例。相关资产与第一次三轮评测见[规格与基线证据提交](https://github.com/I-am-Groot-Tree/compass/commit/284937b)。
+2. 使用 `@easyuseai/my-ai-infra@0.0.16` 的 `mai init`、`mai sync` 和 `mai doctor` 建立并检查本地 SDD 入口。同步后检查输出为 `healthy: true`、`issues: []`；同步产生的本地改动不提交，原因见下文“本地复现”一节。用 `my-create-feature/scripts/init-feature.mjs` 的预检与正式入口创建标准规格 970，由独立测试任务对照 PRD 和设计编写用例。相关资产与第一次三轮评测见[规格与基线证据提交](https://github.com/I-am-Groot-Tree/compass/commit/284937b)。
 3. 用实际返回的 SSE id、真实 Redis TTL 与 PostgreSQL 回执复现故障。BFF 的新回归在修复前得到空事件头。修复版本处理 BFF 转发、Agent 游标校验、控制回执读取与并发时的调度判定。详情见[核心提交](https://github.com/I-am-Groot-Tree/compass/commit/01d887712e8bf4edcd691917e6d10e1cb6311ae4)。
 4. 重新生成公开 OpenAPI 和 Web 类型，分别执行 Agent、Web 的 lint、类型检查、测试及构建。用同一评测驱动重跑三轮。统计与原始记录见[验收记录](test/ACCEPTANCE.md)。
+5. 复核后提交[修正与回归测试](https://github.com/I-am-Groot-Tree/compass/commit/c04269d)。恢复预检改为不加行锁的归属读取；`Last-Event-ID` 的 Run 前缀按 UUID 比较。仓库内新增真实进程的端到端回归和事件 ID 单元用例。CI 授权桩补齐 `runEnvironment` 与能力授权，两个副本测试都先发布提示词基线；基线上原有副本测试因缺少这两项在提交时得到 503。评测驱动增加关键请求耗时和 Run Timeline 接口采集，两版各重跑三轮。
 
 ## 环境与运行边界
 
@@ -47,7 +48,13 @@ node "$feature/report/build.mjs"
 node "$feature/report/verify.mjs"
 ```
 
-如需检查本地已安装的 SDD 入口，在本地作业仓库执行以下命令。已有项目规则保存在标签自带的 docs/agent-rules.md。初始化时，若新版工具生成空的规则入口，沿用该正文后执行同步。
+仓库内的端到端回归同样启动真实 Agent、PostgreSQL 与 Redis 容器：
+
+```bash
+PYTHONPATH=apps/agent/tests/replica_e2e uv run --locked pytest -q apps/agent/tests/replica_e2e/runtime_e2e.py
+```
+
+如需检查本地已安装的 SDD 入口，在本地作业仓库执行以下命令。已有项目规则保存在标签自带的 docs/agent-rules.md。初始化时，若新版工具生成空的规则入口，沿用该正文后执行同步。0.0.16 同步时会把 `AGENTS.md` 改为指向 `.agents/rules/AGENTS.md`，并更新 `.gitignore` 的托管段。仓库把 `/.agents/` 作为本地配置整体忽略，提交这两处会让新克隆的 `AGENTS.md` 指向不存在的文件，因此它们只留在本地。未同步时 `mai doctor` 会把这两项列为待处理。
 
 ```bash
 npm install --global @easyuseai/my-ai-infra@0.0.16
@@ -60,4 +67,4 @@ mai doctor
 
 ## 回退
 
-核心提交只改变请求处理、行为测试、说明及派生契约。恢复上一版代码即可回退。已有数据继续沿用 0018，PostgreSQL 命令回执与 Redis 游标格式保持兼容。
+两个代码提交只改变请求处理、行为测试、测试桩、说明及派生契约。恢复上一版代码即可回退。已有数据继续沿用 0018，PostgreSQL 命令回执与 Redis 游标格式保持兼容。
