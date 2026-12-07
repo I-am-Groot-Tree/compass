@@ -13855,6 +13855,24 @@
             }
           },
           {
+            "description": "Last received SSE frame ID (<runId>:<seq>), taking precedence over after.",
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last received SSE frame ID (<runId>:<seq>), taking precedence over after.",
+              "title": "Last-Event-Id"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,

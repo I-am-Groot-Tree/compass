@@ -189,12 +189,14 @@ export async function handleDurableAnalysis(request: Request, token: string) {
     if (!contract)
       for (const [key, value] of Object.entries(command))
         target.searchParams.set(key, String(value));
+    const lastEventId = streaming && request.headers.get("Last-Event-ID");
     const upstream = await fetch(target, {
       method: request.method,
       cache: "no-store",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(streaming ? 65000 : 15000)]),
       headers: {
         Authorization: `Bearer ${serviceToken}`,
+        ...(lastEventId ? { "Last-Event-ID": lastEventId } : {}),
         "X-Compass-Context": Buffer.from(JSON.stringify(context)).toString("base64url"),
         "Content-Type": "application/json",
       },

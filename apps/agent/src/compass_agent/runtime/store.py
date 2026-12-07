@@ -201,6 +201,10 @@ class RuntimeStore:
         ]
         lock_id = int(digest(identity)[:16], 16) - 2**63
         tx.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_id})
+        return self.find_command(tx, context, request_id, payload)
+
+    @staticmethod
+    def find_command(tx, context, request_id, payload):
         previous = tx.scalar(
             select(AgentCommand).where(
                 AgentCommand.tenant_id == context.scope.tenant_id,

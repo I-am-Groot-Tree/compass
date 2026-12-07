@@ -16,13 +16,32 @@ from compass_agent.runtime.run_scheduler import ACTIVE_JOBS
 from compass_agent.runtime.store import TERMINAL, canceled_execution, now, owner_filter
 
 
+def control_payload(run_id, kind, command):
+    return {"kind": kind, "runId": str(run_id), **command.model_dump(mode="json", by_alias=True)}
+
+
+def inspect_resume(store, run_id, command, context):
+    """Read the owned Run and any committed receipt before checking transient resources."""
+    with store.transaction() as tx:
+        _, run = store.lock(tx, run_id, context)
+        saved = store.find_command(
+            tx, context, command.request_id, control_payload(run_id, "resume", command)
+        )
+        return run, saved.response if saved is not None else None
+
+
 def control(store, run_id, kind, command, context):
-    payload = {"kind": kind, "runId": str(run_id), **command.model_dump(mode="json", by_alias=True)}
+    receipt, _ = control_once(store, run_id, kind, command, context)
+    return receipt
+
+
+def control_once(store, run_id, kind, command, context):
+    payload = control_payload(run_id, kind, command)
     with store.transaction(admission=kind == "resume") as tx:
         old = store.command(tx, context, command.request_id, payload)
         session, run = store.lock(tx, run_id, context)
         if old:
-            return old.response
+            return old.response, False
         if run.version != command.expected_version:
             raise ModelError("version_conflict", 409, run.version)
         if run.status in TERMINAL:
@@ -118,7 +137,7 @@ def control(store, run_id, kind, command, context):
         store.record_command(
             tx, context, command.request_id, kind, payload, session.id, run.id, result
         )
-        return result
+        return result, True
 
 
 def context_reset(store, session_id, command, context):

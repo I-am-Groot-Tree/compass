@@ -229,6 +229,32 @@ describe("scheduled Run BFF contract", () => {
     );
   }
 
+  it("forwards the browser's last event ID and streams only the upstream suffix", async () => {
+    const protocol = new RuntimeProtocol();
+    protocol.begin();
+    const checkpoint = protocol.delta("0-0")!.cursors[0].seq;
+    const eventId = `${runtimeIds.run}:${checkpoint}`;
+    protocol.complete();
+    const suffix = protocol.delta(checkpoint)!;
+    const finalId = `${runtimeIds.run}:${suffix.cursors[0].seq}`;
+    const frame = `id: ${finalId}\nevent: agent\ndata: ${JSON.stringify(suffix)}\n\n`;
+    mocks.fetch.mockResolvedValueOnce(
+      new Response(frame, { headers: { "Content-Type": "text/event-stream" } }),
+    );
+    const response = await handleDurableAnalysis(
+      new Request(
+        `${origin}/api/web/v1/analysis/runs/${runtimeIds.run}/events?${new URLSearchParams(scope)}&after=0-0`,
+        {
+          headers: { "Last-Event-ID": eventId },
+        },
+      ),
+      token,
+    );
+    expect(response.status).toBe(200);
+    expect(new Headers(mocks.fetch.mock.calls[0][1].headers).get("Last-Event-ID")).toBe(eventId);
+    expect(await response.text()).toBe(frame);
+  });
+
   it("returns safe 429 backpressure without exposing upstream text or retrying admission", async () => {
     mocks.fetch.mockResolvedValue(
       Response.json(

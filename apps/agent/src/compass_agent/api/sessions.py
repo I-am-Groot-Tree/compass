@@ -5,13 +5,13 @@ from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from compass_agent.api.runs import Executor, RunContext
 from compass_agent.context_runtime.source_access import project_sources
 from compass_agent.models.errors import ModelError
-from compass_agent.runtime.commands import context_reset, control
+from compass_agent.runtime.commands import context_reset, control_once, inspect_resume
 from compass_agent.runtime.durable_service import DurableRuntime
 from compass_agent.runtime.journal import ExecutionJournal
 from compass_agent.runtime.public_projection import stream_position
@@ -218,9 +218,26 @@ async def delete_session(
 
 
 @router.get("/runs/{run_id}/events", response_class=StreamingResponse)
-async def events(run_id: UUID, context: RunContext, service: Runtime, after: str = "0-0"):
+async def events(
+    run_id: UUID,
+    context: RunContext,
+    service: Runtime,
+    after: str = "0-0",
+    last_event_id: Annotated[
+        str | None,
+        Header(
+            alias="Last-Event-ID",
+            description="Last received SSE frame ID (<runId>:<seq>), taking precedence over after.",
+        ),
+    ] = None,
+):
     visibility = await service.access.visibility(context)
     run = await asyncio.to_thread(service.store.read_run, run_id, context)
+    if last_event_id:
+        frame_run, separator, seq = last_event_id.partition(":")
+        if separator != ":" or frame_run != str(run_id):
+            raise ModelError("cursor_invalid", 422)
+        after = seq
     live_since = (
         datetime.now(UTC).isoformat()
         if run.config_snapshot.get("contextRuntime") and run.status not in TERMINAL
@@ -331,14 +348,29 @@ async def reset(
 async def apply_control(run_id, kind, command, context, service, executor=None):
     await service.access.check(context)
     if kind == "resume":
-        run = await asyncio.to_thread(service.store.read_run, run_id, context)
+        run, saved = await asyncio.to_thread(
+            inspect_resume, service.store, run_id, command, context
+        )
+        if saved is not None:
+            return saved
         journal = ExecutionJournal(service.store, service.publisher, run_id, run.execution_epoch)
-        await asyncio.to_thread(journal.validate_checkpoint)
-        await service.streams.validate(run)
-    receipt = await asyncio.to_thread(control, service.store, run_id, kind, command, context)
+        try:
+            await asyncio.to_thread(journal.validate_checkpoint)
+            await service.streams.validate(run)
+        except ModelError:
+            # A concurrent retry may have committed while this request checked the old state.
+            _, saved = await asyncio.to_thread(
+                inspect_resume, service.store, run_id, command, context
+            )
+            if saved is not None:
+                return saved
+            raise
+    receipt, applied = await asyncio.to_thread(
+        control_once, service.store, run_id, kind, command, context
+    )
     if kind == "cancel" and run_id in service.controls:
         service.controls[run_id].request_stop("user")
-    if kind == "resume" and executor is not None:
+    if kind == "resume" and applied and executor is not None:
         service.schedule(run_id, executor, context)
     return receipt
 

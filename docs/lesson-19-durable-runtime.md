@@ -27,6 +27,8 @@ pnpm dev -F web -F agent
 
 - Agent 主库保存会话、步骤、逻辑和物理尝试、Checkpoint、Outbox、命令回执、工具绑定、产物、草稿、审批和动作。模型实际输入/输出加密保存在模型调用层；Checkpoint 保存私有续接状态。
 - 关键状态先提交 PostgreSQL Outbox，再写 Redis 并完成整批投影；Message 与 SSE 使用同一 `AgentResponse v2`。原生 Stream ID 以整数对比较。活动流不设 TTL，终态完成投影后保留一小时；更久的历史从 Message 加载。
+- 断线后可用 `after=<seq>` 续传，也可将服务端 SSE 帧的完整 `id` 放入 `Last-Event-ID`。同一 Run 的事件头优先于 URL 游标，从该位置的下一个包开始读取。
+- 恢复命令在回执丢失时可重发原始 `requestId` 和 `expectedVersion`。当前授权通过且载荷一致时返回首次受理的原回执；事件流到期后仍可确认。首次恢复继续校验检查点和事件流。
 - 单 Agent owner 通过数据库 advisory lock 获取执行权。重启后已运行任务显示待恢复，用户显式继续；恢复校验 Checkpoint、绑定、已接受结果与产物摘要。已派发且结果未知的调用进入核对，禁止重复派发。
 - QuickJS 从冻结脚本和参数重建宿主调用，已完成调用使用原结果和交付顺序。日期和随机序列固定，模型/工具费用及运行时间保留预算记录。
 - CSV、PNG 与工作流保存邀请由主库保存；下载持续校验身份和归属。草稿与成功终态同事务提交，保存沿用工作流资产摘要去重。

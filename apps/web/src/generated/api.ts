@@ -6604,6 +6604,8 @@ export interface operations {
                 after?: string;
             };
             header?: {
+                /** @description Last received SSE frame ID (<runId>:<seq>), taking precedence over after. */
+                "Last-Event-ID"?: string | null;
                 authorization?: string | null;
                 "x-compass-context"?: string | null;
             };
