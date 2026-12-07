@@ -538,7 +538,7 @@
         <details class="lesson-toc">
           <summary>章节目录</summary>
           <nav aria-label="章节目录">
-            <a href="#section-1">三个可复现的问题</a><a href="#section-2">从最后一个已收事件继续</a
+            <a href="#section-1">五个可复现的问题</a><a href="#section-2">从最后一个已收事件继续</a
             ><a href="#section-3">先确认命令是否已经执行</a><a href="#section-4">验证与复现</a>
           </nav>
         </details>
@@ -552,7 +552,7 @@
           >需求说明</a
         >。
       </p>
-      <h2 id="section-1">三个可复现的问题</h2>
+      <h2 id="section-1">五个可复现的问题</h2>
       <div class="table-wrap" tabindex="0">
         <table>
           <thead>
@@ -594,12 +594,41 @@
                 LATERAL 子查询或批量查询一次读取，保留现有排序和空会话。此项只记录。
               </td>
             </tr>
+            <tr>
+              <td>暂停后立刻继续</td>
+              <td>
+                客户端一收到 paused 的 run.upsert 就用其中版本恢复，两版 18 次全部得到 409（17 次
+                state_conflict、1 次 version_conflict），作业多为 reclaiming；下一版状态在 67～679
+                毫秒后到达，再次恢复全部成功
+              </td>
+              <td>
+                worker 到达暂停边界时 release 先发布 paused，执行槽排空后才把作业置为 parked
+                并再发一版。enqueue 只接受 parked 作业；Web 的“继续”按钮只看 status 与
+                reasonCode，客户端只对暂停和取消重试。可在 reclaiming 期间记录恢复意图、parked
+                时直接转 ready，或在 parked 前用单独原因码并禁用按钮。此项只记录。
+              </td>
+            </tr>
+            <tr>
+              <td>Redis 写满</td>
+              <td>
+                把隔离 Redis 上限设为当前用量加 2 KB 后提交，两版 6 次均返回 202；10 秒后仍为
+                created / ready、领取 0 次，1 条 outbox 未投递，Redis 拒绝 17～18 次 OOM
+                写入，/readyz 为 200，Agent 无访问日志以外的输出；解除上限后 0.6～1.3 秒自动完成
+              </td>
+              <td>
+                部署配置为 256 MB、noeviction；未结束 Run 的流不设
+                TTL，只有终态流一小时后过期。分布式投递用 gather(return_exceptions=True)
+                丢弃异常，claim 跳过仍有未投递 outbox 的
+                Run，就绪检查不反映投递失败。可记录投递异常和最老未投递时间，持续失败时让就绪与受理返回
+                503，限制未结束流或按需从 PostgreSQL 重建，并对 Redis 内存告警。此项只记录。
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
       <p>
         第三项的查询次数来自 SQLAlchemy 在真实 PostgreSQL
-        连接上的执行事件。它会随页长增加往返次数，实际延迟受部署网络影响。前两项在单个用户操作上即可看到错误结果，优先修复。
+        连接上的执行事件。它会随页长增加往返次数，实际延迟受部署网络影响。第四项有可靠的绕过方式（稍后再点一次），第五项需要先确定容量与准入策略，两者都只诊断。前两项在单个用户操作上即可看到错误结果且改动范围小，优先修复。
       </p>
       <h2 id="section-2">从最后一个已收事件继续</h2>
       <p>
