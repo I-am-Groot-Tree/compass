@@ -360,6 +360,41 @@ def test_parked_task_keeps_backlog_and_resume_reuses_reserved_position(engine):
     asyncio.run(scenario())
 
 
+def test_resume_while_pause_boundary_drains_queues_after_reclaim(engine):
+    async def scenario():
+        async with runtime_service(engine) as runtime:
+            first = await submit(runtime)
+            worker = ConsumerSlot("worker-a", uuid4())
+            grant = await claim(runtime, worker, first)
+            await checkpoint(runtime, first, grant.epoch)
+            control(runtime.store, first, "pause", control_command(runtime, first), owner())
+            # The worker stops at the pause boundary before the supervisor drains its slot.
+            await runtime.pause_interrupted(first, grant.epoch, "user_paused")
+            assert job(engine, first).status == "reclaiming"
+            draining = runtime.store.read_run(first)
+            assert (draining.status, draining.reason_code) == ("paused", "user_paused")
+            resumed = control_command(runtime, first)
+            receipt = control(runtime.store, first, "resume", resumed, owner())
+            assert control(runtime.store, first, "resume", resumed, owner()) == receipt
+            with pytest.raises(ModelError, match="state_conflict"):
+                control(runtime.store, first, "resume", control_command(runtime, first), owner())
+            run = runtime.store.read_run(first)
+            assert run.control_intent is None and run.reason_code == "queued"
+            assert job(engine, first).status == "reclaiming"
+            await runtime.recover_scheduled()
+            assert job(engine, first).status == "ready"
+            run = runtime.store.read_run(first)
+            assert (run.status, run.reason_code, run.recovery_status) == (
+                "paused",
+                "queued",
+                "ready",
+            )
+            await runtime.publisher.flush(first)
+            assert (await claim(runtime, worker, first)).run_id == first
+
+    asyncio.run(scenario())
+
+
 def test_resume_reuses_original_constraints_and_remaining_active_time(engine):
     async def scenario():
         async with runtime_service(engine) as runtime:

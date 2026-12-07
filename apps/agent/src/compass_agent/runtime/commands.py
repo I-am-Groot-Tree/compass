@@ -71,9 +71,10 @@ def control_once(store, run_id, kind, command, context):
                 raise ModelError("resume_blocked", 409)
             if not store.ready:
                 raise ModelError("runtime_unavailable", 503)
+            user_pause = run.control_intent == "pause" and run.reason_code == "user_paused"
             run.control_intent, run.reason_code = None, None
             if store.scheduler:
-                events.append(store.scheduler.enqueue(tx, session, run))
+                events.append(store.scheduler.enqueue(tx, session, run, user_pause=user_pause))
         elif kind == "cancel":
             run.status, run.control_intent = "cancelling", None
             job = store.scheduler.job(tx, run.id) if store.scheduler else None

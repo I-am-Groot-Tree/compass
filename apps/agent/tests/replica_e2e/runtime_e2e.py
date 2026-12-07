@@ -334,24 +334,29 @@ def frames(api, url, identifier, *, after=None, event_id=None, first=False):
     return 200, None, ids, packets
 
 
+def single_agent(stack, client, directory):
+    """Start one real Agent with its own PostgreSQL, Redis and authorization stub."""
+    runtime = IsolatedRuntime(stack, directory)
+    publish_prompts(runtime)
+    authz, _ = runtime.http("authz", "runtime_e2e_host:support")
+    ready(client, authz, "/openapi.json")
+    url, agent = runtime.http(
+        "agent",
+        "runtime_e2e_host:create_agent",
+        factory=True,
+        COMPASS_WEB_AUTHZ_URL=f"{authz}/authorize",
+    )
+    ready(client, url, "/readyz")
+    api = BusinessAPI(runtime, client)
+    return runtime, url, agent, api, api.provider(url)
+
+
 def test_event_cursor_and_resume_receipt_replay():
     output = Path(os.environ.get("COMPASS_ACCEPTANCE_RESULTS", ROOT / "work/ci/lesson20-runtime"))
     directory = output / uuid4().hex[:8]
     directory.mkdir(parents=True)
     with ExitStack() as stack, httpx.Client(timeout=12, trust_env=False) as client:
-        runtime = IsolatedRuntime(stack, directory)
-        publish_prompts(runtime)
-        authz, _ = runtime.http("authz", "runtime_e2e_host:support")
-        ready(client, authz, "/openapi.json")
-        url, agent = runtime.http(
-            "agent",
-            "runtime_e2e_host:create_agent",
-            factory=True,
-            COMPASS_WEB_AUTHZ_URL=f"{authz}/authorize",
-        )
-        ready(client, url, "/readyz")
-        api = BusinessAPI(runtime, client)
-        model = api.provider(url)
+        runtime, url, agent, api, model = single_agent(stack, client, directory)
         redis = stack.enter_context(
             Redis.from_url(
                 runtime.environment["COMPASS_REDIS_URL"],
@@ -439,3 +444,54 @@ def test_event_cursor_and_resume_receipt_replay():
         row = api.run(run)
         assert (row["status"], row["job_status"], row["claim_count"]) == ("paused", "parked", 1)
         assert effects(run) == [1, 0]
+
+
+def test_resume_while_pause_boundary_drains():
+    """A resume sent on the first paused event is kept until the worker slot drains."""
+    output = Path(os.environ.get("COMPASS_ACCEPTANCE_RESULTS", ROOT / "work/ci/lesson20-runtime"))
+    directory = output / uuid4().hex[:8]
+    directory.mkdir(parents=True)
+    with ExitStack() as stack, httpx.Client(timeout=12, trust_env=False) as client:
+        _, url, agent, api, model = single_agent(stack, client, directory)
+
+        def control(identifier, action, version):
+            return client.post(
+                url + f"{RUNS}/{identifier}/{action}",
+                headers=api.headers(api.actor_a),
+                json={"requestId": str(uuid4()), "expectedVersion": version},
+            )
+
+        def intent(identifier):
+            return api.query(
+                "SELECT reason_code, control_intent FROM agent_run WHERE id=%s", identifier
+            )
+
+        run = api.submit(url, api.actor_a, model)["runId"]
+        api.held(run, agent)
+        # Hold the recovery claim, as a supervisor that is still draining the old task does.
+        api.query(
+            "UPDATE agent_run_job SET recovery_token=%s, "
+            "recovery_expires_at=clock_timestamp() + interval '1 hour' WHERE run_id=%s",
+            uuid4(),
+            run,
+        )
+        body(control(run, "pause", api.run(run)["version"]), 200)
+        (directory / f"release-{run}").touch()
+        draining = api.status(run, "paused", "reclaiming")
+        assert intent(run) == {"reason_code": "user_paused", "control_intent": "pause"}
+
+        receipt = body(control(run, "resume", draining["version"]), 200)
+        assert (receipt["status"], receipt["version"]) == ("paused", draining["version"] + 1)
+        queued = api.run(run)
+        assert (queued["job_status"], queued["claim_count"]) == ("reclaiming", 1)
+        assert intent(run) == {"reason_code": "queued", "control_intent": None}
+        repeated = body(control(run, "resume", queued["version"]), 409)
+        assert repeated["error"]["code"] == "state_conflict"
+
+        api.query(
+            "UPDATE agent_run_job SET recovery_expires_at=clock_timestamp() WHERE run_id=%s", run
+        )
+        done = api.status(run, "completed", "done")
+        assert done["claim_count"] == 2
+        assert [len(api.audit(run, kind)) for kind in ("calculated", "finished")] == [1, 1]
+        api.result(url, done["session_id"])

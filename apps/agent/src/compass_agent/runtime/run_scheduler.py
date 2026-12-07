@@ -124,8 +124,13 @@ class RunScheduler:
         ):
             raise ModelError("runtime_backpressure", 429, reason_code="runtime_tenant_backpressure")
 
-    def enqueue(self, tx, session, run, *, initial=False):
+    def enqueue(self, tx, session, run, *, initial=False, user_pause=False):
         job = self.job(tx, run.id)
+        if job is not None and job.status == "reclaiming" and user_pause:
+            # The worker stopped at the user's pause boundary and its slot is still draining.
+            # Without the pause intent, settle_reclaimed makes the job ready instead of parked.
+            run.control_intent, run.reason_code = None, "queued"
+            return self.event(run, job, "queued")
         if job is None:
             self.require_capacity(tx, session.tenant_id)
             if tx.get(AgentTenantSchedule, session.tenant_id) is None:
