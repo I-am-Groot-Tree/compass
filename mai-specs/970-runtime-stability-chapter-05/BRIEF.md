@@ -2,7 +2,7 @@
 
 | 项         | 值                            |
 | ---------- | ----------------------------- |
-| Phase      | dev                           |
+| Phase      | done                          |
 | Profile    | standard                      |
 | 优先级     | P1                            |
 | 负责人     | yimeng                        |
@@ -23,3 +23,4 @@
 ## 上下文索引
 
 - [素材索引](context/_INDEX.md)
+- [作业评测报告](index.html)与[验收记录](test/ACCEPTANCE.md)。2026-12-07 两版各完成三轮对照，个人 Fork 的 Pages 已通过未登录访问核验。

@@ -129,6 +129,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="compass-ch05-chat-") as name:
         result = run(Path(name))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(result["status"], result["assistantStatus"], len(result["modelCalls"]), result["reason"])
     raise SystemExit(

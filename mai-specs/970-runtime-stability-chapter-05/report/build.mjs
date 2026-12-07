@@ -142,7 +142,10 @@ async function build() {
   async function shell(title, subtitle, body) {
     const raw = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title><style>${css}</style></head><body><section class="hero"></section><main class="document">${body}</main><dialog aria-labelledby="search-title"><h3 id="search-title">检索文档</h3><label>章节或正文关键词<input type="search" autocomplete="off"></label><nav data-hits aria-label="匹配章节"></nav><form method="dialog"><button>关闭</button></form></dialog><script>${js}</script></body></html>`;
     const rendered = await applyCourseReader(raw, { title, subtitle });
-    return prettier.format(rendered, { ...(await prettier.resolveConfig(root)), parser: "html" });
+    return prettier.format(rendered, {
+      ...(await prettier.resolveConfig(join(feature, "index.html"), { editorconfig: true })),
+      parser: "html",
+    });
   }
   const indexOfDesign = documents.findIndex((d) => d.id === "design");
   let ordinal = 0;

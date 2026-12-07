@@ -47,6 +47,17 @@ node "$feature/report/build.mjs"
 node "$feature/report/verify.mjs"
 ```
 
+如需检查本地已安装的 SDD 入口，在本地作业仓库执行以下命令。已有项目规则保存在标签自带的 docs/agent-rules.md。初始化时，若新版工具生成空的规则入口，沿用该正文后执行同步。
+
+```bash
+npm install --global @easyuseai/my-ai-infra@0.0.16
+mai init --yes
+mai sync --yes
+mai doctor
+```
+
+报告可使用 Playwright 自带的 Chromium；已安装系统 Chrome 时，也可设置 `COMPASS_REPORT_BROWSER=chrome`。线上核验使用同一脚本并传入报告 URL。
+
 ## 回退
 
 核心提交只改变请求处理、行为测试、说明及派生契约。恢复上一版代码即可回退。已有数据继续沿用 0018，PostgreSQL 命令回执与 Redis 游标格式保持兼容。

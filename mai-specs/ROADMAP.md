@@ -22,7 +22,6 @@
 
 | 需求 | 标题                                                                                                       | 规格     | 优先级 | 说明                                                                                                           |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------- |
-| 970 | [作业二 · Agent Run 稳定性诊断与改进](970-runtime-stability-chapter-05/BRIEF.md) | standard | P1 | 从第五篇基线复现运行、取消与恢复异常，以同一组真实 HTTP 用例对照工程改动。 |
 | 974 | [第 22 课｜企业经营语义治理](974-lesson-22-enterprise-semantic-governance/BRIEF.md) | standard | P1 | 交付 Compass 经营语义资产库、AI 治理、人工审批与发布、语义解析与受控查询，以及效果验收。 |
 | 975 | [第 21 课｜系统提示词与 Context Runtime](975-lesson-21-context-runtime-promptops/BRIEF.md) | standard | P1 | 四类经营任务和 PromptOps 已完成开发与端到端验收，进入交付评审。 |
 | 996  | [RAG 业务知识文档数据生产](996-rag-knowledge-document-seeding/BRIEF.md)                                    | standard | P1     | 23 篇文档已生成，附 206 条原句引用、101 个章节片段与 14 个演示案例；离线检查通过，待业务审阅，向量接入未执行。 |
@@ -35,6 +34,7 @@
 
 | 需求 | 标题                                                                                        | 规格     | 优先级 | 说明                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 970 | [作业二 · Agent Run 稳定性诊断与改进](970-runtime-stability-chapter-05/BRIEF.md) | standard | P1 | 修复 SSE 断线续传和恢复命令重试，三轮评测 30/30 通过，[作业报告](https://i-am-groot-tree.github.io/compass/assignments/chapter-05/)已发布。 |
 | 978 | [Showcase 隔离与 Agent 通用能力收敛](978-showcase-isolation/BRIEF.md) | simple | P1 | 通用工具收敛、Showcase 隔离与长期规范完成；静态检查、构建、真实模型与数据库、Sandbox、审批恢复及浏览器验收通过 |
 | 979 | [Agent 工具目录与统一注册](979-tool-catalog/BRIEF.md) | simple | P1 | 16 个工具独立目录、统一清单、Todo/Python 去耦完成；375 项 Agent 测试及静态检查、构建通过 |
 | 980 | [通用 Agent Runtime 与过期案例清理](980-generic-agent-runtime/BRIEF.md) | simple | P1 | 通用 Harness/Runtime 与显式能力装配完成；357 项单元、27 项 Worker、89 项集成通过，2 项服务重启测试未启用 |
