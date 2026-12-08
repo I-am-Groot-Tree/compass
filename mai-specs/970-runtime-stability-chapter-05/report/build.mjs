@@ -133,7 +133,7 @@ function sessionListSection(before, after, rootUrl) {
     [
       ...new Set(d.rounds.map((r) => `${r.sessionListSelects["1"]}、${r.sessionListSelects["4"]}`)),
     ].join(" / ");
-  const fixUrl = `${rootUrl}/blob/${after.revision}`;
+  const fixUrl = `${rootUrl}/blob/40742dd64f62694866fecfd69d59406ac6a3725a`;
   return `<h3>会话列表每多一条会话，多一次数据库查询</h3><p>同一工作区分别读取 1 条、4 条会话，基线执行 ${counts(before)} 次 SELECT：读者先分页会话，再逐条查询最新 Run。修复后对当页会话 ID 分组取最大序号，再与 Run 连接一次读回，修复版执行 ${counts(after)} 次，与页长无关。分页查询、游标和无 Run 会话的处理保持不变，已有唯一索引覆盖新查询，不改 schema。<a href="${fixUrl}/apps/agent/src/compass_agent/runtime/message_reader.py#L72">批量读取最新 Run</a> · <a href="${fixUrl}/apps/agent/tests/test_durable_runtime_integration.py">PostgreSQL 回归测试</a> · <a href="${rootUrl}/blob/${before.revision}/apps/agent/src/compass_agent/runtime/message_reader.py#L55">基线列表查询</a></p>`;
 }
 
@@ -167,9 +167,10 @@ function pauseResumeSection(before, after, rootUrl) {
     " / ",
   );
   const residual = codes(fixed);
+  const webOk = fixed.filter((t) => t.http === 200 || t.webRetryHttp === 200).length;
   const baseUrl = `${rootUrl}/blob/${before.revision}`,
     fixUrl = `${rootUrl}/blob/7547304dc60d58ab1363868e6772837a5e3af21a`;
-  return `<h3>暂停后立刻点“继续”会失败</h3><p>Web 在收到状态为 paused 的 run.upsert 后立即启用“继续”按钮。评测按同样时机发送恢复命令。基线 ${base.length} 次中 ${base.length - accepted(base)} 次返回 409：${esc(codes(base))}。新状态在 ${span} 后到达，待作业 parked 后重试全部成功。原因是 worker 到达暂停边界时先发布 paused，执行槽排空后才把作业置为 parked；enqueue 只接受 parked 作业。修复后，用户暂停的作业仍在 reclaiming 时，继续命令清除暂停意图并受理，排空后作业直接转为 ready。修复版 ${fixed.length} 次中 ${accepted(fixed)} 次首个请求即返回 200，响应后作业为 ${esc(states)}${residual ? `；其余 ${esc(residual)}，客户端持有的版本已被取代，属于乐观并发的正常拒绝；该窗口由 supervisor 0.5 秒周期与暂停时刻的相位决定，三次修复版评测合计 4/27 落入，留作后续处理` : ""}。两版每次都完成，${once ? "计算与收尾各执行一次" : "计算与收尾出现重复执行"}，领取 ${claims} 次；从看到 paused 到完成的中位耗时由 ${Math.round(median(base.map((t) => t.completedMs)))} ms 降到 ${Math.round(median(fixed.map((t) => t.completedMs)))} ms。<a href="${fixUrl}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L129">排空期间受理继续</a> · <a href="${fixUrl}/apps/agent/src/compass_agent/runtime/commands.py#L74">只对用户暂停生效</a> · <a href="${fixUrl}/apps/agent/tests/replica_e2e/runtime_e2e.py#L449">端到端回归测试</a> · <a href="${baseUrl}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L142">基线 enqueue 的作业状态检查</a></p>`;
+  return `<h3>暂停后立刻点“继续”会失败</h3><p>Web 在收到状态为 paused 的 run.upsert 后立即启用“继续”按钮。评测按同样时机发送恢复命令。基线 ${base.length} 次中 ${base.length - accepted(base)} 次返回 409：${esc(codes(base))}。新状态在 ${span} 后到达，待作业 parked 后重试全部成功。原因是 worker 到达暂停边界时先发布 paused，执行槽排空后才把作业置为 parked；enqueue 只接受 parked 作业。修复后，用户暂停的作业仍在 reclaiming 时，继续命令清除暂停意图并受理，排空后作业直接转为 ready。修复版 ${fixed.length} 次中 ${accepted(fixed)} 次首个请求即返回 200，响应后作业为 ${esc(states)}${residual ? `；其余 ${esc(residual)}，客户端持有的版本已被取代。Web 客户端随后用冲突返回的当前版本立即重试一次，驱动按同一规则重试后 ${webOk}/${fixed.length} 次一次点击即生效` : "；本轮未落入 parked 版本先提交的窗口，落入时 Web 客户端用冲突返回的当前版本立即重试一次，Agent 照旧核对可继续状态"}。两版每次都完成，${once ? "计算与收尾各执行一次" : "计算与收尾出现重复执行"}，领取 ${claims} 次；从看到 paused 到完成的中位耗时由 ${Math.round(median(base.map((t) => t.completedMs)))} ms 降到 ${Math.round(median(fixed.map((t) => t.completedMs)))} ms。<a href="${fixUrl}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L129">排空期间受理继续</a> · <a href="${fixUrl}/apps/agent/src/compass_agent/runtime/commands.py#L74">只对用户暂停生效</a> · <a href="${fixUrl}/apps/agent/tests/replica_e2e/runtime_e2e.py#L449">端到端回归测试</a> · <a href="${rootUrl}/blob/aa54aba5f0333633081c30518cfbe7a6339e8b62/apps/web/src/client/durable-analysis.ts#L30">Web 继续重试</a> · <a href="${baseUrl}/apps/agent/src/compass_agent/runtime/run_scheduler.py#L142">基线 enqueue 的作业状态检查</a></p>`;
 }
 
 function redisFullSection(before, after, rootUrl) {
@@ -263,9 +264,10 @@ async function build() {
   const ratio = (d, ids) => `${passed(d, ids)}/${total(d, ids)}`;
   const dup = (d) =>
     d.rounds.reduce((s, r) => s + r.cases.C03.duplicatePackets + r.cases.C04.duplicatePackets, 0);
-  const pauseOk = (d) => {
+  // The baseline Web never retried a resume; the retry rule only applies to the fixed client.
+  const pauseOk = (d, web) => {
     const list = d.rounds.flatMap((r) => r.diagnostics.pauseResume);
-    return `${list.filter((t) => t.http === 200).length}/${list.length}`;
+    return `${list.filter((t) => t.http === 200 || (web && t.webRetryHttp === 200)).length}/${list.length}`;
   };
   const refusedOk = (d) =>
     `${d.rounds.filter((r) => r.diagnostics.redisFull.secondSubmit[0] === 503).length}/${d.rounds.length}`;
@@ -276,7 +278,8 @@ async function build() {
     followUp = `${rootUrl}/commit/${secondFix}`,
     pauseFix = `${rootUrl}/commit/7547304dc60d58ab1363868e6772837a5e3af21a`,
     redisFix = `${rootUrl}/commit/672b55db481396285019046b54f32902852abe18`,
-    listFix = `${rootUrl}/commit/${after.revision}`,
+    listFix = `${rootUrl}/commit/40742dd64f62694866fecfd69d59406ac6a3725a`,
+    webFix = `${rootUrl}/commit/${after.revision}`,
     compare = `${rootUrl}/compare/${before.revision}...${after.revision}`,
     branch = `${rootUrl}/tree/homework/chapter-05`;
   const heading = (n, s) => `<h2 id="section-${n}">${s}</h2>`;
@@ -304,14 +307,14 @@ async function build() {
   const steps = sourceTexts[documents.findIndex((d) => d.id === "implementation")]
     .split("## 本地复现")[1]
     .split("## 回退")[0];
-  const meta = `<p class="links"><a href="${branch}">作业分支</a><a href="${core}">核心提交 ${firstFix.slice(0, 7)}</a><a href="${followUp}">修正与回归测试 ${secondFix.slice(0, 7)}</a><a href="${pauseFix}">暂停后继续修复 7547304</a><a href="${redisFix}">Redis 写满修复 672b55d</a><a href="${listFix}">会话列表修复 ${after.revision.slice(0, 7)}</a><a href="${compare}">相对基线的全部改动</a><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a></p>`;
+  const meta = `<p class="links"><a href="${branch}">作业分支</a><a href="${core}">核心提交 ${firstFix.slice(0, 7)}</a><a href="${followUp}">修正与回归测试 ${secondFix.slice(0, 7)}</a><a href="${pauseFix}">暂停后继续修复 7547304</a><a href="${redisFix}">Redis 写满修复 672b55d</a><a href="${listFix}">会话列表修复 40742dd</a><a href="${webFix}">Web 继续重试 ${after.revision.slice(0, 7)}</a><a href="${compare}">相对基线的全部改动</a><a href="design/TECH_DESIGN.html">独立技术方案</a><a href="#section-5">SDD 设计资产</a></p>`;
   const body = [
     heading(1, "评测结果"),
     `<p>同一组 10 项用例在两个版本各运行 ${before.rounds.length} 轮。五项基线失败分别出现在断线续传、游标归属与恢复命令重试。修复版 ${passed(
       after,
       cases.map((c) => c[0]),
     )} 项次全部通过。下列数据从左到右为基线与修复版。</p>`,
-    `<dl class="numbers"><div><dt>正常场景成功</dt><dd>${ratio(before, normal)} → ${ratio(after, normal)}</dd></div><div><dt>异常场景收敛</dt><dd>${ratio(before, boundary)} → ${ratio(after, boundary)}</dd></div><div><dt>重复事件包</dt><dd>${dup(before)} → ${dup(after)}</dd></div><div><dt>暂停后立即继续</dt><dd>${pauseOk(before)} → ${pauseOk(after)}</dd></div><div><dt>Redis 写满后拒绝新提交</dt><dd>${refusedOk(before)} → ${refusedOk(after)}</dd></div><div><dt>读 4 条会话的 SELECT</dt><dd>${before.rounds[0].sessionListSelects["4"]} → ${after.rounds[0].sessionListSelects["4"]}</dd></div></dl>`,
+    `<dl class="numbers"><div><dt>正常场景成功</dt><dd>${ratio(before, normal)} → ${ratio(after, normal)}</dd></div><div><dt>异常场景收敛</dt><dd>${ratio(before, boundary)} → ${ratio(after, boundary)}</dd></div><div><dt>重复事件包</dt><dd>${dup(before)} → ${dup(after)}</dd></div><div><dt>暂停后点一次继续即生效</dt><dd>${pauseOk(before, false)} → ${pauseOk(after, true)}</dd></div><div><dt>Redis 写满后拒绝新提交</dt><dd>${refusedOk(before)} → ${refusedOk(after)}</dd></div><div><dt>读 4 条会话的 SELECT</dt><dd>${before.rounds[0].sessionListSelects["4"]} → ${after.rounds[0].sessionListSelects["4"]}</dd></div></dl>`,
     meta,
     heading(2, "五个问题的证据与处置"),
     `<p>五个问题均已修复，下列每项先给基线的复现结果，再给修复版的同口径结果。</p>`,

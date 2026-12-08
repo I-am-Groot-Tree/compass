@@ -601,16 +601,16 @@
               <td>暂停后立刻继续</td>
               <td>
                 客户端一收到 paused 的 run.upsert 就用其中版本恢复，基线 9 次全部得到 409
-                state_conflict（作业为 reclaiming）；下一版状态在 120～697
-                毫秒后到达，再次恢复全部成功。三次修复版评测首个请求共 23/27 为 200，其余落在 parked
-                版本先提交的窗口内
+                state_conflict（作业为 reclaiming）；下一版状态在 73～697
+                毫秒后到达，再次恢复全部成功。四次修复版评测首个请求共 32/36 为 200，其余落在 parked
+                版本先提交的窗口内，由 Web 用新版本重试
               </td>
               <td>
                 worker 到达暂停边界时先发布 paused，执行槽排空后才把作业置为 parked
                 并再发一版；enqueue 只接受 parked 作业，Web 的“继续”按钮只看 status 与
                 reasonCode。修复后，用户暂停的作业仍在 reclaiming
-                时，继续命令清除暂停意图并受理，排空后 settle_reclaimed 直接把作业转为 ready。Web
-                无需改动。
+                时，继续命令清除暂停意图并受理，排空后 settle_reclaimed 直接把作业转为 ready；parked
+                版本已先提交时，Web 用冲突返回的版本重试一次。
               </td>
             </tr>
             <tr>
@@ -693,11 +693,13 @@
         queued 原因码”表达，没有 schema 变动或迁移。
       </p>
       <p>
-        仍保留一个由乐观并发决定的窗口：settle_reclaimed 已提交 parked
+        仍有一个由乐观并发决定的窗口：settle_reclaimed 已提交 parked
         版本、客户端尚未收到新版本时，携带旧版本的继续请求返回
         version_conflict，响应带当前版本。窗口大小取决于 supervisor 0.5
-        秒周期与暂停时刻的相位，评测中立即发送继续的客户端约有 15% 落入；Web
-        只对暂停和取消自动换版本重试，评测单独计数。
+        秒周期与暂停时刻的相位，四次修复版评测中立即发送继续的客户端合计 4/36
+        落入。服务端不放宽版本检查；Web 客户端在“继续”收到带当前版本的 version_conflict
+        时，用该版本立即重试一次。Agent 仍核对 Run 为
+        paused、未阻塞、未待审批且未排队，重试只会继续一个仍可继续的任务；不带版本的冲突照旧报错。
       </p>
       <h2 id="section-5">Redis 拒绝写入时停止受理</h2>
       <p>

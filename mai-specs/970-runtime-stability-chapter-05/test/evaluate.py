@@ -422,6 +422,9 @@ def run_round(directory, number):
                                     "version": state["version"],
                                     "http": response.status_code,
                                     "error": response.json().get("error", {}).get("code"),
+                                    "currentVersion": response.json()
+                                    .get("error", {})
+                                    .get("currentVersion"),
                                     "jobStatus": api.run(rid)["job_status"],
                                     "streamTtl": redis.ttl(RedisStream.key(rid)),
                                 }
@@ -432,8 +435,16 @@ def run_round(directory, number):
                     if first is not None and first["http"] == 200:
                         break
             assert first is not None
+            # The Web client retries a resume version_conflict once with the reported version.
+            web = None
+            if first["error"] == "version_conflict" and first["currentVersion"]:
+                web = post(
+                    rid,
+                    "resume",
+                    {"requestId": str(uuid4()), "expectedVersion": first["currentVersion"]},
+                ).status_code
             retry = None
-            if first["http"] != 200:
+            if first["http"] != 200 and web != 200:
                 api.status(rid, "paused", "parked")
                 retry = post(rid, "resume", new_command(rid)).status_code
             done = api.status(rid, "completed", "done")
@@ -441,6 +452,7 @@ def run_round(directory, number):
                 "runId": rid,
                 **first,
                 "settledMs": settled,
+                "webRetryHttp": web,
                 "retryHttp": retry,
                 "completedMs": milliseconds(start),
                 "claims": done["claim_count"],
