@@ -542,7 +542,8 @@
             ><a href="#section-3">先确认命令是否已经执行</a
             ><a href="#section-4">暂停排空期间受理继续</a
             ><a href="#section-5">Redis 拒绝写入时停止受理</a
-            ><a href="#section-6">会话列表批量读取最新 Run</a><a href="#section-7">验证与复现</a>
+            ><a href="#section-6">会话列表批量读取最新 Run</a><a href="#section-7">Redis 内存水位</a
+            ><a href="#section-8">验证与复现</a>
           </nav>
         </details>
         <button class="plain-button" type="button" data-search>检索文档</button>
@@ -601,8 +602,8 @@
               <td>暂停后立刻继续</td>
               <td>
                 客户端一收到 paused 的 run.upsert 就用其中版本恢复，基线 9 次全部得到 409
-                state_conflict（作业为 reclaiming）；下一版状态在 73～697
-                毫秒后到达，再次恢复全部成功。四次修复版评测首个请求共 32/36 为 200，其余落在 parked
+                state_conflict（作业为 reclaiming）；下一版状态在 73～717
+                毫秒后到达，再次恢复全部成功。五次修复版评测首个请求共 41/45 为 200，其余落在 parked
                 版本先提交的窗口内，由 Web 用新版本重试
               </td>
               <td>
@@ -628,8 +629,8 @@
                 Run，就绪检查不反映投递失败。修复后，投递结果逐项检查：Redis
                 写入失败按失败段记录一次 runtime.delivery_failed
                 并计数，同时使维护周期失败，副本转为未就绪，/readyz 与新提交返回 503；恢复后记录
-                runtime.delivery_recovered。限制未结束流与 Redis
-                内存告警需要先定容量策略，留作后续。
+                runtime.delivery_recovered。随后加入内存水位：用量达到 maxmemory 的 80% 告警，90%
+                起新提交返回 429，留出余量让已受理任务写完。
               </td>
             </tr>
           </tbody>
@@ -696,7 +697,7 @@
         仍有一个由乐观并发决定的窗口：settle_reclaimed 已提交 parked
         版本、客户端尚未收到新版本时，携带旧版本的继续请求返回
         version_conflict，响应带当前版本。窗口大小取决于 supervisor 0.5
-        秒周期与暂停时刻的相位，四次修复版评测中立即发送继续的客户端合计 4/36
+        秒周期与暂停时刻的相位，五次修复版评测中立即发送继续的客户端合计 4/45
         落入。服务端不放宽版本检查；Web 客户端在“继续”收到带当前版本的 version_conflict
         时，用该版本立即重试一次。Agent 仍核对 Run 为
         paused、未阻塞、未待审批且未排队，重试只会继续一个仍可继续的任务；不带版本的冲突照旧报错。
@@ -730,8 +731,9 @@
       </ul>
       <p>
         写满后第一份提交仍可能在下一次 tick 之前得到
-        202，它会排队到恢复后执行。就绪跟随最近一次投递结果：用量贴近上限时，个别写入可能成功，就绪会短暂恢复，评测中出现过一次。限制未结束
-        Run 的流长度、按需从 PostgreSQL 重建事件流和 Redis 内存告警需要先确定容量策略，本次不实施。
+        202，它会排队到恢复后执行。就绪跟随最近一次投递结果：用量贴近上限时，个别写入可能成功，就绪会短暂恢复，评测中出现过一次。未结束
+        Run 的流不过期、按需从 PostgreSQL
+        重建事件流的方案改动面较大，本次不实施，由下节的内存水位在写满之前停止受理。
       </p>
       <h2 id="section-6">会话列表批量读取最新 Run</h2>
       <p>
@@ -743,7 +745,34 @@
         的会话在结果映射中缺省，仍得到空的最新 Run；空页不发第二次查询。单个会话的
         <code>session</code> 读取本就只查一次，保持不变。
       </p>
-      <h2 id="section-7">验证与复现</h2>
+      <h2 id="section-7">Redis 内存水位</h2>
+      <p>
+        单个 Run 的事件流在追加脚本中已限制为 4 MiB，集群积压上限却允许数千个未结束
+        Run，最坏情况远超 256 MB；未结束的流不过期，终态流保留一小时。容量策略选择按 Redis
+        实际用量设水位，不改动保留规则：
+      </p>
+      <ul>
+        <li>
+          维护周期在 Redis 就绪检查之后读取 <code>INFO memory</code> 的 <code>used_memory</code> 与
+          <code>maxmemory</code>；<code>maxmemory</code> 为 0 时视为不受限。
+        </li>
+        <li>
+          用量达到 <code>COMPASS_REDIS_MEMORY_WARN_RATIO</code>（默认 0.8）时记录一次
+          <code>runtime.redis_memory_high</code>。达到
+          <code>COMPASS_REDIS_MEMORY_REJECT_RATIO</code>（默认 0.9）时记录
+          <code>runtime.admission_paused</code>，新提交返回 429
+          <code>runtime_backpressure</code>，原因码
+          <code>runtime_stream_backpressure</code>；调度器已把未知原因的 429 按积压稍后重试。
+        </li>
+        <li>
+          已受理任务、幂等重放的提交、继续命令和就绪检查不受影响，余下约 10%
+          用于已受理任务写完事件。用量回落到告警线以下才恢复受理并记录
+          <code>runtime.admission_resumed</code
+          >，避免在阈值附近来回切换。两个比例都可配置，告警线必须低于停受理线。
+        </li>
+        <li>每个副本各自读取同一个 Redis 的用量，判断一致；读取失败按 Redis 不可用处理。</li>
+      </ul>
+      <h2 id="section-8">验证与复现</h2>
       <p>
         仓库内的 <code>apps/agent/tests/replica_e2e/runtime_e2e.py</code> 用真实 Agent
         进程、PostgreSQL 与 Redis 覆盖事件头续传、跨 Run
@@ -758,8 +787,12 @@
           >test_durable_runtime_integration.py::test_session_list_reads_latest_runs_in_one_query</code
         >
         在 PostgreSQL 上用 5 个会话分两页读取，核对每页 SELECT 次数、排序、翻页和各会话的最新
-        Run；修复前两页分别执行 4、3
-        次。作业评测用同一组请求分别测量原生事件头、旧查询参数、同键重试与首次恢复。分页探针只捕获语句类型与次数。静态报告使用实际
+        Run；修复前两页分别执行 4、3 次。<code
+          >runtime_e2e.py::test_redis_high_water_pauses_admission_before_writes_fail</code
+        >
+        把上限设为当前用量的 1/0.93，检查告警与停受理日志、429、就绪仍为 200
+        以及已受理任务完成，解除上限后恢复受理；<code>test_durable_protocol.py</code>
+        覆盖水位回差和阈值校验。作业评测用同一组请求分别测量原生事件头、旧查询参数、同键重试与首次恢复。分页探针只捕获语句类型与次数。静态报告使用实际
         HTTP 状态、Run ID、事件序号与控制回执生成，并链接原始记录。评测清单见<a
           href="../index.html#plan"
           >测试计划</a
