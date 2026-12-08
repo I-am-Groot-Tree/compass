@@ -495,3 +495,51 @@ def test_resume_while_pause_boundary_drains():
         assert done["claim_count"] == 2
         assert [len(api.audit(run, kind)) for kind in ("calculated", "finished")] == [1, 1]
         api.result(url, done["session_id"])
+
+
+def test_redis_write_rejection_is_visible_and_stops_admission():
+    """A full Redis makes the replica unready and refuses new work instead of stalling quietly."""
+    output = Path(os.environ.get("COMPASS_ACCEPTANCE_RESULTS", ROOT / "work/ci/lesson20-runtime"))
+    directory = output / uuid4().hex[:8]
+    directory.mkdir(parents=True)
+    with ExitStack() as stack, httpx.Client(timeout=12, trust_env=False) as client:
+        runtime, url, _, api, model = single_agent(stack, client, directory)
+        redis = stack.enter_context(
+            Redis.from_url(
+                runtime.environment["COMPASS_REDIS_URL"],
+                password=runtime.environment["COMPASS_REDIS_PASSWORD"],
+            )
+        )
+        log = directory / "agent.log"
+
+        def submit():
+            return client.post(
+                url + SUBMIT,
+                headers=api.headers(api.actor_a),
+                json={
+                    "requestId": str(uuid4()),
+                    "question": "lesson20-ci:hold",
+                    "selection": model,
+                },
+            )
+
+        redis.config_set("maxmemory", redis.info("memory")["used_memory"] + 2048)
+        try:
+            stalled = body(submit(), 202)["runId"]
+            (directory / f"release-{stalled}").touch()
+            wait_until(
+                lambda: client.get(url + "/readyz").status_code == 503,
+                "Readiness stayed 200 while Redis rejected outbox delivery",
+                timeout=10,
+            )
+            refused = body(submit(), 503)
+            assert refused["error"]["code"] == "runtime_unavailable"
+            assert "runtime.delivery_failed" in log.read_text()
+            assert api.run(stalled)["claim_count"] == 0
+        finally:
+            redis.config_set("maxmemory", 0)
+        wait_until(lambda: client.get(url + "/readyz").status_code == 200, "Readiness not restored")
+        done = api.status(stalled, "completed", "done", timeout=40)
+        assert done["claim_count"] == 1
+        assert "runtime.delivery_recovered" in log.read_text()
+        api.result(url, done["session_id"])

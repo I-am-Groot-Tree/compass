@@ -405,8 +405,13 @@ class DurableRuntime:
                     await self.recover_scheduled()
                 await asyncio.to_thread(self.hitl.expire)
                 await self.publisher.tick()
+                if not self.store.ready:
+                    logger.warning("runtime.readiness_restored")
                 self.store.ready = True
-            except Exception:
+            except Exception as error:
+                if self.store.ready:
+                    code = error.code if isinstance(error, ModelError) else type(error).__name__
+                    logger.warning("runtime.readiness_unavailable reason=%s", code)
                 self.store.ready = False
                 self.owner_healthy = False
                 if self.owner is None or self.owner.invalidated:

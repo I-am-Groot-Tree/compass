@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 from weakref import WeakValueDictionary
@@ -23,6 +24,7 @@ from compass_agent.runtime.stream_publication import (
 )
 
 PREFIX = "compass:agent:run:"
+logger = logging.getLogger(__name__)
 
 
 def redis_text(value) -> str:
@@ -188,6 +190,8 @@ class OutboxPublisher:
         self.require_owner = lambda: None
         self.concurrency = asyncio.Semaphore(8)
         self.fault: Callable[[str, UUID], Awaitable[None]] | None = None
+        self.failing_since: float | None = None
+        self.delivery_failures = 0
 
     def channel(self, run_id):
         return self.locks.setdefault(run_id, asyncio.Lock())
@@ -278,12 +282,42 @@ class OutboxPublisher:
     async def tick(self):
         if self.store.distributed:
             identifiers = await asyncio.to_thread(self.store.pending_runs)
-            await asyncio.gather(
+            results = await asyncio.gather(
                 *(self.flush(run_id) for run_id in identifiers), return_exceptions=True
             )
+            self.observe(identifiers, results)
             return
         identifiers = {
             box.run_id for box in await asyncio.to_thread(self.store.pending)
         } | self.dirty
         for run_id in identifiers:
             await self.flush(run_id)
+
+    def observe(self, identifiers, results):
+        """Report delivery failures; a Redis write failure makes the replica unready."""
+        failed = [
+            (run_id, error.code if isinstance(error, ModelError) else type(error).__name__)
+            for run_id, error in zip(identifiers, results, strict=True)
+            if isinstance(error, Exception)
+        ]
+        unavailable = [item for item in failed if item[1] == "runtime_unavailable"]
+        now = asyncio.get_running_loop().time()
+        if unavailable:
+            self.delivery_failures += len(unavailable)
+            if self.failing_since is None:
+                self.failing_since = now
+                logger.warning(
+                    "runtime.delivery_failed runs=%s first_run_id=%s reason=%s",
+                    len(unavailable),
+                    *unavailable[0],
+                )
+            raise ModelError("runtime_unavailable", 503)
+        if self.failing_since is not None:
+            logger.warning(
+                "runtime.delivery_recovered failed_attempts=%s duration_ms=%s",
+                self.delivery_failures,
+                int((now - self.failing_since) * 1000),
+            )
+            self.failing_since, self.delivery_failures = None, 0
+        for run_id, reason in failed:
+            logger.warning("runtime.delivery_run_failed run_id=%s reason=%s", run_id, reason)

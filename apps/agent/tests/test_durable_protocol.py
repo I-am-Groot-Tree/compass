@@ -1,6 +1,9 @@
 """Public replay algebra, native Redis cursors and private state trust boundaries."""
 
+import asyncio
+import logging
 from copy import deepcopy
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -8,7 +11,7 @@ from compass_agent.api.sessions import frame_cursor
 from compass_agent.models.errors import ModelError
 from compass_agent.runtime.private_state import PrivateState
 from compass_agent.runtime.public_projection import stream_position
-from compass_agent.runtime.redis_stream import complete_prefix
+from compass_agent.runtime.redis_stream import OutboxPublisher, complete_prefix
 from cryptography.fernet import Fernet
 
 
@@ -104,3 +107,26 @@ def test_public_message_revisions_reject_gaps_and_conflicting_repeat():
                 }
             },
         )
+
+
+def test_delivery_failures_are_reported_once_and_make_the_tick_fail(caplog):
+    publisher = OutboxPublisher(SimpleNamespace(distributed=True), None)
+    full, other = uuid4(), uuid4()
+
+    async def scenario():
+        caplog.set_level(logging.WARNING, "compass_agent.runtime.redis_stream")
+        for _ in range(2):
+            with pytest.raises(ModelError, match="runtime_unavailable"):
+                publisher.observe([full, other], [ModelError("runtime_unavailable", 503), None])
+        assert publisher.delivery_failures == 2
+        failed = [r.message for r in caplog.records if "delivery_failed" in r.message]
+        assert failed == [
+            f"runtime.delivery_failed runs=1 first_run_id={full} reason=runtime_unavailable"
+        ]
+        publisher.observe([other], [ModelError("stream_data_lost", 503)])
+        assert publisher.failing_since is None and publisher.delivery_failures == 0
+        messages = [r.message for r in caplog.records]
+        assert any(m.startswith("runtime.delivery_recovered failed_attempts=2") for m in messages)
+        assert f"runtime.delivery_run_failed run_id={other} reason=stream_data_lost" in messages
+
+    asyncio.run(scenario())
