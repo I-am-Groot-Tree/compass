@@ -18,7 +18,7 @@
 
 ## 关键决策
 
-优先修复事件重连和恢复命令重试，随后修复暂停后立刻继续的冲突窗口与 Redis 写满后的静默停滞。列表 N+1 单列诊断。需求与 AC 维护在 [PRD](spec/PRD.md)，变更和评测分别见[设计](design/TECH_DESIGN.md)与[测试计划](test/TEST_PLAN.md)。
+优先修复事件重连和恢复命令重试，随后修复暂停后立刻继续的冲突窗口、Redis 写满后的静默停滞和会话列表的逐行查询，五个问题全部修复。需求与 AC 维护在 [PRD](spec/PRD.md)，变更和评测分别见[设计](design/TECH_DESIGN.md)与[测试计划](test/TEST_PLAN.md)。
 
 ## 上下文索引
 
