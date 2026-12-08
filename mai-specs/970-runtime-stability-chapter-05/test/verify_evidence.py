@@ -82,7 +82,10 @@ for case in rounds(FIX, "C07"):
     check(case["runStatus"] == "completed", "fixed C07 run status")
 check(all(case["error"] == "request_conflict" for case in rounds(FIX, "C08")), "fixed C08")
 check(
-    all(case["error"] == "stream_data_lost" and case["runStatus"] == "paused" for case in rounds(FIX, "C09")),
+    all(
+        case["error"] == "stream_data_lost" and case["runStatus"] == "paused"
+        for case in rounds(FIX, "C09")
+    ),
     "fixed C09",
 )
 for case in rounds(FIX, "C10"):
@@ -126,14 +129,31 @@ check(
     "baseline pause first request",
 )
 check(all(trial["http"] == 200 for trial in fix_pause), "fixed pause first request")
-check(all(trial["effects"] == [1, 1] and trial["claims"] == 2 for trial in fix_pause), "fixed pause effects")
+check(
+    all(trial["effects"] == [1, 1] and trial["claims"] == 2 for trial in fix_pause),
+    "fixed pause effects",
+)
 check(all(trial["streamTtl"] == -1 for trial in base_pause + fix_pause), "pause stream TTL")
 
+
 # Redis full and admission watermarks.
+def delivery_lines(redis_full):
+    return [
+        line
+        for line in redis_full["agentNonAccessLogLines"]
+        if line.startswith("runtime.delivery_failed")
+    ]
+
+
 for round_ in BASE["rounds"]:
     redis_full = round_["diagnostics"]["redisFull"]
     check(redis_full["readyzHttp"] == 200, "baseline readiness during Redis full")
     check(redis_full["secondSubmit"][0] == 202, "baseline second submit")
+    check(
+        not any(redis_full["runId"] in line for line in redis_full["agentNonAccessLogLines"]),
+        "baseline logged the blocked run",
+    )
+    check(not delivery_lines(redis_full), "baseline delivery failure log")
 for round_ in FIX["rounds"]:
     redis_full = round_["diagnostics"]["redisFull"]
     check(redis_full["readyzHttp"] == 503, "fixed readiness during Redis full")
@@ -141,13 +161,23 @@ for round_ in FIX["rounds"]:
         redis_full["secondSubmit"] == [503, "runtime_unavailable"],
         "fixed second submit",
     )
-    check(
-        any(line.startswith("runtime.delivery_failed") for line in redis_full["agentNonAccessLogLines"]),
-        "fixed delivery failure log",
-    )
+    check(len(delivery_lines(redis_full)) == 1, "fixed delivery failure log lines per round")
     water = round_["diagnostics"]["redisHighWater"]
     check(water["submit"] == [429, "runtime_stream_backpressure"], "fixed high water submit")
     check(water["readyzHttp"] == 200, "fixed high water readiness")
+
+fixed_delivery = [
+    line for round_ in FIX["rounds"] for line in delivery_lines(round_["diagnostics"]["redisFull"])
+]
+explicit = sum(
+    1
+    for round_ in FIX["rounds"]
+    for line in delivery_lines(round_["diagnostics"]["redisFull"])
+    if round_["diagnostics"]["redisFull"]["runId"] in line
+)
+merged = sum(1 for line in fixed_delivery if " runs=2 " in line)
+check(len(fixed_delivery) == 3, f"fixed delivery failure lines are {len(fixed_delivery)}")
+check(explicit == 2 and merged == 1, f"fixed delivery lines explicit={explicit} merged={merged}")
 
 # Ordinary chat did not regress.
 check(ORDINARY["status"] == "completed", "ordinary run status")
@@ -160,6 +190,6 @@ print(
     "verify_evidence: OK "
     f"baseline={total(BASE, CASES)}/{len(CASES) * 3} "
     f"fixed={total(FIX, CASES)}/{len(CASES) * 3} "
-    "C07 calculated=1 select=2/2 pause=0/9->9/9"
+    "C07 calculated=1 select=2/2 pause=0/9->9/9 delivery_failed=0->3"
 )
 sys.exit(0)

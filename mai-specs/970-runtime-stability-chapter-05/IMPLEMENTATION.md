@@ -76,7 +76,7 @@ mai doctor
 
 ## 复核修订
 
-2026-12-08 根据复核修正：验收记录的会话列表 SELECT 口径改为基线 2、5、修复 2、2；Redis 写满日志统一为每轮 1 行、共 3 行（2 行显式列出受阻 Run，1 行 `runs=2`）；技术方案暂停窗口更新为 125～717 ms；PRD 与测试计划标题、范围说明和 C05/C07 口径同步；新增 `test/verify_evidence.py` 复核核心指标、C07 计算次数、C05 错误码、SELECT 与容量水位。驱动未改动，`baseline.json` 与 `improved.json` 的 driver SHA-256 保持 `274cbc5deac8cad869ca0a90c964db145819e4791a55dc3e70fb7c878956940f`；报告重新生成并发布。
+2026-12-08 根据复核修正：验收记录的会话列表 SELECT 口径改为基线 2、5、修复 2、2；Redis 写满日志统一为每轮 1 行、共 3 行（2 行显式列出受阻 Run，1 行 `runs=2`）；技术方案暂停窗口更新为 125～717 ms；PRD 与测试计划标题、范围说明和 C05/C07 口径同步；新增 `test/verify_evidence.py` 复核核心指标、C07 计算次数、C05 错误码、SELECT、Redis 写满日志行数与容量水位。驱动未改动，`baseline.json` 与 `improved.json` 的 driver SHA-256 保持 `274cbc5deac8cad869ca0a90c964db145819e4791a55dc3e70fb7c878956940f`；报告重新生成并发布为 gh-pages `605a854`，发布后核验结果见[验收记录](test/ACCEPTANCE.md)。
 
 ## 回退
 
