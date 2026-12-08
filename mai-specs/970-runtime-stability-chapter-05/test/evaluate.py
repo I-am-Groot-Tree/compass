@@ -506,6 +506,33 @@ def run_round(directory, number):
         api.status(stalled, "completed", "done", timeout=40)
         redis_full["recoveredMs"] = milliseconds(start)
 
+        # Near the limit (93% of maxmemory) writes still succeed; a new submission is observed.
+        mark = len((directory / "agent.log").read_text().splitlines())
+        redis.config_set("maxmemory", int(redis.info("memory")["used_memory"] / 0.93))
+        try:
+            time.sleep(1.5)
+            reply = client.post(
+                url + "/v1/analysis/sessions/submit",
+                headers=headers,
+                json={
+                    "requestId": str(uuid4()),
+                    "selection": model,
+                    "question": "汇总本次样本金额。",
+                },
+            )
+            high_water = {
+                "submit": [reply.status_code, reply.json().get("error", {}).get("reasonCode")],
+                "readyzHttp": client.get(url + "/readyz").status_code,
+                "agentNonAccessLogLines": [
+                    line
+                    for line in (directory / "agent.log").read_text().splitlines()[mark:]
+                    if "HTTP/1.1" not in line
+                ],
+            }
+        finally:
+            redis.config_set("maxmemory", 0)
+        time.sleep(1.5)
+
         raw = headers["X-Compass-Context"]
         context = TrustedContext.model_validate_json(
             base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
@@ -543,7 +570,11 @@ def run_round(directory, number):
             "accessLog": log,
             "otherOwnerHttp": other.status_code,
             "sessionListSelects": read_counts,
-            "diagnostics": {"pauseResume": pause_resume, "redisFull": redis_full},
+            "diagnostics": {
+                "pauseResume": pause_resume,
+                "redisFull": redis_full,
+                "redisHighWater": high_water,
+            },
         }
 
 
