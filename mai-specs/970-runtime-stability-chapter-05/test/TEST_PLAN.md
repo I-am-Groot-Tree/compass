@@ -9,7 +9,7 @@
 - 将同一 Run 的完整 SSE 数据帧按顺序展开为 packetId 序列，保留各帧服务端实际给出的 id。使用某帧最后一个包划分已收前缀和预期后缀，保证中段用例在断点两侧都有包。重连逐项比较包序列，任一丢包、重复或乱序均判失败。心跳帧单独识别。
 - 每轮重新创建隔离资源。C07、C08 在已完成任务上缩短该 Run 的 Redis 事件流有效期并等待键实际过期。C09 对独立暂停 Run 的事件流注入丢失。检查点、回执和其他任务的流保留在原处。
 
-复用仓库的 `apps/agent/tests/replica_e2e/` 启动服务、固定执行断点和观察队列。`test_durable_protocol.py` 已含原生游标比较用例，`test_run_scheduler_integration.py` 已含暂停和重新入队用例。本次通过 HTTP 额外核对跨请求的游标与持久回执，并把 C03～C05、C07～C10 的断言固化为仓库回归 `runtime_e2e.py::test_event_cursor_and_resume_receipt_replay`，在基线代码上应失败、在修复代码上通过；事件 ID 解析另有单元用例。
+复用仓库的 `apps/agent/tests/replica_e2e/` 启动服务、固定执行断点和观察队列。`test_durable_protocol.py` 已含原生游标比较用例，`test_run_scheduler_integration.py` 已含暂停和重新入队用例。本次通过 HTTP 额外核对跨请求的游标与持久回执，并把 C03～C05、C07～C10 的断言固化为仓库回归 `runtime_e2e.py::test_event_cursor_and_resume_receipt_replay`，在基线代码上应失败、在修复代码上通过；事件 ID 解析另有单元用例。第四项修复（AC-07）由 `runtime_e2e.py::test_resume_while_pause_boundary_drains` 与 `test_run_scheduler_integration.py::test_resume_while_pause_boundary_drains_queues_after_reclaim` 固化：前者持有恢复令牌让作业停在 reclaiming，后者在单进程调度中模拟 worker 停在暂停边界；两者在基线上应得到 409 state_conflict。
 
 ## 十项业务用例
 
@@ -36,7 +36,8 @@
 | 异常收敛率         | C03、C04、C05、C07、C08、C09、C10 中按预期续传、重读或拒绝并满足状态断言的次数除以计划执行次数，每轮分母为 7。HTTP 返回预期错误时仍需核对错误码和副作用。                                                   |
 | 目标错误次数       | 分别记录重连返回旧包的请求数与重复包数、跨 Run 事件头被接受的次数、历史回执重读失败的次数、幂等键冲突返回错误类别的次数。                                                                                   |
 | 关键链路耗时与恢复 | 分别记录整个场景和被测 HTTP 请求的客户端毫秒数及返回码，保留各轮原值；场景耗时包含断点等待和轮询，只用关键请求耗时比较两版。分别核对原 Run 的状态、恢复回执和每步执行次数，排除暂停再领取对重试计数的影响。 |
+| 暂停后立即继续     | 首个继续请求得到 200 的次数除以试验次数，每轮 3 次；另核对完成状态、领取次数、计算与收尾的执行次数，以及首个请求失败时的错误码。                                                                            |
 
 另做两项回归核对。经 Web BFF 的授权流请求应把 Last-Event-ID 转发给 Agent，并将正确后缀交付客户端。换成无权读取该 Run 的身份或撤销原权限后，即使带有效游标或旧 requestId，服务端也应按现有授权规则拒绝，响应中不出现事件或回执。
 
-第三项诊断在同一批会话上分别读取 1 条和 4 条，记录 PostgreSQL 实际执行的 SELECT 数量，单独呈现逐行查最新 Run 的开销。第四项诊断每轮重复三次：任务在确定性断点暂停后，客户端一收到状态为 paused 的 run.upsert，就用其中的版本发送恢复，与 Web 启用“继续”按钮的时机相同；记录返回码、公开错误码、当时的作业状态、事件流 TTL，以及下一版 paused 状态到达的时间，失败后待作业 parked 再重试一次。第五项诊断把本轮隔离 Redis 的 maxmemory 设为当前用量加 2 KB，模拟部署配置的 256 MB、noeviction 实例写满；提交新任务并等待 10 秒，记录 Run 与作业状态、领取次数、未投递的 outbox 数、Redis 拒绝的 OOM 写入数、/readyz 返回码和 Agent 访问日志以外的输出，再解除上限并记录自动完成的耗时。两项诊断不计入十项用例的通过率。交付 AC-06 时，从公开 Pages 首页打开评测结果、关键日志、SDD 文件与核心提交，并用页面列出的命令复现两版对照。
+第三项诊断在同一批会话上分别读取 1 条和 4 条，记录 PostgreSQL 实际执行的 SELECT 数量，单独呈现逐行查最新 Run 的开销。第四项（本次修复，对应 AC-07）每轮重复三次：任务在确定性断点暂停后，客户端一收到状态为 paused 的 run.upsert，就用其中的版本发送恢复，与 Web 启用“继续”按钮的时机相同；记录返回码、公开错误码、响应后的作业状态、事件流 TTL、下一版 paused 状态到达的时间、从看到 paused 到任务完成的耗时、领取次数以及计算和收尾的执行次数，首次失败后待作业 parked 再重试一次。修复版期望首个继续请求得到 200，任务完成，计算和收尾各一次、领取两次；首个请求若得到 version_conflict，说明 parked 版本已先提交，单独计数。第五项诊断把本轮隔离 Redis 的 maxmemory 设为当前用量加 2 KB，模拟部署配置的 256 MB、noeviction 实例写满；提交新任务并等待 10 秒，记录 Run 与作业状态、领取次数、未投递的 outbox 数、Redis 拒绝的 OOM 写入数、/readyz 返回码和 Agent 访问日志以外的输出，再解除上限并记录自动完成的耗时。第四、五项不计入十项用例的通过率，单独报告。交付 AC-06 时，从公开 Pages 首页打开评测结果、关键日志、SDD 文件与核心提交，并用页面列出的命令复现两版对照。

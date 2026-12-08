@@ -436,8 +436,16 @@ def run_round(directory, number):
             if first["http"] != 200:
                 api.status(rid, "paused", "parked")
                 retry = post(rid, "resume", new_command(rid)).status_code
-            api.status(rid, "completed", "done")
-            return {"runId": rid, **first, "settledMs": settled, "retryHttp": retry}
+            done = api.status(rid, "completed", "done")
+            return {
+                "runId": rid,
+                **first,
+                "settledMs": settled,
+                "retryHttp": retry,
+                "completedMs": milliseconds(start),
+                "claims": done["claim_count"],
+                "effects": [len(api.audit(rid, kind)) for kind in ("calculated", "finished")],
+            }
 
         pause_resume = [pause_then_resume() for _ in range(3)]
 
