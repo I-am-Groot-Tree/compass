@@ -551,8 +551,7 @@
     </header>
     <main class="document">
       <p>
-        标准规格，采用项目 TECH_DESIGN 模板。基线为 <code>98bda8b</code>。需求和验收编号见<a
-          href="../index.html#prd"
+        标准规格，基线为 <code>98bda8b</code>。需求和验收编号见<a href="../index.html#prd"
           >需求说明</a
         >。
       </p>
@@ -602,9 +601,10 @@
               <td>暂停后立刻继续</td>
               <td>
                 客户端一收到 paused 的 run.upsert 就用其中版本恢复，基线 9 次全部得到 409
-                state_conflict（作业为 reclaiming）；下一版状态在 73～717
-                毫秒后到达，再次恢复全部成功。五次修复版评测首个请求共 41/45 为 200，其余落在 parked
-                版本先提交的窗口内，由 Web 用新版本重试
+                state_conflict（作业为 reclaiming）；下一版状态在 125～717
+                毫秒后到达，再次恢复全部成功。五次修复版评测首个请求共 41/45 为
+                200（历史记录，仓库只保留最终三轮），其余落在 parked 版本先提交的窗口内，由 Web
+                用新版本重试
               </td>
               <td>
                 worker 到达暂停边界时先发布 paused，执行槽排空后才把作业置为 parked

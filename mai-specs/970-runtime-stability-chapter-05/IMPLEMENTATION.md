@@ -44,6 +44,9 @@ pnpm run setup
 # 基线记录写完后退出 1，五个用例各在三轮中未达到期望。
 .venv/bin/python "$driver" --output work/chapter05-improved.json
 .venv/bin/python "$feature/test/ordinary_run.py" --output work/chapter05-chat.json
+
+# 复核两份 JSON 的核心指标与 C07 计算次数；不需要数据库或网络。
+.venv/bin/python "$feature/test/verify_evidence.py"
 ```
 
 基线进程退出 1 是由用例断言得出的评测结果。初始化错误会在写结果前中止。两份 JSON 都含运行提交、驱动摘要、每轮审计与计时。生成和检查静态页面：
@@ -70,6 +73,10 @@ mai doctor
 ```
 
 报告可使用 Playwright 自带的 Chromium；已安装系统 Chrome 时，也可设置 `COMPASS_REPORT_BROWSER=chrome`。线上核验使用同一脚本并传入报告 URL。
+
+## 复核修订
+
+2026-12-08 根据复核修正：验收记录的会话列表 SELECT 口径改为基线 2、5、修复 2、2；Redis 写满日志统一为每轮 1 行、共 3 行（2 行显式列出受阻 Run，1 行 `runs=2`）；技术方案暂停窗口更新为 125～717 ms；PRD 与测试计划标题、范围说明和 C05/C07 口径同步；新增 `test/verify_evidence.py` 复核核心指标、C07 计算次数、C05 错误码、SELECT 与容量水位。驱动未改动，`baseline.json` 与 `improved.json` 的 driver SHA-256 保持 `274cbc5deac8cad869ca0a90c964db145819e4791a55dc3e70fb7c878956940f`；报告重新生成并发布。
 
 ## 回退
 

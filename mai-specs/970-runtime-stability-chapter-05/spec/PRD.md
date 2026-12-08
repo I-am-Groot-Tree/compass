@@ -1,12 +1,12 @@
-# 断线后继续查看和恢复同一次分析
+# Agent Run 稳定性诊断与改进
 
 [返回需求简报](../BRIEF.md)
 
 ## 背景与范围
 
-经营分析员从正在运行的任务切换网络后，希望从最后收到的事件继续看进度。暂停后点击继续，如果回执在传输途中丢失，客户端需要用原请求确认结果。第五篇基线同时保存 PostgreSQL 命令回执与有保留期限的 Redis 事件流。两者的生命周期不同。Agent 每个事件流最长保持 60 秒或 4 MiB 后结束，运行更久的任务一定会重连。Compass 自带的 Web 客户端用显式 after 重连，继续按钮每次生成新的请求 ID，不触发这两项故障；受影响的是按 SSE 规范自动携带 Last-Event-ID 重连的客户端（如浏览器 EventSource），以及按请求 ID 幂等重试的 API 调用方。
+经营分析员从正在运行的任务切换网络后，希望从最后收到的事件继续看进度。暂停后点击继续，如果回执在传输途中丢失，客户端需要用原请求确认结果。第五篇基线同时保存 PostgreSQL 命令回执与有保留期限的 Redis 事件流。两者的生命周期不同。Agent 每个事件流最长保持 60 秒或 4 MiB 后结束，运行更久的任务一定会重连。Compass 自带的 Web 客户端用显式 after 重连，继续按钮每次生成新的请求 ID，不触发这两项故障；受影响的是按 SSE 规范自动携带 Last-Event-ID 重连的客户端（如浏览器 EventSource），以及按请求 ID 幂等重试的 API 调用方。同一评测还覆盖暂停后立即继续、Redis 写满后的静默停滞与容量水位、会话列表查询放大。
 
-本次先修复事件续传与恢复回执两项，随后修复第四项：暂停后立刻点“继续”得到 409 的时间窗口。Web 在收到 paused 状态时就启用“继续”，执行槽排空前的首次点击会失败。第五项随后修复：Redis 写满后新任务被受理却不执行，且没有日志、就绪检查仍为 200。最后修复第三项：会话列表逐行查询最近 Run，页长越大往返越多。依据为[作业原题](https://geekbang.feishu.cn/docx/Lf59dbpLFouRWmxajY4cSCCnnpc)和[基线标签](https://github.com/shanggqm/compass/releases/tag/lesson-23-checkpoint-20261122)。
+本 Feature 覆盖五项问题：事件续传、恢复回执、暂停后立即继续、Redis 写满与容量水位、会话列表查询。AC-02～AC-05 与 AC-07～AC-10 分别对应这五项；AC-01 与 AC-06 是主链路与交付证据。作业建议修复 1～2 个高价值问题；本次按同一评测驱动修复 5 个，仍以一个 Feature 管理，评测集同时覆盖 10 条 AC。依据为[作业原题](https://geekbang.feishu.cn/docx/Lf59dbpLFouRWmxajY4cSCCnnpc)和[基线标签](https://github.com/shanggqm/compass/releases/tag/lesson-23-checkpoint-20261122)。
 
 ## 用户路径与验收
 
@@ -22,6 +22,8 @@
 | AC-08 投递失败可见 | Redis 拒绝写入时，Agent 记录投递失败并计数，0.5 秒级的维护周期内 /readyz 变为 503，新提交返回 503 runtime_unavailable，已受理的任务保持排队。写入恢复后就绪恢复，记录恢复日志，已受理任务自动完成且只领取一次。                                                                                                                                              |
 | AC-09 会话列表     | 读取一页会话时，数据库查询次数与页长无关，固定为分页一次加最新 Run 一次。排序、翻页游标、各会话的最新 Run 与执行状态保持不变。                                                                                                                                                                                                                               |
 | AC-10 内存水位     | Redis 用量达到 maxmemory 的 80% 时记录告警；达到 90% 时新提交返回 429 runtime_backpressure（原因码 runtime_stream_backpressure），已受理任务继续完成，/readyz 仍为 200；用量回落到 80% 以下恢复受理。阈值可配置。                                                                                                                                            |
+
+AC-10 是第五项 Redis 容量问题的加固，不单独计为第六个问题；它在写满之前停止受理，与 AC-08 的写满可见互补。
 
 ## 评测条件
 
