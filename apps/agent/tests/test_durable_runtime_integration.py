@@ -11,7 +11,13 @@ from compass_agent.models.errors import ModelError
 from compass_agent.runtime.commands import context_reset, control
 from compass_agent.runtime.control import RunRegistry
 from compass_agent.runtime.durable_service import DurableRuntime
-from compass_agent.runtime.entities import AgentCommand, AgentRun, AgentStep, AgentWait
+from compass_agent.runtime.entities import (
+    AgentCommand,
+    AgentRun,
+    AgentSession,
+    AgentStep,
+    AgentWait,
+)
 from compass_agent.runtime.journal import RecoveryStop
 from compass_agent.runtime.resources import RuntimeResources
 from compass_agent.schemas import (
@@ -25,7 +31,7 @@ from compass_agent.settings import Settings
 from compass_agent.workflows.assets import WorkflowAssets
 from compass_agent.workflows.catalog import tool_name
 from compass_agent.workflows.drafts import WorkflowDrafts
-from sqlalchemy import create_engine, func, select, update
+from sqlalchemy import create_engine, event, func, select, update
 from sqlalchemy.orm import Session
 
 from .context_fixture import capability_grants, install_prompts
@@ -225,6 +231,66 @@ def test_history_and_context_reset_use_server_messages(targets):
             receipt = runtime.store.submit(command(sessionId=session_id), CHAT)
             assert runtime.store.history_command(UUID(receipt["runId"])).history == []
             assert len(runtime.reader.messages(UUID(session_id), CHAT).cursors) == 10
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        engine.dispose()
+
+
+def test_session_list_reads_latest_runs_in_one_query(targets):
+    engine = prepare(targets)
+
+    async def scenario():
+        async with service(engine) as runtime:
+
+            async def finish(receipt, answer):
+                identifier = UUID(receipt["runId"])
+                await runtime.publisher.flush(identifier)
+                epoch = runtime.store.claim(identifier, runtime.boot_id)
+                await runtime.publisher.flush(identifier)
+                runtime.store.finish(identifier, epoch, "completed", answer=answer)
+                await runtime.publisher.flush(identifier)
+
+            latest = {}
+            for index in range(5):
+                receipt = runtime.store.submit(command(question=f"question {index}"), CHAT)
+                await finish(receipt, f"answer {index}")
+                if index % 2 == 0:
+                    receipt = runtime.store.submit(
+                        command(question=f"again {index}", sessionId=receipt["sessionId"]), CHAT
+                    )
+                    await runtime.publisher.flush(UUID(receipt["runId"]))
+                latest[receipt["sessionId"]] = receipt["runId"]
+            statements = []
+
+            def count(_conn, _cursor, statement, *_rest):
+                statements.append(statement.split()[0].upper())
+
+            event.listen(engine, "before_cursor_execute", count)
+            try:
+                first = runtime.reader.sessions(CHAT, limit=3)
+                selects = [statements.count("SELECT")]
+                statements.clear()
+                second = runtime.reader.sessions(CHAT, limit=3, cursor=first.next_cursor)
+                selects.append(statements.count("SELECT"))
+            finally:
+                event.remove(engine, "before_cursor_execute", count)
+            assert selects == [2, 2]
+            items = [*first.items, *second.items]
+            assert second.next_cursor is None and len(items) == 5
+            assert {str(item.session_id): str(item.latest_run_id) for item in items} == latest
+            with Session(engine) as tx:
+                order = tx.scalars(
+                    select(AgentSession.id).order_by(
+                        AgentSession.updated_at.desc(), AgentSession.id.desc()
+                    )
+                ).all()
+                statuses = {
+                    str(k): v for k, v in tx.execute(select(AgentRun.id, AgentRun.status)).all()
+                }
+            assert [str(item.session_id) for item in items] == [str(i) for i in order]
+            assert all(item.execution_status == statuses[str(item.latest_run_id)] for item in items)
 
     try:
         asyncio.run(scenario())

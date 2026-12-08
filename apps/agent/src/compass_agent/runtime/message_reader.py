@@ -5,7 +5,7 @@ import json
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from compass_agent.models.errors import ModelError
@@ -69,15 +69,29 @@ class MessageReader:
                     limit + 1
                 )
             ).all()
-            items = []
-            for session in sessions[:limit]:
-                run = tx.scalar(
-                    select(AgentRun)
-                    .where(AgentRun.session_id == session.id)
-                    .order_by(AgentRun.ordinal.desc())
-                    .limit(1)
-                )
-                items.append(session_item(session, run))
+            page = sessions[:limit]
+            newest = (
+                select(AgentRun.session_id, func.max(AgentRun.ordinal).label("ordinal"))
+                .where(AgentRun.session_id.in_([session.id for session in page]))
+                .group_by(AgentRun.session_id)
+                .subquery()
+            )
+            # One read for the whole page; uq_agent_run_ordinal serves both lookups.
+            runs = (
+                {
+                    run.session_id: run
+                    for run in tx.scalars(
+                        select(AgentRun).join(
+                            newest,
+                            (AgentRun.session_id == newest.c.session_id)
+                            & (AgentRun.ordinal == newest.c.ordinal),
+                        )
+                    )
+                }
+                if page
+                else {}
+            )
+            items = [session_item(session, runs.get(session.id)) for session in page]
             last = sessions[min(len(sessions), limit) - 1] if sessions else None
             return SessionList.model_validate(
                 {
