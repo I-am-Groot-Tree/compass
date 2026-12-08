@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     compass_runtime_tenant_backlog: int = Field(default=20, ge=1, le=20)
     compass_runtime_tenant_overrides: str = "{}"
     compass_runtime_lease_seconds: int = Field(default=15, ge=3, le=300)
+    # Fractions of Redis maxmemory: warn, then refuse new Runs until usage falls below the warning.
+    compass_redis_memory_warn_ratio: float = Field(default=0.8, gt=0, lt=1)
+    compass_redis_memory_reject_ratio: float = Field(default=0.9, gt=0, lt=1)
     compass_semantic_workspaces: str = ""
     compass_embedding_provider_id: str = ""
     compass_search_workspaces: str = ""
@@ -166,6 +169,8 @@ class Settings(BaseSettings):
     def execution_limits(self):
         if self.compass_model_max_inflight < self.compass_model_max_concurrency:
             raise ValueError("inflight limit must cover execution capacity")
+        if self.compass_redis_memory_warn_ratio >= self.compass_redis_memory_reject_ratio:
+            raise ValueError("Redis memory warning must precede the admission limit")
         if self.compass_langfuse_base_url:
             url = urlsplit(self.compass_langfuse_base_url)
             local = url.hostname in {"localhost", "127.0.0.1", "langfuse-web"}

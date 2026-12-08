@@ -25,7 +25,7 @@ uv run --locked --env-file .env --package compass-agent python -m compass_agent.
 | 有效执行租约及回收占用 | 1000 |    200 |
 | 已受理积压             | 3000 |     20 |
 
-每个副本默认一个后台消费槽，由 `COMPASS_RUNTIME_CONSUMER_SLOTS` 控制。实际并行还取决于模型、工具与 Sandbox 配额。正在执行、等待确认和可继续的暂停计入积压。已阻塞并停放的 Run 退出积压，未确认资源的回收状态继续占执行槽。配置 `COMPASS_RUNTIME_TENANT_OVERRIDES` 时按可信租户 UUID 指定 `active` 或 `backlog`，积压覆盖最多 20 且只可收紧默认限制。
+每个副本默认一个后台消费槽，由 `COMPASS_RUNTIME_CONSUMER_SLOTS` 控制。实际并行还取决于模型、工具与 Sandbox 配额。正在执行、等待确认和可继续的暂停计入积压。已阻塞并停放的 Run 退出积压，未确认资源的回收状态继续占执行槽。配置 `COMPASS_RUNTIME_TENANT_OVERRIDES` 时按可信租户 UUID 指定 `active` 或 `backlog`，积压覆盖最多 20 且只可收紧默认限制。Redis 用量达到 maxmemory 的 `COMPASS_REDIS_MEMORY_WARN_RATIO`（默认 0.8）时 Agent 记录 `runtime.redis_memory_high`；达到 `COMPASS_REDIS_MEMORY_REJECT_RATIO`（默认 0.9）时新提交返回 429 `runtime_backpressure`（原因码 `runtime_stream_backpressure`），已受理的任务继续执行，用量回落到告警线以下后恢复受理。Redis 写入失败时副本转为未就绪，`/readyz` 与新提交返回 503。
 
 所有 Agent 副本共享同一策略指纹。首次启动写入指纹，失配副本的 `/readyz` 返回 503。计划变更集群策略时先停止所有 Agent 和 Scheduler，再由迁移所有者将 `agent_runtime_control` 中 `key='execution'` 的 `policy_sha256` 置空，按统一配置重启。Run 优先使用受理时的预算快照和既有消耗记录。单、双副本对比用相同的全局和租户配额及上游依赖。
 

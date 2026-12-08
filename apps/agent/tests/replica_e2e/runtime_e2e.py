@@ -543,3 +543,55 @@ def test_redis_write_rejection_is_visible_and_stops_admission():
         assert done["claim_count"] == 1
         assert "runtime.delivery_recovered" in log.read_text()
         api.result(url, done["session_id"])
+
+
+def test_redis_high_water_pauses_admission_before_writes_fail():
+    """Near maxmemory new work is refused while accepted work still finishes."""
+    output = Path(os.environ.get("COMPASS_ACCEPTANCE_RESULTS", ROOT / "work/ci/lesson20-runtime"))
+    directory = output / uuid4().hex[:8]
+    directory.mkdir(parents=True)
+    with ExitStack() as stack, httpx.Client(timeout=12, trust_env=False) as client:
+        runtime, url, agent, api, model = single_agent(stack, client, directory)
+        redis = stack.enter_context(
+            Redis.from_url(
+                runtime.environment["COMPASS_REDIS_URL"],
+                password=runtime.environment["COMPASS_REDIS_PASSWORD"],
+            )
+        )
+        log = directory / "agent.log"
+
+        def submit():
+            return client.post(
+                url + SUBMIT,
+                headers=api.headers(api.actor_a),
+                json={
+                    "requestId": str(uuid4()),
+                    "question": "lesson20-ci:hold",
+                    "selection": model,
+                },
+            )
+
+        accepted = body(submit(), 202)["runId"]
+        api.held(accepted, agent)
+        redis.config_set("maxmemory", int(redis.info("memory")["used_memory"] / 0.93))
+        try:
+            wait_until(
+                lambda: "runtime.admission_paused" in log.read_text(),
+                "Admission was not paused near the Redis memory limit",
+                timeout=10,
+            )
+            assert "runtime.redis_memory_high" in log.read_text()
+            refused = body(submit(), 429)
+            assert refused["error"]["code"] == "runtime_backpressure"
+            assert refused["error"]["reasonCode"] == "runtime_stream_backpressure"
+            assert client.get(url + "/readyz").status_code == 200
+            (directory / f"release-{accepted}").touch()
+            assert api.status(accepted, "completed", "done")["claim_count"] == 1
+        finally:
+            redis.config_set("maxmemory", 0)
+        wait_until(
+            lambda: "runtime.admission_resumed" in log.read_text(), "Admission did not resume"
+        )
+        resumed = body(submit(), 202)["runId"]
+        (directory / f"release-{resumed}").touch()
+        api.status(resumed, "completed", "done")

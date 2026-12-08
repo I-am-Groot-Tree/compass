@@ -153,6 +153,7 @@ class RuntimeStore:
         self.engine = engine
         self.private = PrivateState(key)
         self.ready = False
+        self.stream_pressure = False
         self.distributed = False
         self.scheduler: RunScheduler | None = None
 
@@ -379,6 +380,8 @@ class RuntimeStore:
             return old.response
         if not self.ready:
             raise ModelError("runtime_unavailable", 503)
+        if self.stream_pressure:
+            raise ModelError("runtime_backpressure", 429, reason_code="runtime_stream_backpressure")
         if self.scheduler:
             self.scheduler.require_capacity(tx, context.scope.tenant_id)
         session = None

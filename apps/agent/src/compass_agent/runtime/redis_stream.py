@@ -66,6 +66,14 @@ class RedisStream:
         except RedisError:
             raise ModelError("runtime_unavailable", 503) from None
 
+    async def memory(self):
+        """Return used bytes and maxmemory; a zero limit means Redis is unbounded."""
+        try:
+            info = await self.writer.info("memory")
+            return int(info["used_memory"]), int(info.get("maxmemory", 0))
+        except (RedisError, KeyError, ValueError):
+            raise ModelError("runtime_unavailable", 503) from None
+
     async def close(self):
         await self.reader.aclose()
         await self.writer.aclose()

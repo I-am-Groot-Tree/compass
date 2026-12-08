@@ -230,6 +230,7 @@ class DurableRuntime:
         self.owner_healthy = False
         self.fault: Callable[[str, UUID], Awaitable[None]] | None = None
         self.recovered = False
+        self.memory_high = False
         self.observer: Observer | None = None
         self.observations: dict[UUID, Observation] = {}
         self.observation_lock = Lock()
@@ -394,6 +395,7 @@ class DurableRuntime:
                 assert self.owner is not None
                 await asyncio.to_thread(self.owner.execute, text("SELECT 1"))
                 await self.streams.ready()
+                await self.watch_stream_memory()
                 if self.store.distributed:
                     await asyncio.to_thread(self.check_policy)
                 self.owner_healthy = True
@@ -419,6 +421,26 @@ class DurableRuntime:
                     for control in tuple(self.controls.values()):
                         control.request_stop("shutdown")
             await asyncio.sleep(0.5)
+
+    async def watch_stream_memory(self):
+        """Warn near Redis maxmemory and pause admission before stream writes start failing."""
+        used, limit = await self.streams.memory()
+        ratio = used / limit if limit else 0.0
+        warn = self.settings.compass_redis_memory_warn_ratio
+        reject = self.settings.compass_redis_memory_reject_ratio
+        detail = f"used={used} maxmemory={limit} ratio={ratio:.3f}"
+        if ratio >= warn and not self.memory_high:
+            self.memory_high = True
+            logger.warning("runtime.redis_memory_high %s", detail)
+        if ratio >= reject and not self.store.stream_pressure:
+            self.store.stream_pressure = True
+            logger.warning("runtime.admission_paused reason=redis_memory %s", detail)
+        if ratio < warn:
+            if self.store.stream_pressure:
+                logger.warning("runtime.admission_resumed %s", detail)
+            elif self.memory_high:
+                logger.warning("runtime.redis_memory_normal %s", detail)
+            self.store.stream_pressure = self.memory_high = False
 
     async def recover_scheduled(self, *, boot=False):
         scheduler = self.store.scheduler

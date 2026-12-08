@@ -4,15 +4,19 @@ import asyncio
 import logging
 from copy import deepcopy
 from types import SimpleNamespace
+from typing import cast
 from uuid import uuid4
 
 import pytest
 from compass_agent.api.sessions import frame_cursor
 from compass_agent.models.errors import ModelError
+from compass_agent.runtime.durable_service import DurableRuntime
 from compass_agent.runtime.private_state import PrivateState
 from compass_agent.runtime.public_projection import stream_position
 from compass_agent.runtime.redis_stream import OutboxPublisher, complete_prefix
+from compass_agent.settings import Settings
 from cryptography.fernet import Fernet
+from pydantic import ValidationError
 
 
 def test_native_cursor_uses_integer_pairs_without_float_precision_loss():
@@ -130,3 +134,41 @@ def test_delivery_failures_are_reported_once_and_make_the_tick_fail(caplog):
         assert f"runtime.delivery_run_failed run_id={other} reason=stream_data_lost" in messages
 
     asyncio.run(scenario())
+
+
+def test_redis_memory_watermarks_pause_and_resume_admission(caplog):
+    readings = iter([(70, 100), (85, 100), (95, 100), (85, 100), (79, 100), (50, 0)])
+    runtime = SimpleNamespace(
+        settings=Settings(),
+        store=SimpleNamespace(stream_pressure=False),
+        streams=SimpleNamespace(memory=lambda: asyncio.sleep(0, next(readings))),
+        memory_high=False,
+    )
+    caplog.set_level(logging.WARNING, "compass_agent.runtime.durable_service")
+    seen = []
+
+    async def scenario():
+        for _ in range(6):
+            await DurableRuntime.watch_stream_memory(cast(DurableRuntime, runtime))
+            seen.append((runtime.memory_high, runtime.store.stream_pressure))
+
+    asyncio.run(scenario())
+    assert seen == [
+        (False, False),
+        (True, False),
+        (True, True),
+        (True, True),
+        (False, False),
+        (False, False),
+    ]
+    events = [r.message.split()[0] for r in caplog.records]
+    assert events == [
+        "runtime.redis_memory_high",
+        "runtime.admission_paused",
+        "runtime.admission_resumed",
+    ]
+
+
+def test_redis_memory_warning_must_precede_the_admission_limit():
+    with pytest.raises(ValidationError, match="must precede"):
+        Settings(compass_redis_memory_warn_ratio=0.9, compass_redis_memory_reject_ratio=0.9)

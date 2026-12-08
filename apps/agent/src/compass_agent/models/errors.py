@@ -18,6 +18,7 @@ MESSAGES = {
     "lease_lost": "本次执行权已失效。",
     "runtime_cluster_backpressure": "集群任务积压已满，请稍后重试。",
     "runtime_tenant_backpressure": "当前租户任务积压已满，请稍后重试。",
+    "runtime_stream_backpressure": "事件存储接近容量上限，请稍后重试。",
     "run_budget_exhausted": "本次运行预算已耗尽。",
     "runtime_overloaded": "当前模型调用较多，请稍后重试。",
     "resource_cleanup_failed": "本次模型连接未能正常结束，请稍后重试。",
