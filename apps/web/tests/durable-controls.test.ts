@@ -64,4 +64,72 @@ describe("durable controls under projection lag", () => {
     ).rejects.toMatchObject({ code: "version_conflict" });
     expect(request).toHaveBeenCalledTimes(3);
   });
+
+  it("retries a resume once with the version settled after the paused event", async () => {
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(409, "状态已更新", "version_conflict", 7))
+      .mockResolvedValueOnce({ status: "paused", version: 8 });
+    await expect(
+      requestDurableControl(
+        { request } as unknown as DocumentSession,
+        sessionId,
+        runId,
+        "resume",
+        body,
+      ),
+    ).resolves.toMatchObject({ status: "paused" });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1][2]).toMatchObject({
+      ...body,
+      expectedVersion: 7,
+      requestId: expect.any(String),
+    });
+    expect(request.mock.calls[1][2].requestId).not.toBe(body.requestId);
+  });
+
+  it("leaves a resume conflict to the server's state checks after one retry", async () => {
+    const blocked = new ApiError(409, "任务需要核对", "resume_blocked");
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(409, "状态已更新", "version_conflict", 7))
+      .mockRejectedValueOnce(blocked);
+    await expect(
+      requestDurableControl(
+        { request } as unknown as DocumentSession,
+        sessionId,
+        runId,
+        "resume",
+        body,
+      ),
+    ).rejects.toBe(blocked);
+    const repeated = vi
+      .fn()
+      .mockRejectedValue(new ApiError(409, "状态已更新", "version_conflict", 7));
+    await expect(
+      requestDurableControl(
+        { request: repeated } as unknown as DocumentSession,
+        sessionId,
+        runId,
+        "resume",
+        body,
+      ),
+    ).rejects.toMatchObject({ code: "version_conflict" });
+    expect(repeated).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not guess a resume version when the conflict omits it", async () => {
+    const conflict = new ApiError(409, "状态已更新", "version_conflict");
+    const request = vi.fn().mockRejectedValue(conflict);
+    await expect(
+      requestDurableControl(
+        { request } as unknown as DocumentSession,
+        sessionId,
+        runId,
+        "resume",
+        body,
+      ),
+    ).rejects.toBe(conflict);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
 });

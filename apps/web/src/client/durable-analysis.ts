@@ -26,13 +26,19 @@ export async function requestDurableControl(
         retainOnNotFound: true,
       });
     } catch (error) {
-      if (
-        attempt >= 2 ||
-        !["cancel", "pause"].includes(kind) ||
-        !(error instanceof ApiError) ||
-        error.code !== "version_conflict"
-      )
-        throw error;
+      if (!(error instanceof ApiError) || error.code !== "version_conflict") throw error;
+      if (kind === "resume") {
+        // The job settles to parked with a new version just after the paused event. One retry
+        // with the committed version is safe: the Agent still rejects any non-resumable state.
+        if (attempt >= 1 || !error.currentVersion) throw error;
+        command = {
+          ...body,
+          requestId: crypto.randomUUID(),
+          expectedVersion: error.currentVersion,
+        };
+        continue;
+      }
+      if (attempt >= 2 || !["cancel", "pause"].includes(kind)) throw error;
       if (error.currentVersion) {
         command = {
           ...body,
