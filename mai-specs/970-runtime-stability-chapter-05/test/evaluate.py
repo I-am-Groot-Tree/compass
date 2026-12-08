@@ -462,6 +462,20 @@ def run_round(directory, number):
                 "runId": stalled,
                 "afterTenSeconds": [row["status"], row["job_status"], row["claim_count"]],
                 "readyzHttp": client.get(url + "/readyz").status_code,
+                "secondSubmit": [
+                    (
+                        reply := client.post(
+                            url + "/v1/analysis/sessions/submit",
+                            headers=headers,
+                            json={
+                                "requestId": str(uuid4()),
+                                "selection": model,
+                                "question": "汇总本次样本金额。",
+                            },
+                        )
+                    ).status_code,
+                    reply.json().get("error", {}).get("code"),
+                ],
                 "undeliveredOutbox": api.query(
                     "SELECT count(*) AS n FROM agent_outbox "
                     "WHERE run_id=%s AND delivered_at IS NULL",
